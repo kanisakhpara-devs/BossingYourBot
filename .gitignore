@@ -14,3 +14,9 @@ projects/
 sim-sdk/target/
 sim-sdk/build/
 *.class
+
+# large CAD/PDF inputs (sources in docs/samples/README.md)
+*.step
+*.stp
+docs/samples/**/*.zip
+docs/game/**/*.pdf

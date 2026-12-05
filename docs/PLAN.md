@@ -1,6 +1,6 @@
 # SimBot plan
 
-Status: draft for Kanishq's review, 2026-12-05. Nothing is built yet. Section numbers like "§7.1" point at the project brief.
+Status: approved with changes, 2026-12-05 (answers in `docs/QUESTIONS.md`, which wins where it differs from this file: goBILDA Starter Bot as sample robot, no start presets, automatic NECTAR, BossBotix default theme). Nothing is built yet. Section numbers like "§7.1" point at the project brief.
 
 ## 1. The honest headline
 
