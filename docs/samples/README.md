@@ -10,4 +10,18 @@ These files are kept in the folder but **not in git** (too big, and re-downloada
 
 Redistribution: Kanishq confirmed both FIRST's field CAD and goBILDA's CAD may be redistributed (2026-12-05).
 
-Note: the starter bot STEP is 420 MB because it models every screw and bearing. SimBot will convert it once at dev time (occt-import-js), decimate it, and keep only the small result for the app.
+## Rebuilding the app assets
+
+The app only needs the small files in `apps/web/public/` (committed). To rebuild them from the CAD, run from `packages/cad-import` (each `tsx` command is `npx tsx --conditions=source`, with `NODE_OPTIONS=--max-old-space-size=8192`; big outputs go to `.cache/`, which git ignores):
+
+| Step | Command | Time |
+|---|---|---|
+| Field STEP → GLB | `scripts/step-to-glb.ts "<field>.step" ../../.cache/field/biobuzz-full.glb` | ~2 min |
+| Field app assets | `scripts/build-field.ts ../../.cache/field/biobuzz-full.glb ../../apps/web/public/fields/biobuzz` | ~1 min |
+| Starter Bot STEP → batches | `scripts/step-batches.ts ../../.cache/starterbot/3200-2627-0004.step ../../.cache/starterbot/b25 25` | ~3 min |
+| Assemblies only (shared by every batch) | write it with `pruneStep(e, n => !assemblyNames(e).has(n))`, then step-to-glb it to `.cache/starterbot/asm-only.glb` | ~3 min |
+| Each batch → GLB | `scripts/step-to-glb.ts .../b25/batch-NN.step .../b25/batch-NN.glb` (10 batches, two at a time is fine) | ~4 min each |
+| Merge | `scripts/merge-glb.ts ../../.cache/starterbot/starterbot-full.glb ../../.cache/starterbot/asm-only.glb ../../.cache/starterbot/b25/batch-*.glb` | ~1 min |
+| Robot app assets | `scripts/build-sample-robot.ts ../../.cache/starterbot/starterbot-full.glb ../../apps/web/public/samples/gobilda-mecanum-starterbot` | ~2 min |
+
+Why batches: the starter bot STEP is 420 MB because it models every screw and bearing. OpenCascade (occt-import-js) silently produces meshes with no triangles when a file is too big for its 2 GB WebAssembly memory, so the robot is converted in pieces and merged.

@@ -124,6 +124,8 @@ Project folder:
 
 ## 4. Physics loop and timing model
 
+Motor, wheel and body models, frames (Z-up, x forward, y left), every shortcut and every UNVERIFIED value: see [PHYSICS_MODEL.md](PHYSICS_MODEL.md).
+
 - Rapier fixed step 1/240 s (1/120 in Low mode). The worker runs steps to keep up with wall-clock time; if it falls behind by more than 100 ms it drops time and shows "physics behind real time".
 - Each step: read the latest actuator commands → motor model → wheel forces / joint motor torques → step → update sensors.
 - The worker posts a state snapshot at 60 Hz; the renderer interpolates between the last two.

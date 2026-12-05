@@ -1,57 +1,110 @@
+import { Suspense, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Grid, OrbitControls } from '@react-three/drei';
+import { Grid, useGLTF } from '@react-three/drei';
 import type { Theme } from './theme/themes';
 
 // BIOBUZZ manual §9.2: 144 in × 144 in field of 36 tiles, each 24 in. Stored in metres (SI everywhere).
 const IN = 0.0254;
-const FIELD = 144 * IN; // 3.6576 m
+export const FIELD = 144 * IN; // 3.6576 m
 const TILE = 24 * IN; // 0.6096 m
 const TILE_THICK = 0.59 * IN;
+/** Perimeter rails from the field CAD (same numbers as the physics walls). */
+const WALL_INNER = 1.793;
+const WALL_H = 0.296;
 
-// Three.js is Y-up: the field floor lies in the XZ plane, Y points to the ceiling.
-export function FieldScene({ theme }: { theme: Theme }) {
+/**
+ * The simulation is Z-up (x forward, y left). Three.js is Y-up, so everything in sim coordinates goes inside
+ * <ZUp>: rotating −90° about X maps sim (x, y, z) to three (x, z, −y). This is the only frame conversion.
+ */
+export function ZUp({ children }: { children: ReactNode }) {
+  return <group rotation={[-Math.PI / 2, 0, 0]}>{children}</group>;
+}
+
+export function FieldScene({
+  theme,
+  fieldUrl,
+  children,
+}: {
+  theme: Theme;
+  /** Official field model (build-field.ts). Without it a plain tile field is drawn. */
+  fieldUrl?: string;
+  children?: ReactNode;
+}) {
   const s = theme.scene;
   return (
     <Canvas
       camera={{ position: [3.2, 3.0, 3.2], fov: 45, near: 0.01, far: 100 }}
       dpr={[1, 2]}
-      aria-label="3D view of an empty FTC field floor"
+      aria-label="3D view of the FTC field and robot"
     >
       <color attach="background" args={[s.background]} />
       <hemisphereLight args={['#ffffff', s.background, 0.9]} />
       <directionalLight position={[3, 6, 2]} intensity={1.2} />
 
-      {/* Foam tile floor */}
-      <mesh position={[0, -TILE_THICK / 2, 0]}>
-        <boxGeometry args={[FIELD, TILE_THICK, FIELD]} />
+      <ZUp>
+        {fieldUrl ? (
+          <Suspense fallback={<PlainField theme={theme} />}>
+            <FieldModel url={fieldUrl} />
+          </Suspense>
+        ) : (
+          <PlainField theme={theme} />
+        )}
+        {children}
+      </ZUp>
+      {/* Grid lives in Three's own XZ plane (the sim floor); only for the plain field — the CAD tiles have seams. */}
+      {!fieldUrl && (
+        <Grid
+          position={[0, 0.001, 0]}
+          args={[FIELD, FIELD]}
+          cellSize={TILE}
+          cellThickness={1}
+          cellColor={s.grid}
+          sectionSize={TILE * 3}
+          sectionThickness={1.5}
+          sectionColor={s.gridMajor}
+          fadeDistance={30}
+          infiniteGrid={false}
+        />
+      )}
+    </Canvas>
+  );
+}
+
+/** The BIOBUZZ field from its official CAD: already Z-up, metres, centred, red alliance at −x. */
+function FieldModel({ url }: { url: string }) {
+  const gltf = useGLTF(url);
+  return <primitive object={gltf.scene} />;
+}
+
+function PlainField({ theme }: { theme: Theme }) {
+  const s = theme.scene;
+  return (
+    <>
+      <mesh position={[0, 0, -TILE_THICK / 2]}>
+        <boxGeometry args={[FIELD, FIELD, TILE_THICK]} />
         <meshStandardMaterial color={s.floor} roughness={0.95} />
       </mesh>
-
-      {/* Tile seams every 24 in; major lines every 3 tiles mark the red/blue halves */}
-      <Grid
-        position={[0, 0.001, 0]}
-        args={[FIELD, FIELD]}
-        cellSize={TILE}
-        cellThickness={1}
-        cellColor={s.grid}
-        sectionSize={TILE * 3}
-        sectionThickness={1.5}
-        sectionColor={s.gridMajor}
-        fadeDistance={30}
-        infiniteGrid={false}
-      />
-
-      {/* Alliance sides: red on columns A–C, blue on D–F (manual G304.A). Thin edge strips for orientation. */}
-      <mesh position={[-FIELD / 2 - 0.02, 0.01, 0]}>
-        <boxGeometry args={[0.04, 0.02, FIELD]} />
+      {/* Perimeter walls (see-through so the robot stays visible) */}
+      {[
+        [WALL_INNER + 0.025, 0, 0.05, 2 * WALL_INNER + 0.1],
+        [-WALL_INNER - 0.025, 0, 0.05, 2 * WALL_INNER + 0.1],
+        [0, WALL_INNER + 0.025, 2 * WALL_INNER, 0.05],
+        [0, -WALL_INNER - 0.025, 2 * WALL_INNER, 0.05],
+      ].map(([x, y, w, d], i) => (
+        <mesh key={i} position={[x!, y!, WALL_H / 2]}>
+          <boxGeometry args={[w!, d!, WALL_H]} />
+          <meshStandardMaterial color={s.grid} transparent opacity={0.25} />
+        </mesh>
+      ))}
+      {/* Alliance sides: red on columns A–C (−x), blue on D–F (+x) (manual G304.A). */}
+      <mesh position={[-FIELD / 2 - 0.06, 0, 0.01]}>
+        <boxGeometry args={[0.04, FIELD, 0.02]} />
         <meshStandardMaterial color={s.allianceRed} />
       </mesh>
-      <mesh position={[FIELD / 2 + 0.02, 0.01, 0]}>
-        <boxGeometry args={[0.04, 0.02, FIELD]} />
+      <mesh position={[FIELD / 2 + 0.06, 0, 0.01]}>
+        <boxGeometry args={[0.04, FIELD, 0.02]} />
         <meshStandardMaterial color={s.allianceBlue} />
       </mesh>
-
-      <OrbitControls makeDefault target={[0, 0, 0]} maxPolarAngle={Math.PI / 2 - 0.05} />
-    </Canvas>
+    </>
   );
 }

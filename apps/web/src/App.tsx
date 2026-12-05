@@ -1,10 +1,75 @@
+import { useEffect, useRef, useState } from 'react';
+import { migrateRobot, type Robot } from '@simbot/protocol';
+import { robotMass, type MassSummary, type StaticMesh } from '@simbot/physics';
 import { FieldScene } from './FieldScene';
+import { CameraRig, RobotView, type CameraMode, type Pose2 } from './RobotView';
 import { defaultTheme } from './theme/themes';
 import { useBackend } from './useBackend';
+import { START, useSim } from './sim/useSim';
+import { useDriverInput } from './input/useDriverInput';
+
+const SAMPLE = 'samples/gobilda-mecanum-starterbot/';
+const FIELD_DIR = 'fields/biobuzz/';
+const CAMERAS: Record<string, CameraMode> = {
+  Digit1: 'chase',
+  Digit2: 'top',
+  Digit3: 'driver',
+  Digit4: 'orbit',
+};
 
 export function App() {
   const backend = useBackend();
   const theme = defaultTheme;
+  const [robot, setRobot] = useState<{ robot: Robot; mass: MassSummary; glb?: string }>();
+  const [field, setField] = useState<{ meshes: StaticMesh[]; glb?: string }>();
+  const [loadError, setLoadError] = useState<string>();
+  const [camera, setCamera] = useState<CameraMode>('chase');
+  const [overlays, setOverlays] = useState(false);
+  const [fieldCentric, setFieldCentric] = useState(false);
+  const [help, setHelp] = useState(true);
+  const pose = useRef<Pose2>({ ...START });
+  const sim = useSim(robot?.robot, robot?.mass, field?.meshes);
+  // Dev only: lets automated checks read the physics state without relying on screenshots.
+  const snapsRef = sim.snaps;
+  useEffect(() => {
+    if (import.meta.env.DEV) (globalThis as { __simbot?: unknown }).__simbot = snapsRef;
+  }, [snapsRef]);
+  const fc = useRef(fieldCentric);
+  useEffect(() => {
+    fc.current = fieldCentric;
+  }, [fieldCentric]);
+  const input = useDriverInput((cmd) => sim.send({ type: 'drive', cmd, fieldCentric: fc.current }));
+
+  useEffect(() => {
+    (async () => {
+      const res = await fetch(`${SAMPLE}robot.json`);
+      if (!res.ok) throw new Error(`robot.json: HTTP ${res.status}`);
+      const r = migrateRobot(await res.json());
+      const glb = await fetch(`${SAMPLE}robot.glb`, { method: 'HEAD' });
+      setRobot({ robot: r, mass: robotMass(r), glb: isGlb(glb) ? `${SAMPLE}robot.glb` : undefined });
+    })().catch((e: unknown) => setLoadError(e instanceof Error ? e.message : String(e)));
+    // The CAD field is optional: without it SimBot draws a plain field and keeps only the perimeter walls.
+    (async () => {
+      const col = await fetch(`${FIELD_DIR}collision.json`);
+      const meshes = isJson(col) ? ((await col.json()) as { meshes: StaticMesh[] }).meshes : [];
+      const glb = await fetch(`${FIELD_DIR}field.glb`, { method: 'HEAD' });
+      setField({ meshes, glb: isGlb(glb) ? `${FIELD_DIR}field.glb` : undefined });
+    })().catch(() => setField({ meshes: [] }));
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || (e.target instanceof HTMLElement && e.target.closest('input,textarea,select'))) return;
+      const cam = CAMERAS[e.code];
+      if (cam) setCamera(cam);
+      else if (e.code === 'KeyO') setOverlays((v) => !v);
+      else if (e.code === 'KeyG') setFieldCentric((v) => !v);
+      else if (e.code === 'KeyH') setHelp((v) => !v);
+      else if (e.code === 'KeyR') sim.send({ type: 'reset', start: START });
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [sim]);
 
   const label =
     backend.state === 'connected'
@@ -29,8 +94,61 @@ export function App() {
         </div>
       </header>
       <main className="viewport">
-        <FieldScene theme={theme} />
+        <FieldScene theme={theme} fieldUrl={field?.glb}>
+          {robot && (
+            <RobotView
+              robot={robot.robot}
+              mass={robot.mass}
+              glbUrl={robot.glb}
+              snapsRef={sim.snaps}
+              poseRef={pose}
+              overlays={overlays}
+            />
+          )}
+          {/* Camera work is in Three's world frame, so being inside <ZUp> does not affect it. */}
+          <CameraRig mode={camera} poseRef={pose} />
+        </FieldScene>
+        <div className="hud" aria-live="polite">
+          <div>{robot ? robot.robot.name : (loadError ?? 'Loading robot…')}</div>
+          {robot && (
+            <div className="muted">
+              {robot.mass.mass.toFixed(1)} kg (estimated) · physics {sim.status.stepsPerSecond.toFixed(0)} Hz
+              · {fieldCentric ? 'field-centric' : 'robot-centric'} · camera {camera}
+            </div>
+          )}
+          <div className="muted">
+            {input.padName ? `Gamepad: ${input.padName}` : 'No gamepad: using keyboard'}
+          </div>
+          {sim.status.error && <div className="error">Physics error: {sim.status.error}</div>}
+        </div>
+        {help && (
+          <aside className="help" aria-label="Controls">
+            <h2>Controls</h2>
+            <dl>
+              <dt>Left stick / W A S D</dt>
+              <dd>Drive and strafe</dd>
+              <dt>Right stick / Q E</dt>
+              <dd>Turn</dd>
+              <dt>Shift</dt>
+              <dd>Slow (keyboard)</dd>
+              <dt>G</dt>
+              <dd>Robot- / field-centric</dd>
+              <dt>1 2 3 4</dt>
+              <dd>Chase, top, driver, orbit camera</dd>
+              <dt>O</dt>
+              <dd>Debug overlays (collider, centre of mass, wheel forces)</dd>
+              <dt>R</dt>
+              <dd>Reset robot</dd>
+              <dt>H</dt>
+              <dd>Hide this</dd>
+            </dl>
+          </aside>
+        )}
       </main>
     </div>
   );
 }
+
+// Dev and the backend answer unknown paths with index.html (200), so "ok" alone does not mean the file exists.
+const isGlb = (r: Response) => r.ok && !(r.headers.get('content-type') ?? '').includes('text/html');
+const isJson = (r: Response) => r.ok && (r.headers.get('content-type') ?? '').includes('json');

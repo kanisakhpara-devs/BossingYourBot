@@ -12,6 +12,8 @@ export default defineConfig({
   base: './',
   // Three.js alone is ~1 MB; the app loads from local disk, so one big chunk is fine.
   build: { chunkSizeWarningLimit: 2000 },
+  // The physics worker imports packages, so it must be an ES module worker.
+  worker: { format: 'es' },
   server: {
     host: '127.0.0.1',
     port: 5173,

@@ -1,0 +1,218 @@
+// The internal robot model (robot.json). Every import path produces this, everything else reads it.
+// SI units everywhere: metres, kilograms, seconds, radians, newtons.
+// Frames: robot body frame and world frame are both Z-up, X forward, Y left (FTC / ROS convention).
+// The renderer converts to Three.js Y-up in one place.
+import { z } from 'zod';
+
+export const ROBOT_SCHEMA_VERSION = 1;
+
+export const Origin = z.enum(['cad', 'estimated', 'library', 'edited']);
+export type Origin = z.infer<typeof Origin>;
+
+/** A value plus where it came from, so the UI can show a "from CAD / estimated / library / edited" badge. */
+export function sourced<T extends z.ZodType>(value: T) {
+  return z.object({ value, origin: Origin, note: z.string().optional() });
+}
+export type Sourced<T> = { value: T; origin: Origin; note?: string };
+
+const finite = z.number().finite();
+export const Vec3 = z.tuple([finite, finite, finite]);
+export type Vec3 = z.infer<typeof Vec3>;
+export const Quat = z.tuple([finite, finite, finite, finite]); // x, y, z, w
+export const Pose = z.object({ p: Vec3, q: Quat });
+export type Pose = z.infer<typeof Pose>;
+/** Inertia about the part's own centre of mass: Ixx, Iyy, Izz, Ixy, Ixz, Iyz (kg·m²). */
+export const Inertia = z.tuple([finite, finite, finite, finite, finite, finite]);
+export type Inertia = z.infer<typeof Inertia>;
+
+export const Part = z.object({
+  id: z.string(),
+  name: z.string(),
+  cadName: z.string(),
+  vendor: z.object({ vendor: z.string(), sku: z.string(), libraryId: z.string().optional() }).optional(),
+  mesh: z.string().optional(),
+  mass: sourced(finite.nonnegative()),
+  /** Centre of mass in the robot body frame (CAD meshes are already in assembly space). */
+  com: sourced(Vec3),
+  inertia: sourced(Inertia),
+  material: z.string(),
+  groupId: z.string(),
+  pose: Pose,
+});
+export type Part = z.infer<typeof Part>;
+
+export const RigidGroup = z.object({ id: z.string(), name: z.string(), partIds: z.array(z.string()) });
+export type RigidGroup = z.infer<typeof RigidGroup>;
+
+export const Joint = z.object({
+  id: z.string(),
+  kind: z.enum(['revolute', 'prismatic', 'fixed']),
+  parent: z.string(),
+  child: z.string(),
+  origin: Vec3,
+  axis: Vec3,
+  limits: sourced(z.tuple([finite, finite])).optional(),
+  source: z.enum(['onshape-mate', 'manual', 'detection']),
+});
+export type Joint = z.infer<typeof Joint>;
+
+export const Transmission = z.object({
+  id: z.string(),
+  /** Actuator id (or a previous transmission id when stages chain). */
+  from: z.string(),
+  stages: z.array(
+    z.object({
+      kind: z.enum(['gear', 'belt', 'chain', 'direct']),
+      /** Output turns slower by this factor: ratio 2 means 2 input turns per output turn. */
+      ratio: finite.positive(),
+      efficiency: finite.min(0).max(1),
+    }),
+  ),
+});
+export type Transmission = z.infer<typeof Transmission>;
+
+export const ZeroPowerBehavior = z.enum(['BRAKE', 'FLOAT']);
+export type ZeroPowerBehavior = z.infer<typeof ZeroPowerBehavior>;
+
+export const Actuator = z.discriminatedUnion('kind', [
+  z.object({
+    id: z.string(),
+    kind: z.literal('motor'),
+    /** parts-library id, e.g. "gobilda-5203-2402-0019" */
+    model: z.string(),
+    hwName: z.string(),
+    direction: z.enum(['FORWARD', 'REVERSE']),
+    zeroPower: ZeroPowerBehavior.default('BRAKE'),
+    port: z.string().optional(),
+  }),
+  z.object({
+    id: z.string(),
+    kind: z.literal('servo'),
+    model: z.string(),
+    hwName: z.string(),
+    mode: z.enum(['standard', 'continuous']),
+    rangeRad: finite.positive(),
+    pwm: z.tuple([finite, finite]),
+  }),
+]);
+export type Actuator = z.infer<typeof Actuator>;
+
+export const DriveWheel = z.object({
+  id: z.string(),
+  /** Parts that spin with this wheel (for rendering); they must not be in the chassis's static mesh. */
+  partIds: z.array(z.string()),
+  /** Contact point under the axle centre, body frame (z = 0 at the floor). */
+  position: Vec3,
+  /** Unit vector the robot moves along when this wheel spins "forward", body frame. */
+  forward: Vec3,
+  radius: sourced(finite.positive()),
+  /**
+   * Angle from `forward` to the direction this wheel can push (perpendicular to its free-rolling direction), in
+   * the ground plane, radians. Mecanum ±π/4; omni and traction 0.
+   */
+  rollerAngle: finite,
+  actuatorId: z.string(),
+  transmissionId: z.string().optional(),
+});
+export type DriveWheel = z.infer<typeof DriveWheel>;
+
+const mechanismBase = {
+  id: z.string(),
+  name: z.string(),
+  partIds: z.array(z.string()),
+  source: z.enum(['auto', 'manual']),
+  detection: z.object({ confidence: finite.min(0).max(1), reason: z.string(), rule: z.string() }).optional(),
+};
+
+export const Mechanism = z.discriminatedUnion('type', [
+  z.object({
+    ...mechanismBase,
+    type: z.literal('drivetrain'),
+    kind: z.enum(['mecanum', 'omni', 'traction', 'xdrive']),
+    wheels: z.array(DriveWheel).min(2),
+    /** Tile-to-roller friction coefficient along the wheel's pushing direction. */
+    friction: sourced(finite.positive()),
+    /** Rolling resistance along the free (roller) direction, as a fraction of normal force. */
+    rollerFriction: sourced(finite.nonnegative()),
+  }),
+  z.object({
+    ...mechanismBase,
+    type: z.enum(['shooter', 'lift', 'arm', 'intake', 'claw']),
+    jointIds: z.array(z.string()),
+    actuatorIds: z.array(z.string()),
+    transmissionIds: z.array(z.string()),
+    params: z.record(z.string(), sourced(z.union([finite, z.string()]))),
+  }),
+]);
+export type Mechanism = z.infer<typeof Mechanism>;
+export type Drivetrain = Extract<Mechanism, { type: 'drivetrain' }>;
+
+const HubDir = z.enum(['UP', 'DOWN', 'FORWARD', 'BACKWARD', 'LEFT', 'RIGHT']);
+export const Sensor = z.discriminatedUnion('kind', [
+  z.object({
+    id: z.string(),
+    kind: z.literal('imu'),
+    hwName: z.string(),
+    pose: Pose,
+    logo: HubDir,
+    usb: HubDir,
+  }),
+  z.object({
+    id: z.string(),
+    kind: z.literal('odoPod'),
+    encoderOf: z.string(),
+    pose: Pose,
+    wheelDiameter: finite.positive(),
+    ticksPerRev: finite.positive(),
+    reversed: z.boolean(),
+  }),
+  z.object({
+    id: z.string(),
+    kind: z.literal('pinpoint'),
+    hwName: z.string(),
+    xOffset: finite,
+    yOffset: finite,
+    ticksPerMm: finite.positive(),
+    xReversed: z.boolean(),
+    yReversed: z.boolean(),
+  }),
+]);
+export type Sensor = z.infer<typeof Sensor>;
+
+export const Robot = z.object({
+  schemaVersion: z.literal(ROBOT_SCHEMA_VERSION),
+  id: z.string(),
+  name: z.string(),
+  notes: z.string().default(''),
+  source: z.object({
+    kind: z.enum(['onshape', 'step', 'stl', 'sample']),
+    ref: z.string(),
+    importedAt: z.string(),
+  }),
+  parts: z.array(Part),
+  groups: z.array(RigidGroup).min(1),
+  joints: z.array(Joint),
+  actuators: z.array(Actuator),
+  transmissions: z.array(Transmission),
+  mechanisms: z.array(Mechanism),
+  sensors: z.array(Sensor),
+  /** Extra mass added by the team (ballast), kg, placed at the chassis centre of mass. */
+  ballast: sourced(finite.nonnegative()).optional(),
+  /** Chassis collision box: half extents and centre, body frame. */
+  collider: z.object({ halfExtents: Vec3, center: Vec3 }),
+});
+export type Robot = z.infer<typeof Robot>;
+
+/**
+ * Parses and upgrades any saved robot.json to the current schema.
+ * Each schema version bump adds one step here, with a fixture test, so old project files keep opening.
+ */
+export function migrateRobot(raw: unknown): Robot {
+  const v = (raw as { schemaVersion?: unknown } | null)?.schemaVersion;
+  if (v !== ROBOT_SCHEMA_VERSION) {
+    throw new Error(
+      `Unsupported robot.json schemaVersion ${String(v)} (this SimBot reads ${ROBOT_SCHEMA_VERSION}).`,
+    );
+  }
+  return Robot.parse(raw);
+}

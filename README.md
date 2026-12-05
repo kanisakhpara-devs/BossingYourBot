@@ -1,7 +1,24 @@
 # SimBot
 
 A free Windows desktop simulator for FIRST Tech Challenge robots, by BossBotix (FTC #33829).
-Status: **Milestone 1 (skeleton)**. It opens an app that shows an empty FTC field floor. Nothing to drive yet.
+Status: **Milestone 2 (drive a robot)**. You can drive the goBILDA Starter Bot (mecanum) around the BIOBUZZ field
+with a gamepad or the keyboard. No game pieces, no team code yet.
+
+## Controls
+
+| Input                | Does                                                    |
+| -------------------- | ------------------------------------------------------- |
+| Left stick / W A S D | Drive and strafe                                        |
+| Right stick / Q E    | Turn                                                    |
+| Shift                | Slow (keyboard)                                         |
+| G                    | Robot-centric / field-centric                           |
+| 1 2 3 4              | Chase, top, driver, orbit camera                        |
+| O                    | Debug overlays (collider, centre of mass, wheel forces) |
+| R                    | Reset robot                                             |
+| H                    | Show / hide the controls panel                          |
+
+How the physics works and which numbers are guesses: `docs/PHYSICS_MODEL.md`. How the robot and field models are
+built from CAD: `docs/samples/README.md`.
 
 Local only: no accounts, no cloud, no telemetry, no network calls. The code lives on this PC only and is never pushed anywhere.
 

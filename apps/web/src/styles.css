@@ -66,3 +66,48 @@ body {
   flex: 1;
   min-height: 0;
 }
+.viewport {
+  position: relative;
+}
+.hud,
+.help {
+  position: absolute;
+  background: color-mix(in srgb, var(--sb-surface) 88%, transparent);
+  border: 1px solid var(--sb-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.hud {
+  left: 12px;
+  top: 12px;
+}
+.help {
+  right: 12px;
+  top: 12px;
+  max-width: 300px;
+}
+.help h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.help dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0;
+}
+.help dt {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.help dd {
+  margin: 0;
+  color: var(--sb-text-muted);
+}
+.muted {
+  color: var(--sb-text-muted);
+}
+.error {
+  color: var(--sb-danger);
+}

@@ -1,5 +1,8 @@
 // Messages shared by the UI, the backend and (later) the Java bridge. One definition, used everywhere.
 
+export * from './robot.js';
+export * from './units.js';
+
 export const PROTOCOL_VERSION = 1;
 export const DEFAULT_BACKEND_PORT = 47820;
 

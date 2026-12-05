@@ -1,0 +1,148 @@
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { OrbitControls, useGLTF } from '@react-three/drei';
+import * as THREE from 'three';
+import type { Drivetrain, Robot } from '@simbot/protocol';
+import type { MassSummary } from '@simbot/physics';
+import { interpolate, type Snaps } from './sim/useSim';
+
+export interface Pose2 {
+  x: number;
+  y: number;
+  heading: number;
+}
+
+export type CameraMode = 'chase' | 'top' | 'driver' | 'orbit';
+
+/** Sim (Z-up) to Three (Y-up) — matches <ZUp>. */
+const toThree = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
+
+/**
+ * Draws the robot at the interpolated physics pose. The GLB is authored in the robot body frame (Z-up, metres);
+ * wheel nodes are named "wheel:<id>" with their origin on the axle, so spinning one is a rotation about body +y.
+ */
+export function RobotView({
+  snapsRef,
+  poseRef,
+  ...props
+}: {
+  robot: Robot;
+  mass: MassSummary;
+  glbUrl?: string;
+  snapsRef: MutableRefObject<Snaps>;
+  poseRef: MutableRefObject<Pose2>;
+  overlays: boolean;
+}) {
+  const group = useRef<THREE.Group>(null);
+  const drivetrain = props.robot.mechanisms.find((m): m is Drivetrain => m.type === 'drivetrain');
+  const wheels = useRef<Record<string, THREE.Object3D | undefined>>({});
+  const arrows = useRef<Record<string, THREE.ArrowHelper>>({});
+
+  useFrame(() => {
+    const p = interpolate(snapsRef.current, performance.now());
+    if (!p || !group.current) return;
+    group.current.position.set(p.x, p.y, 0);
+    group.current.rotation.set(0, 0, p.heading);
+    poseRef.current = { x: p.x, y: p.y, heading: p.heading };
+    for (const w of p.state.wheels) {
+      const def = drivetrain?.wheels.find((d) => d.id === w.id);
+      const node = wheels.current[w.id];
+      if (node && def) node.rotation.y = w.angle * Math.sign(def.forward[0] || 1);
+      const a = arrows.current[w.id];
+      if (a) {
+        const len = Math.hypot(w.force[0], w.force[1]);
+        a.visible = len > 0.5;
+        if (a.visible) {
+          a.setDirection(new THREE.Vector3(w.force[0] / len, w.force[1] / len, 0));
+          a.setLength(Math.min(len * 0.01, 0.6), 0.05, 0.03); // 1 cm per newton
+          a.setColor(w.slipping ? '#ff5050' : '#ffd23f');
+        }
+      }
+    }
+  });
+
+  const c = props.robot.collider;
+  return (
+    <group ref={group}>
+      {props.glbUrl ? (
+        <RobotModel url={props.glbUrl} wheelsRef={wheels} />
+      ) : (
+        <mesh position={c.center}>
+          <boxGeometry args={[c.halfExtents[0] * 2, c.halfExtents[1] * 2, c.halfExtents[2] * 2]} />
+          <meshStandardMaterial color="#888" />
+        </mesh>
+      )}
+      {props.overlays && (
+        <>
+          <mesh position={[c.center[0], c.center[1], Math.max(c.center[2], c.halfExtents[2])]}>
+            <boxGeometry args={[c.halfExtents[0] * 2, c.halfExtents[1] * 2, c.halfExtents[2] * 2]} />
+            <meshBasicMaterial color="#00e5ff" wireframe />
+          </mesh>
+          <mesh position={props.mass.com}>
+            <sphereGeometry args={[0.02, 16, 12]} />
+            <meshBasicMaterial color="#ff00ff" depthTest={false} />
+          </mesh>
+          {drivetrain?.wheels.map((w) => (
+            <primitive
+              key={w.id}
+              object={
+                (arrows.current[w.id] ??= new THREE.ArrowHelper(
+                  new THREE.Vector3(1, 0, 0),
+                  new THREE.Vector3(w.position[0], w.position[1], 0.01),
+                  0.1,
+                  '#ffd23f',
+                ))
+              }
+            />
+          ))}
+        </>
+      )}
+    </group>
+  );
+}
+
+function RobotModel({
+  url,
+  wheelsRef,
+}: {
+  url: string;
+  wheelsRef: MutableRefObject<Record<string, THREE.Object3D | undefined>>;
+}) {
+  const gltf = useGLTF(url);
+  const scene = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
+  useEffect(() => {
+    const found: Record<string, THREE.Object3D> = {};
+    scene.traverse((o) => {
+      if (o.name.startsWith('wheel:')) found[o.name.slice(6)] = o;
+    });
+    wheelsRef.current = found;
+  }, [scene, wheelsRef]);
+  return <primitive object={scene} />;
+}
+
+/** Keys 1–4. Chase/top/driver are scripted each frame; orbit hands the camera to the mouse. */
+export function CameraRig({ mode, poseRef }: { mode: CameraMode; poseRef: MutableRefObject<Pose2> }) {
+  const { camera } = useThree();
+  const smoothed = useRef(new THREE.Vector3(3.2, 3, 3.2));
+  useFrame((_, dt) => {
+    const p = poseRef.current;
+    const target = toThree(p.x, p.y, 0.15);
+    let eye: THREE.Vector3;
+    if (mode === 'chase')
+      eye = toThree(p.x - Math.cos(p.heading) * 1.3, p.y - Math.sin(p.heading) * 1.3, 0.9);
+    else if (mode === 'top') {
+      eye = new THREE.Vector3(0, 6.5, 0.001);
+      target.set(0, 0, 0);
+    } else if (mode === 'driver') {
+      // ASSUMPTION: red drivers stand behind the −x wall at eye height ~1.6 m. Check against the field drawings.
+      eye = toThree(-2.6, 0, 1.6);
+      target.set(0, 0, 0);
+    } else return;
+    smoothed.current.lerp(eye, 1 - Math.exp(-dt * 8));
+    camera.position.copy(smoothed.current);
+    camera.lookAt(target);
+  });
+  // Start every switch from where the camera is, so the move is smooth.
+  useEffect(() => void smoothed.current.copy(camera.position), [mode, camera]);
+  return mode === 'orbit' ? <OrbitControls makeDefault maxPolarAngle={Math.PI / 2 - 0.05} /> : null;
+}

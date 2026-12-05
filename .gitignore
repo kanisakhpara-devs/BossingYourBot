@@ -22,3 +22,4 @@ docs/samples/**/*.zip
 docs/game/**/*.pdf
 smoke-*.png
 *.tsbuildinfo
+.cache/

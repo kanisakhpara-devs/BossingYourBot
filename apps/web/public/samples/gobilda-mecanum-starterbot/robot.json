@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "id": "gobilda-mecanum-starterbot",
+  "name": "goBILDA FTC Starter Bot (mecanum)",
+  "notes": "Built from goBILDA kit 3200-2627-0004 STEP by packages/cad-import/scripts/build-sample-robot.ts. Mass is an estimate until someone weighs the robot.",
+  "source": {
+    "kind": "sample",
+    "ref": "goBILDA 3200-2627-0004 STEP",
+    "importedAt": "2026-12-05"
+  },
+  "parts": [
+    {
+      "id": "robot",
+      "name": "Whole robot",
+      "cadName": "3200-2627-0004",
+      "mass": {
+        "value": 10,
+        "origin": "estimated",
+        "note": "UNVERIFIED: weigh the robot"
+      },
+      "com": {
+        "value": [0.021978380727904617, 0.00008320742447529006, 0.1546445609725416],
+        "origin": "estimated",
+        "note": "centre of the bounding box"
+      },
+      "inertia": {
+        "value": [0.24998121052371106, 0.24989726148872826, 0.340527543392387, 0, 0, 0],
+        "origin": "estimated",
+        "note": "solid box the size of the robot"
+      },
+      "material": "aluminium",
+      "groupId": "chassis",
+      "pose": {
+        "p": [0, 0, 0],
+        "q": [0, 0, 0, 1]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "chassis",
+      "name": "Chassis",
+      "partIds": ["robot"]
+    }
+  ],
+  "joints": [],
+  "actuators": [
+    {
+      "id": "frontLeft",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0019",
+      "hwName": "frontLeft",
+      "direction": "REVERSE",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "frontRight",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0019",
+      "hwName": "frontRight",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "backLeft",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0019",
+      "hwName": "backLeft",
+      "direction": "REVERSE",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "backRight",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0019",
+      "hwName": "backRight",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    }
+  ],
+  "transmissions": [],
+  "mechanisms": [
+    {
+      "id": "drive",
+      "name": "Drivetrain",
+      "partIds": [],
+      "source": "auto",
+      "type": "drivetrain",
+      "kind": "mecanum",
+      "wheels": [
+        {
+          "id": "frontLeft",
+          "partIds": [],
+          "position": [0.132, 0.2072, 0],
+          "forward": [-1, 0, 0],
+          "radius": {
+            "value": 0.052,
+            "origin": "cad"
+          },
+          "rollerAngle": -0.7853981633974483,
+          "actuatorId": "frontLeft"
+        },
+        {
+          "id": "frontRight",
+          "partIds": [],
+          "position": [0.132, -0.2071, 0],
+          "forward": [1, 0, 0],
+          "radius": {
+            "value": 0.052,
+            "origin": "cad"
+          },
+          "rollerAngle": 0.7853981633974483,
+          "actuatorId": "frontRight"
+        },
+        {
+          "id": "backLeft",
+          "partIds": [],
+          "position": [-0.132, 0.2069, 0],
+          "forward": [-1, 0, 0],
+          "radius": {
+            "value": 0.052,
+            "origin": "cad"
+          },
+          "rollerAngle": 0.7853981633974483,
+          "actuatorId": "backLeft"
+        },
+        {
+          "id": "backRight",
+          "partIds": [],
+          "position": [-0.132, -0.2071, 0],
+          "forward": [1, 0, 0],
+          "radius": {
+            "value": 0.052,
+            "origin": "cad"
+          },
+          "rollerAngle": -0.7853981633974483,
+          "actuatorId": "backRight"
+        }
+      ],
+      "friction": {
+        "value": 0.9,
+        "origin": "estimated"
+      },
+      "rollerFriction": {
+        "value": 0.02,
+        "origin": "estimated"
+      }
+    }
+  ],
+  "sensors": [],
+  "collider": {
+    "halfExtents": [0.226, 0.226, 0.1546],
+    "center": [0.022, 0.0001, 0.1546]
+  }
+}

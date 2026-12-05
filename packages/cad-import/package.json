@@ -1,0 +1,20 @@
+{
+  "name": "@simbot/cad-import",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "step-to-glb": "tsx --conditions=source scripts/step-to-glb.ts",
+    "build-sample": "tsx --conditions=source scripts/build-sample-robot.ts"
+  },
+  "dependencies": {
+    "@simbot/protocol": "*"
+  }
+}

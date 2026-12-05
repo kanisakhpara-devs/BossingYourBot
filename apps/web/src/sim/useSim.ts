@@ -1,0 +1,82 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Robot } from '@simbot/protocol';
+import type { MassSummary, SimState, StaticMesh } from '@simbot/physics';
+import type { FromWorker, ToWorker } from './messages';
+
+export interface Snap {
+  state: SimState;
+  /** performance.now() when it arrived */
+  at: number;
+}
+export interface Snaps {
+  prev?: Snap;
+  last?: Snap;
+}
+
+export interface SimStatus {
+  ready: boolean;
+  error?: string;
+  stepsPerSecond: number;
+}
+
+export const START = { x: -1.2, y: 0, heading: 0 };
+
+/** Runs the physics worker for one robot. Snapshots go into a ref (read every frame), not React state. */
+export function useSim(
+  robot: Robot | undefined,
+  mass: MassSummary | undefined,
+  field: StaticMesh[] | undefined,
+) {
+  const snaps = useRef<Snaps>({});
+  const worker = useRef<Worker | undefined>(undefined);
+  const [status, setStatus] = useState<SimStatus>({ ready: false, stepsPerSecond: 0 });
+
+  useEffect(() => {
+    if (!robot || !mass || !field) return;
+    const w = new Worker(new URL('./physics.worker.ts', import.meta.url), { type: 'module' });
+    worker.current = w;
+    let lastStatus = 0;
+    w.onmessage = (e: MessageEvent<FromWorker>) => {
+      const m = e.data;
+      if (m.type === 'state') {
+        const now = performance.now();
+        snaps.current = { prev: snaps.current.last, last: { state: m.state, at: now } };
+        if (now - lastStatus > 500) {
+          lastStatus = now;
+          setStatus((s) => ({ ...s, stepsPerSecond: m.stepsPerSecond }));
+        }
+      } else if (m.type === 'ready') setStatus((s) => ({ ...s, ready: true, error: undefined }));
+      else setStatus((s) => ({ ...s, error: m.message }));
+    };
+    w.onerror = (e) => setStatus((s) => ({ ...s, error: e.message || 'Physics worker failed to start' }));
+    w.postMessage({ type: 'load', robot, mass, start: START, field } satisfies ToWorker);
+    return () => {
+      w.terminate();
+      worker.current = undefined;
+      snaps.current = {};
+      setStatus({ ready: false, stepsPerSecond: 0 });
+    };
+  }, [robot, mass, field]);
+
+  const send = (m: ToWorker) => worker.current?.postMessage(m);
+  return { snaps, status, send };
+}
+
+/** Pose between the last two snapshots (renders ~one snapshot behind, which hides worker timing jitter). */
+export function interpolate(s: Snaps, now: number) {
+  const { prev, last } = s;
+  if (!last) return undefined;
+  if (!prev)
+    return { x: last.state.p[0], y: last.state.p[1], heading: last.state.heading, state: last.state };
+  const span = Math.max(last.at - prev.at, 1);
+  const a = Math.min(Math.max((now - last.at) / span, 0), 1);
+  const lerp = (u: number, v: number) => u + (v - u) * a;
+  let dh = last.state.heading - prev.state.heading;
+  dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+  return {
+    x: lerp(prev.state.p[0], last.state.p[0]),
+    y: lerp(prev.state.p[1], last.state.p[1]),
+    heading: prev.state.heading + dh * a,
+    state: last.state,
+  };
+}
