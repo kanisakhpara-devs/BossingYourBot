@@ -1,0 +1,68 @@
+/* All colours come from theme tokens (--sb-*), set by applyTheme() in theme/themes.ts. */
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--sb-bg);
+  color: var(--sb-text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 15px;
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  background: var(--sb-surface);
+  border-bottom: 1px solid var(--sb-border);
+}
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.logo {
+  color: var(--sb-accent2);
+}
+.title {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--sb-text);
+}
+.by {
+  color: var(--sb-text-muted);
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sb-text-muted);
+}
+.status .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sb-text-muted);
+}
+.status-connected .dot {
+  background: var(--sb-accent);
+}
+.status-offline .dot {
+  background: var(--sb-danger);
+}
+.viewport {
+  flex: 1;
+  min-height: 0;
+}

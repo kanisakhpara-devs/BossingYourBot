@@ -20,3 +20,5 @@ sim-sdk/build/
 *.stp
 docs/samples/**/*.zip
 docs/game/**/*.pdf
+smoke-*.png
+*.tsbuildinfo

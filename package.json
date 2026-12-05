@@ -1,0 +1,40 @@
+{
+  "name": "simbot",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SimBot: FTC robot CAD simulator by BossBotix (FTC #33829)",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run build:packages && concurrently -k -n backend,web -c green,cyan \"npm run dev -w @simbot/backend\" \"npm run dev -w @simbot/web\"",
+    "dev:desktop": "npm run build:packages && concurrently -k -n web,desktop -c cyan,yellow \"npm run dev -w @simbot/web\" \"wait-on tcp:127.0.0.1:5173 && npm run start -w @simbot/desktop\"",
+    "build:packages": "tsc -b packages/protocol packages/backend",
+    "build": "npm run build:packages && npm run build -w @simbot/web && npm run build -w @simbot/desktop",
+    "start:desktop": "npm run build && cross-env SIMBOT_PROD=1 npm run start -w @simbot/desktop",
+    "smoke:desktop": "npm run build && cross-env SIMBOT_PROD=1 SIMBOT_SMOKE_PNG=smoke-desktop.png npm run start -w @simbot/desktop",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -b packages/protocol packages/backend apps/desktop && tsc -p apps/web --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.5.1"
+  }
+}

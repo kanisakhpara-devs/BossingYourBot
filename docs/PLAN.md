@@ -52,7 +52,8 @@ Detection moves after mechanisms physics because detecting a shooter is pointles
 
 ## 4. Milestones broken into tasks
 
-### M1 Skeleton
+### M1 Skeleton (DONE 2026-12-05)
+Built as listed below. Versions: Node 26, TypeScript 6, Vite 8, React 19, Three 0.187, Electron 45, Vitest 5. 18 tests. Electron's own download happens on first launch.
 - npm workspaces monorepo (layout of brief §5), strict TS, ESLint + Prettier, Vitest.
 - `apps/web`: Vite + React + react-three-fiber + drei; one screen with a floor grid and orbit camera.
 - `packages/backend`: Node HTTP + WebSocket server on 127.0.0.1, `/health`.
