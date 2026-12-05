@@ -1,0 +1,16 @@
+node_modules/
+dist/
+out/
+build/
+*.log
+.env
+.env.*
+*.token
+secrets/
+# project folders and caches
+projects/
+**/cache/
+# java
+sim-sdk/target/
+sim-sdk/build/
+*.class
