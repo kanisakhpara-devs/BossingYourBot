@@ -63,6 +63,8 @@ Built as listed below. Versions: Node 26, TypeScript 6, Vite 8, React 19, Three 
 - `.gitignore` for node_modules, dist, project caches, `*.token`, `.env`.
 - Scripts: `npm run dev`, `dev:desktop`, `lint`, `typecheck`, `test`.
 
+**Process (from 2026-12-06):** every milestone is developed and verified in the browser. Electron is not built or smoke-tested again until the packaging step (see DECISIONS.md).
+
 ### M2 Robot model, sample robot, drivetrain, built-in drive (DONE 2026-12-05)
 Built as listed below, with two changes: the sample robot is the real goBILDA Starter Bot from its STEP (not a box), and the BIOBUZZ field from its official CAD is in the scene with collisions. 45 tests. Physics: `docs/PHYSICS_MODEL.md`. Not done from this list: Pinpoint in the parts library (moves to M5 with sensors); gamepad tested with the keyboard only (no physical F310/DS4/DualSense here).
 - `Robot` schema v1 (ARCHITECTURE §3) as TS types + zod validation + migration hook.
