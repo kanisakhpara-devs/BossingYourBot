@@ -7,7 +7,7 @@ import { migrateRobot } from '@simbot/protocol';
 import { DriveSim, initPhysics } from './sim.js';
 import { robotMass } from './robotMass.js';
 import { bladeContacts, softNormal, type BallState, type RollerPose } from './rollers.js';
-import { closestOnTriangle } from './softShell.js';
+import { closestOnTriangle, SoftShell } from './softShell.js';
 
 const dir = fileURLToPath(
   new URL('../../../apps/web/public/samples/gobilda-mecanum-starterbot/', import.meta.url),
@@ -73,6 +73,13 @@ describe('contact helpers', () => {
     const vn = -3; // closing at 3 m/s with no overlap yet
     const j = softNormal(k, 0, vn, m, dt) * dt;
     expect(j / m).toBeLessThan(-vn); // the damper alone cannot bounce the ball back
+  });
+
+  it('a shell with a zero-area triangle never gives NaN contacts', () => {
+    // a real sliver from the Starter Bot shell: two corners identical after simplification
+    const tri = [-0.1972, 0.1223, 0.0692, -0.1972, 0.1223, 0.0692, -0.1971, 0.1227, 0.0696];
+    const hits = new SoftShell(tri, [0, 1, 2]).contacts([-0.1872, 0.1253, 0.0892], 0.0355);
+    for (const h of hits) expect([...h.point, ...h.normal, h.depth].every(Number.isFinite)).toBe(true);
   });
 
   it('closestOnTriangle returns the face, edge or vertex point', () => {

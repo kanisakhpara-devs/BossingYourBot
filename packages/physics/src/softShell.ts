@@ -52,6 +52,16 @@ export class SoftShell {
     this.p = Float64Array.from(positions);
     this.idx = Uint32Array.from(indices);
     for (let t = 0; t < this.idx.length / 3; t++) {
+      // mesh simplification leaves zero-area slivers; closestOnTriangle divides by their area (NaN), so skip them
+      const [a, b, c] = [0, 1, 2].map((k) => this.vert(this.idx[3 * t + k]!));
+      const ab = sub(b!, a!);
+      const ac = sub(c!, a!);
+      const n: V3 = [
+        ab[1] * ac[2] - ab[2] * ac[1],
+        ab[2] * ac[0] - ab[0] * ac[2],
+        ab[0] * ac[1] - ab[1] * ac[0],
+      ];
+      if (Math.hypot(...n) < 1e-12) continue;
       const lo = [Infinity, Infinity, Infinity];
       const hi = [-Infinity, -Infinity, -Infinity];
       for (let k = 0; k < 3; k++) {
