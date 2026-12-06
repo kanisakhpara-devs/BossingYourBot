@@ -95,6 +95,30 @@ describe('goBILDA Starter Bot mechanisms', () => {
     }
   }, 60_000);
 
+  it('a faster launcher throws faster (the pinch is not capped by the contact model)', () => {
+    const exitSpeed = (target: number) => {
+      const sim = new DriveSim(robot, robotMass(robot), { x: 0, y: 0, heading: 0 }, [], [
+        { kind: 'pollen', color: 'yellow', p: [0.084, -0.035, 0.075], r: 0.0355 },
+      ], shell);
+      sim.setVelocity('launcher', target, { p: 40, i: 0, d: 0, f: 12.5 });
+      for (let i = 0; i < 240; i++) sim.step();
+      sim.setPowers({ windmill: 1 });
+      let prev = sim.state().pieces.slice(0, 3);
+      for (let i = 0; i < 240 * 4; i++) {
+        sim.step();
+        const q = sim.state().pieces.slice(0, 3);
+        if (q[2]! > 0.45) return Math.hypot(...q.map((x, j) => (x - prev[j]!) * 240));
+        prev = q;
+      }
+      return 0;
+    };
+    const slow = exitSpeed(1250);
+    const fast = exitSpeed(2600);
+    expect(slow).toBeGreaterThan(3);
+    expect(fast).toBeGreaterThan(slow + 2); // ~3.7 → ~7 m/s
+    expect(fast).toBeLessThan(9);
+  }, 60_000);
+
   it('the launcher reports encoder velocity near its 1250 ticks/s target', () => {
     const { s } = run([1, 1, 0.0355], {}, 1, true);
     expect(s.motorVelocity.launcher).toBeGreaterThan(1150);

@@ -15,7 +15,7 @@ own TeleOp controls. It starts with 4 pre-loaded POLLEN in its hopper (G304). HI
 | Right trigger / J    | Intake                                                         |
 | Left trigger / K     | Outtake (intake in reverse)                                    |
 | Right bumper / Space | Hold: spin up the launcher; the windmill feeds within 50 ticks/s of the target |
-| [ ]                  | Launcher target −/+ 50 ticks/s (goBILDA ships 1250; ~1750 is the most that still adds range, peaking ~1.5 m) |
+| [ ]                  | Launcher target −/+ 50 ticks/s (goBILDA ships 1250; ~1750 lobs into the blue up CELL from ~1.5 m off its +y side) |
 | G                    | Robot-centric / field-centric                                  |
 | 1 2 3 4              | Chase, top, driver, orbit camera                               |
 | O                    | Debug overlays (collider, centre of mass, wheel forces)        |

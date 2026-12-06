@@ -11,9 +11,10 @@ import { HIVE, hiveAngle, hivePivot } from './hive.js';
 
 /**
  * How game pieces squash against the robot's shell. UNVERIFIED: stiffness and friction are guesses, tuned so
- * goBILDA's intake takes POLLEN off the floor as their guide says it does. Squeeze a POLLEN on a scale to check.
+ * goBILDA's intake takes POLLEN off the floor as their guide says it does, and stiff enough (10 N/mm) that the
+ * launcher wheel can pinch a POLLEN against ramp G hard enough to throw faster as it spins faster. Squeeze a POLLEN on a scale to check.
  */
-export const SQUASH: SquashParams = { stiffness: 1500, friction: 0.3 };
+export const SQUASH: SquashParams = { stiffness: 10000, friction: 0.3 };
 
 /**
  * Collision groups (Rapier: membership << 16 | filter). The chassis box only meets the field (it is the robot's

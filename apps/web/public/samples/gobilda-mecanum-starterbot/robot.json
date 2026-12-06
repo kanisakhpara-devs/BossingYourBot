@@ -516,7 +516,7 @@
         "note": "UNVERIFIED: wheel mass guessed, actuator rotor inertia guessed"
       },
       "stiffness": {
-        "value": 3000,
+        "value": 15000,
         "origin": "estimated",
         "note": "UNVERIFIED: squeeze test (newtons per mm of squash)"
       },

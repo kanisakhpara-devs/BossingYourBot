@@ -11,9 +11,11 @@ export type V3 = [number, number, number];
  */
 export function softNormal(k: number, depth: number, vn: number, m: number, dt: number) {
   const c = 2 * 0.5 * Math.sqrt(k * m);
-  // the spring stays explicit (exact force for a ball held squashed, stable while dt·√(k/m) < 2 summed over a
-  // pinch); only the damper is implicit, so two contacts together still remove less than the closing speed
-  return Math.max(0, k * depth - (c * vn) / (1 + (c * dt) / m));
+  // spring and damper both backward Euler on the end-of-step overlap: stable at any stiffness (an explicit spring
+  // went unstable above ~3000 N/m on a 50 g ball at 240 Hz, which capped the launcher's pinch), still exactly k·depth
+  // for a ball held squashed, and the damper never removes more than the closing speed
+  const g = k * dt + c;
+  return Math.max(0, (k * depth - g * vn) / (1 + (g * dt) / m));
 }
 
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

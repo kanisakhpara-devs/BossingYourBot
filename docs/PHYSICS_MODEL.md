@@ -78,7 +78,7 @@ POLLEN and NECTAR are hollow polyethylene balls and goBILDA's intake squashes th
 do. So every ball ↔ robot touch is computed by SimBot before each Rapier step and applied as impulses to both bodies:
 
 - **Shell**: the robot's body parts (no wheels, no rollers) as one triangle mesh in the body frame, filed in a 2 cm grid.
-  Each face a ball overlaps pushes back with a spring on the overlap (1500 N/m) and Coulomb friction 0.3. Simplified to
+  Each face a ball overlaps pushes back with a spring on the overlap (10 000 N/m) and Coulomb friction 0.3. Simplified to
   3 mm, except ramp G under the launcher (0.5 mm), which runs one ball diameter from the wheel.
 - **Rollers** (`robot.rollers`): a spinning compliant cylinder. Normal force is a spring on how far the ball presses
   into the tread; the tangential impulse makes tread and ball surface move together this step, capped at μ·N·dt.
@@ -87,13 +87,15 @@ do. So every ball ↔ robot touch is computed by SimBot before each Rapier step 
 - **Windmill** (`Roller.blades`): four flat 96 × 40 mm polycarbonate blades on the hub of an upside-down 25-2 servo
   (assembly guide STEPS 58-59), each 22 mm off the axle. Blade contacts are spring + friction like the shell, moving
   with the blade.
-- **Damping** of every contact is ratio 0.5 and implicit (`softNormal`); the spring is explicit. An explicit damper
-  this stiff on a 50 g ball pinched between the launcher wheel and ramp G pumped energy in (balls left at 35 m/s).
+- **Contact normal force** (`softNormal`): spring plus damping at ratio 0.5, both solved backward-Euler on the
+  end-of-step overlap. Stable at any stiffness, exactly k·overlap for a ball held squashed, and never removes more than
+  the closing speed. An explicit damper pumped energy into a ball pinched between the launcher wheel and ramp G (35 m/s
+  balls); an explicit spring went unstable above ~3000 N/m, which capped the launcher's pinch.
 - **Launcher**: REV velocity control as power = (P·error + F·target)/32767 in ticks/s with goBILDA's PIDF (40, 0, 0,
   12.5); 1250 ticks/s on the 6000 RPM motor = 280 rad/s.
 - Path, as tested in `mechanisms.test.ts`: the intake lifts a POLLEN off the tiles into the hopper, the windmill
   sweeps it back under the launcher wheel, and the wheel drags it up ramp G and throws it out of the back, steeply up
-  (about 5 m/s, 1.1 m high). The Starter Bot carries balls; the windmill-to-wheel handoff needs the 2 mm squeeze below.
+  (about 3.7 m/s at 1250 ticks/s). The Starter Bot carries balls; the windmill-to-wheel handoff needs the 2 mm squeeze below.
 
 ## Shortcuts (each is also a `shortcut:` comment in the code)
 
@@ -128,7 +130,8 @@ we will tune `rollerFriction` to match.
 | Which side of the Starter Bot is the front | CAD −y | Assumption | Look at the real robot |
 | POLLEN / NECTAR mass | 50 g / 90 g | Guess; manual gives sizes only | Weigh one of each |
 | Ball bounce (restitution) and friction | 0.4 / 0.5 | Guess | Drop a ball on a tile from 1 m and measure the bounce height (restitution ≈ √(h/1 m)) |
-| POLLEN squash stiffness against the robot | 1500 N/m, friction 0.3 | Guess | Press a ball onto a kitchen scale with a ruler beside it |
+| POLLEN squash stiffness against the robot | 10 000 N/m (10 N/mm), friction 0.3 | Guess; at 1500 N/m the ball gave way against ramp G and a faster launcher did not throw faster | Press a ball onto a kitchen scale with a ruler beside it |
+| Launcher tread stiffness | 15 000 N/m | Guess | Same, pressing the ball onto the launcher wheel |
 | Launcher squeeze | contact radius 50 mm (tread 48 mm + 2 mm) | Tuned: with CAD sizes ramp G is exactly one 71 mm ball from the wheel, and G is hand-bent | Measure the real gap between wheel and ramp G, and a POLLEN's diameter |
 | Intake fin push limit | 14 × the squash force | Tuned so POLLEN go in off the floor | Film the intake picking up a ball |
 | Intake roller tube stiffness | 300 N/m | Tuned | Same |
@@ -140,5 +143,6 @@ we will tune `rollerFriction` to match.
 
 ### Launcher shot (2026-12-06)
 
-- Spun-up shots leave at about 5 m/s and 63–78° (scripts/feed-stats.ts), peaking ~1.5 m: short of the HIVE CELLs (1.5–1.7 m openings). Above ~1750 ticks/s the exit speed stops rising: the limit is the pinch force, which the explicit contact springs cap near 3000 N/m at 240 Hz (stiffer ones go unstable and fling). A stiffer, stable launcher contact (substepped or implicit) is the next step; real numbers (QUESTIONS 13–15, 18) decide how far it should go.
-- About 1 in 8 balls misses the windmill blade and circles in the hopper, firing one or more turns late (or not within 2.5 s).
+- Exit speed (measured at 0.45 m, scripts/feed-stats.ts, 12 jittered balls): ~3.7 m/s at 1250 ticks/s, ~5.4 at 1750, ~7 at 2600, at 57–75°. It now rises with wheel speed: the contacts are implicit and stiff (10 N/mm ball, 15 N/mm tread). Before, a soft ball gave way against ramp G and shots stalled at ~5 m/s.
+- Scoring (scripts/try-score.ts): the up CELL is a V trough along x, 11 cm wide (y 0.39–0.5) with a taller inner wall. The steep shot skims over it when fired along the trough, and the FLOWER and perimeter leave no room to stand back far enough. Fired across it from the +y side at ~1.4–1.6 m out, the inner wall stops the ball: at 1700–1800 ticks/s, 9 of 27 spots within ±0.13 m of (0.33, 1.5) score. Which spots score is chaotic (it flips on a 10⁻¹⁶ change, mostly through the feed), so no unit test pins one.
+- A POLLEN often misses the windmill blade and circles the hopper, firing a turn or more late (about 1 in 3 take over 2.5 s).
