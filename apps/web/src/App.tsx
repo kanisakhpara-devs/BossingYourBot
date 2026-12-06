@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { migrateRobot, type Robot } from '@simbot/protocol';
-import { robotMass, type MassSummary, type StaticMesh } from '@simbot/physics';
+import { robotMass, type MassSummary, type PieceDef, type StaticMesh } from '@simbot/physics';
 import { FieldScene } from './FieldScene';
 import { CameraRig, RobotView, type CameraMode, type Pose2 } from './RobotView';
+import { PiecesView } from './PiecesView';
 import { defaultTheme } from './theme/themes';
 import { useBackend } from './useBackend';
 import { START, useSim } from './sim/useSim';
@@ -21,14 +22,14 @@ export function App() {
   const backend = useBackend();
   const theme = defaultTheme;
   const [robot, setRobot] = useState<{ robot: Robot; mass: MassSummary; glb?: string }>();
-  const [field, setField] = useState<{ meshes: StaticMesh[]; glb?: string }>();
+  const [field, setField] = useState<{ meshes: StaticMesh[]; pieces: PieceDef[]; glb?: string }>();
   const [loadError, setLoadError] = useState<string>();
   const [camera, setCamera] = useState<CameraMode>('chase');
   const [overlays, setOverlays] = useState(false);
   const [fieldCentric, setFieldCentric] = useState(false);
   const [help, setHelp] = useState(true);
   const pose = useRef<Pose2>({ ...START });
-  const sim = useSim(robot?.robot, robot?.mass, field?.meshes);
+  const sim = useSim(robot?.robot, robot?.mass, field);
   // Dev only: lets automated checks read the physics state without relying on screenshots.
   const snapsRef = sim.snaps;
   useEffect(() => {
@@ -52,9 +53,11 @@ export function App() {
     (async () => {
       const col = await fetch(`${FIELD_DIR}collision.json`);
       const meshes = isJson(col) ? ((await col.json()) as { meshes: StaticMesh[] }).meshes : [];
+      const pc = await fetch(`${FIELD_DIR}pieces.json`);
+      const pieces = isJson(pc) ? ((await pc.json()) as { pieces: PieceDef[] }).pieces : [];
       const glb = await fetch(`${FIELD_DIR}field.glb`, { method: 'HEAD' });
-      setField({ meshes, glb: isGlb(glb) ? `${FIELD_DIR}field.glb` : undefined });
-    })().catch(() => setField({ meshes: [] }));
+      setField({ meshes, pieces, glb: isGlb(glb) ? `${FIELD_DIR}field.glb` : undefined });
+    })().catch(() => setField({ meshes: [], pieces: [] }));
   }, []);
 
   useEffect(() => {
@@ -105,6 +108,7 @@ export function App() {
               overlays={overlays}
             />
           )}
+          {field && <PiecesView pieces={field.pieces} snapsRef={sim.snaps} />}
           {/* Camera work is in Three's world frame, so being inside <ZUp> does not affect it. */}
           <CameraRig mode={camera} poseRef={pose} />
         </FieldScene>
@@ -138,7 +142,7 @@ export function App() {
               <dt>O</dt>
               <dd>Debug overlays (collider, centre of mass, wheel forces)</dd>
               <dt>R</dt>
-              <dd>Reset robot</dd>
+              <dd>Reset robot and game pieces</dd>
               <dt>H</dt>
               <dd>Hide this</dd>
             </dl>

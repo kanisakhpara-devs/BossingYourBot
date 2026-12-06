@@ -2,7 +2,7 @@
 
 A free Windows desktop simulator for FIRST Tech Challenge robots, by BossBotix (FTC #33829).
 Status: **Milestone 2 (drive a robot)**. You can drive the goBILDA Starter Bot (mecanum) around the BIOBUZZ field
-with a gamepad or the keyboard. No game pieces, no team code yet.
+with a gamepad or the keyboard, pushing the POLLEN and NECTAR balls around. No intake, no HIVE tipping and no team code yet.
 
 ## Controls
 

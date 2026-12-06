@@ -55,17 +55,29 @@ the real robot.
 - Rapier rigid body with a box collider (`robot.collider`) that rests on the floor with zero friction. Wheels are
   not colliders: all driving force comes from the wheel model, applied with `addForceAtPoint` at each wheel.
 - Mass, centre of mass and inertia come from the robot's parts (`robotMass`), using the parallel-axis theorem.
-- Field: a frictionless floor, four perimeter wall boxes whose inner faces sit on the CAD rails (±1.793 m, 0.296 m
-  tall), and triangle-mesh colliders for the frame, flowers and hives, simplified from the official BIOBUZZ CAD
-  (`packages/cad-import/scripts/build-field.ts`, about 76k triangles). The middle of the frame is open up to the
-  hive bottoms (0.81 m), so robots can drive under it, as in the CAD.
-- Game pieces (POLLEN, NECTAR) are not in the sim yet; they need their own physics (later milestone).
+- Field: the floor (friction 0.6 so balls roll; the robot box still slides because its Min combine rule makes its
+  friction 0), four perimeter wall boxes whose inner faces sit on the CAD rails (±1.793 m, 0.296 m tall), and
+  triangle-mesh colliders for the frame, flowers and hives, simplified from the official BIOBUZZ CAD to within 5 mm
+  (`packages/cad-import/scripts/build-field.ts`, about 15k triangles). The middle of the frame is open up to the
+  hive bottoms (0.81 m), so robots can drive under it from the ±y sides. The 5.5 cm sheet-metal foot bars at x = ±0.6 m
+  block it from the ±x sides, because the robot box cannot climb (pitch locked).
+- HIVEs are fixed in their starting tilt for now; tipping is a later milestone.
+
+## Game pieces (POLLEN, NECTAR)
+
+- Rapier balls, placed where the field CAD has them (`pieces.json`): 7.1 cm POLLEN, 9.1 cm NECTAR (manual §9.8).
+  Only pieces inside the perimeter are simulated. The human player's stock outside it (NECTAR trays, 5 POLLEN per
+  alliance) is drawn as part of the field and cannot move yet.
+- Balls the CAD sinks into the foam tiles start resting on the floor instead. R puts every piece back.
+- The robot pushes balls with its collider box. Intakes and launchers come with mechanisms (later milestone).
 
 ## Shortcuts (each is also a `shortcut:` comment in the code)
 
 | Shortcut | Effect | When to upgrade |
 | --- | --- | --- |
-| Field collision meshes simplified to 2% of each part's size (`COLLISION_ERROR`) | Surfaces can be off by up to ~2 cm on the largest parts (frame, hives); flowers ~0.5 cm | If a tight squeeze matters, rebuild with a smaller value |
+| Field collision meshes simplified to 5 mm (`COLLISION_ERROR_MM`) | Surfaces can be off by up to 5 mm | If a tight squeeze matters, rebuild with a smaller value |
+| Ball rolling resistance is angular damping 0.6 | Balls slow down roughly, not like real foam-on-plastic rolling | Roll-out test: roll a ball at a known speed and measure the distance |
+| Human-player stock is scenery | Stock pieces can't be picked up or knocked over | HUMAN PLAYER milestone |
 | Pitch and roll are locked | Robot cannot tip, wheelie or ride up on things | When we add ramps, game-piece pushing or defence |
 | Normal force split equally across wheels | Weight transfer under acceleration is ignored | When acceleration or turning near traction limits matters |
 | Products of inertia dropped | Off-axis mass (a heavy arm to one side) is slightly wrong | When mechanisms swing big masses |
@@ -90,4 +102,6 @@ we will tune `rollerFriction` to match.
 | goBILDA GripForce 104 mm mecanum wheel mass | 0.25 kg | Guess; goBILDA lists the set, not one wheel | Weigh one wheel |
 | Robot total mass | 10 kg, as a solid box the size of the robot | Guess | Weigh the robot |
 | Which side of the Starter Bot is the front | CAD −y | Assumption | Look at the real robot |
+| POLLEN / NECTAR mass | 50 g / 90 g | Guess; manual gives sizes only | Weigh one of each |
+| Ball bounce (restitution) and friction | 0.4 / 0.5 | Guess | Drop a ball on a tile from 1 m and measure the bounce height (restitution ≈ √(h/1 m)) |
 | Driver-station camera position | 1.6 m eye height behind the −x wall | Guess | Field drawings / manual §9 |

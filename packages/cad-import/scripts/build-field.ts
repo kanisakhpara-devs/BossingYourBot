@@ -1,14 +1,15 @@
 // Builds the BIOBUZZ field assets for the app from the cached full-detail GLB (see step-to-glb.ts):
 //   apps/web/public/fields/biobuzz/field.glb            decimated visual model (no game pieces)
 //   apps/web/public/fields/biobuzz/collision.json       simplified triangle meshes for Rapier
+//   apps/web/public/fields/biobuzz/pieces.json          POLLEN and NECTAR start positions (centre + radius)
 // Usage: tsx --conditions=source scripts/build-field.ts <biobuzz-full.glb> <outDir>
 // Frame: the Onshape export is already Z-up, metres, centred on the field; red alliance at −x (matches SimBot).
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join as joinPath } from 'node:path';
-import { NodeIO, type Document, type Node } from '@gltf-transform/core';
-import { dedup, flatten, join, prune, quantize, simplify, weld } from '@gltf-transform/functions';
-import { MeshoptSimplifier } from 'meshoptimizer';
+import { NodeIO, getBounds, type Document, type Material, type Node } from '@gltf-transform/core';
+import { dedup, flatten, join, prune, quantize, weld } from '@gltf-transform/functions';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { simplifyAbsolute, stripNormals } from '../src/mesh.js';
 
 const [input, outDir] = process.argv.slice(2);
 if (!input || !outDir) throw new Error('usage: build-field <biobuzz-full.glb> <outDir>');
@@ -17,11 +18,15 @@ if (!input || !outDir) throw new Error('usage: build-field <biobuzz-full.glb> <o
 const PIECE = /Pollen|Nectar/;
 /** Field structure the robot can hit. The perimeter uses SimBot's own wall boxes (smooth, no panel seams). */
 const COLLIDES = /Frame|Flower|Hive/;
-const VISUAL_ERROR = Number(process.env.VISUAL_ERROR ?? 0.005);
-const COLLISION_ERROR = Number(process.env.COLLISION_ERROR ?? 0.02);
+/** Largest surface deviation in metres (see simplifyAbsolute): 2 mm to look at, 5 mm to hit. */
+const VISUAL_ERROR = Number(process.env.VISUAL_ERROR_MM ?? 2) / 1000;
+const COLLISION_ERROR = Number(process.env.COLLISION_ERROR_MM ?? 5) / 1000;
+/** Clear parts on the real field: the CELL walls of each HIVE and the perimeter's polycarbonate panels. */
+const CLEAR = /Goal [A-Za-z]+ Skin|Side Glass/;
+/** Inner face of the perimeter rails (same as the physics walls). Pieces beyond it are human-player stock. */
+const WALL_INNER = 1.793;
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-await MeshoptSimplifier.ready;
 
 const top = (doc: Document) => {
   const root = doc.getRoot().listScenes()[0]!.listChildren()[0]!;
@@ -41,7 +46,26 @@ const triangles = (doc: Document) =>
 
 // ---- visual
 const vis = await io.read(input);
-for (const n of top(vis)) if (PIECE.test(n.getName())) removeTree(n);
+// Pieces inside the perimeter become physics bodies; the stock outside it stays in the field model as scenery
+// (shortcut: human-player stock is not playable until the HUMAN PLAYER milestone).
+const inField = (n: Node) => {
+  const b = getBounds(n);
+  return [0, 1].every((i) => Math.abs((b.min[i]! + b.max[i]!) / 2) < WALL_INNER);
+};
+const pieces = top(vis)
+  .filter((n) => PIECE.test(n.getName()) && inField(n))
+  .map((n) => {
+    const b = getBounds(n);
+    const name = n.getName();
+    return {
+      kind: /Pollen/.test(name) ? 'pollen' : 'nectar',
+      color: /Red/.test(name) ? 'red' : /Blue/.test(name) ? 'blue' : 'yellow',
+      p: [0, 1, 2].map((i) => round((b.min[i]! + b.max[i]!) / 2)),
+      r: round((b.max[0]! - b.min[0]! + b.max[1]! - b.min[1]!) / 4),
+    };
+  });
+for (const n of top(vis)) if (PIECE.test(n.getName()) && inField(n)) removeTree(n);
+makeClear(vis);
 const before = triangles(vis);
 const perGroup = (doc: Document) => {
   const count = (n: Node): number =>
@@ -62,11 +86,7 @@ const perGroup = (doc: Document) => {
 };
 console.log('visual before:', perGroup(vis));
 // error is a fraction of each mesh's size: 0.005 keeps a few mm on field-sized parts.
-await vis.transform(
-  stripNormals,
-  weld(),
-  simplify({ simplifier: MeshoptSimplifier, error: VISUAL_ERROR, ratio: 0 }),
-);
+await vis.transform(stripNormals, weld(), (d: Document) => simplifyAbsolute(d, VISUAL_ERROR));
 console.log('visual after: ', perGroup(vis));
 // quantize stores positions/normals as 16/8-bit integers: about half the bytes, invisible at field scale.
 await vis.transform(flatten(), join(), dedup(), prune(), quantize());
@@ -79,11 +99,7 @@ console.log(`visual: ${before} → ${triangles(vis)} triangles, ${(glb.byteLengt
 const col = await io.read(input);
 for (const n of top(col)) if (!COLLIDES.test(n.getName())) removeTree(n);
 // no flatten() here: meshes must stay under their named groups; world matrices are applied below.
-await col.transform(
-  stripNormals,
-  weld(),
-  simplify({ simplifier: MeshoptSimplifier, error: COLLISION_ERROR, ratio: 0 }),
-);
+await col.transform(stripNormals, weld(), (d: Document) => simplifyAbsolute(d, COLLISION_ERROR));
 const meshes: { name: string; positions: number[]; indices: number[] }[] = [];
 for (const group of top(col)) {
   const positions: number[] = [];
@@ -115,17 +131,34 @@ for (const group of top(col)) {
 }
 const json = JSON.stringify({ source: 'BIOBUZZ Onshape field, see docs/samples/README.md', meshes });
 await writeFile(joinPath(outDir, 'collision.json'), json);
+await writeFile(
+  joinPath(outDir, 'pieces.json'),
+  JSON.stringify({ source: 'BIOBUZZ Onshape field, see docs/samples/README.md', pieces }),
+);
+console.log(`pieces: ${pieces.length}`);
 console.log(
   `collision: ${meshes.map((m) => `${m.name} ${m.indices.length / 3}`).join(', ')}; ${(json.length / 1e6).toFixed(2)} MB`,
 );
 
-/**
- * OpenCascade gives every CAD face its own vertices (normals differ along edges), so faces share no vertices and
- * the simplifier must keep every face edge. Dropping normals lets weld() join faces; with no normals, three.js flat-shades the mesh (fine for CAD).
- */
-function stripNormals(doc: Document) {
-  for (const m of doc.getRoot().listMeshes())
-    for (const p of m.listPrimitives()) p.setAttribute('NORMAL', null);
+/** Gives the CLEAR parts a see-through copy of their material (join() keeps different materials apart). */
+function makeClear(doc: Document) {
+  const clear = new Map<Material | null, Material>();
+  const visit = (n: Node) => {
+    for (const prim of n.getMesh()?.listPrimitives() ?? []) {
+      const m = prim.getMaterial();
+      let c = clear.get(m);
+      if (!c) {
+        const rgb = m?.getBaseColorFactor() ?? [1, 1, 1, 1];
+        c = doc.createMaterial('clear').setBaseColorFactor([rgb[0]!, rgb[1]!, rgb[2]!, 0.25]);
+        c.setAlphaMode('BLEND').setDoubleSided(true).setRoughnessFactor(0.1).setMetallicFactor(0);
+        clear.set(m, c);
+      }
+      prim.setMaterial(c);
+    }
+    n.listChildren().forEach(visit);
+  };
+  const find = (n: Node) => (CLEAR.test(n.getName()) ? visit(n) : n.listChildren().forEach(find));
+  doc.getRoot().listScenes()[0]!.listChildren().forEach(find);
 }
 
 function round(v: number) {

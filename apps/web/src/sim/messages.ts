@@ -1,5 +1,5 @@
 import type { Robot } from '@simbot/protocol';
-import type { DriveCommand, MassSummary, SimState, StaticMesh } from '@simbot/physics';
+import type { DriveCommand, MassSummary, PieceDef, SimState, StaticMesh } from '@simbot/physics';
 
 export type ToWorker =
   | {
@@ -8,6 +8,7 @@ export type ToWorker =
       mass: MassSummary;
       start: { x: number; y: number; heading: number };
       field: StaticMesh[];
+      pieces: PieceDef[];
     }
   | { type: 'drive'; cmd: DriveCommand; fieldCentric: boolean }
   | { type: 'reset'; start: { x: number; y: number; heading: number } }

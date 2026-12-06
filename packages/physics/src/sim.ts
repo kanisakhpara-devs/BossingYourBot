@@ -21,6 +21,25 @@ export interface StaticMesh {
   indices: number[];
 }
 
+/** A game piece (ball) where the field CAD places it: centre (world, m) and radius. */
+export interface PieceDef {
+  kind: 'pollen' | 'nectar';
+  color: 'yellow' | 'red' | 'blue';
+  p: Vec3;
+  r: number;
+}
+/**
+ * Ball properties. Sizes come from the field CAD (manual §9.8: 7.1 cm POLLEN, 9.1 cm NECTAR); everything else is
+ * UNVERIFIED (the manual gives no mass): weigh one of each, and drop one on a tile to measure the bounce.
+ */
+export const PIECE = {
+  mass: { pollen: 0.05, nectar: 0.09 },
+  restitution: 0.4,
+  friction: 0.5,
+  /** shortcut: rolling resistance as angular damping (Rapier has none); tune with a roll-out test. */
+  angularDamping: 0.6,
+};
+
 let ready: Promise<void> | undefined;
 /** Loads Rapier's WASM once (safe to call many times). */
 export function initPhysics(): Promise<void> {
@@ -58,6 +77,8 @@ export interface SimState {
   v: Vec3;
   omegaZ: number;
   wheels: WheelTelemetry[];
+  /** Game piece centres, world, flat [x0, y0, z0, x1, …] in the order they were given. */
+  pieces: number[];
 }
 
 interface WheelRt {
@@ -79,12 +100,14 @@ export class DriveSim {
   t = 0;
   private powers: Record<string, number> = {};
   private wheels: WheelRt[];
+  private pieceBodies: { def: PieceDef; body: RAPIER.RigidBody }[] = [];
 
   constructor(
     readonly robot: Robot,
     readonly mass: MassSummary,
     start: { x: number; y: number; heading: number } = { x: 0, y: 0, heading: 0 },
     field: StaticMesh[] = [],
+    pieces: PieceDef[] = [],
   ) {
     const dt = robot.mechanisms.find((m): m is Drivetrain => m.type === 'drivetrain');
     if (!dt) throw new Error(`Robot "${robot.name}" has no drivetrain`);
@@ -122,6 +145,20 @@ export class DriveSim {
     this.world = new RAPIER.World({ x: 0, y: 0, z: -GRAVITY });
     this.world.timestep = this.dt;
     this.buildField(field);
+    for (const def of pieces) {
+      const body = this.world.createRigidBody(
+        RAPIER.RigidBodyDesc.dynamic().setAngularDamping(PIECE.angularDamping).setCcdEnabled(true),
+      );
+      this.world.createCollider(
+        RAPIER.ColliderDesc.ball(def.r)
+          .setMass(PIECE.mass[def.kind])
+          .setFriction(PIECE.friction)
+          .setRestitution(PIECE.restitution),
+        body,
+      );
+      this.pieceBodies.push({ def, body });
+    }
+    this.resetPieces();
 
     const c = robot.collider;
     // The chassis box rests on the floor (frictionless); wheel forces are applied by our model, not by contacts.
@@ -151,9 +188,10 @@ export class DriveSim {
 
   private buildField(meshes: StaticMesh[]) {
     const h = FIELD_SIZE / 2;
+    // Balls need floor friction to roll. The robot box still slides: its Min combine rule makes its friction 0.
     const floor = RAPIER.ColliderDesc.cuboid(h + 1, h + 1, 0.05)
       .setTranslation(0, 0, -0.05)
-      .setFriction(0);
+      .setFriction(0.6);
     this.world.createCollider(floor);
     // Perimeter as four smooth boxes whose inner faces match the CAD rails (no snagging on panel seams).
     const t = 0.05;
@@ -252,6 +290,10 @@ export class DriveSim {
       v: [v.x, v.y, v.z],
       omegaZ: b.angvel().z,
       wheels: this.wheels.map((r) => ({ ...r.tel, force: [...r.tel.force] as V2 })),
+      pieces: this.pieceBodies.flatMap(({ body }) => {
+        const q = body.translation();
+        return [q.x, q.y, q.z];
+      }),
     };
   }
 
@@ -261,6 +303,17 @@ export class DriveSim {
     this.body.setRotation(yawQuat(heading), true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  }
+
+  /** Puts every game piece back where the field CAD has it, at rest. */
+  resetPieces() {
+    for (const { def, body } of this.pieceBodies) {
+      // Some CAD balls sink ~1.5 cm into the foam tiles; start them resting on the floor instead.
+      body.setTranslation({ x: def.p[0], y: def.p[1], z: Math.max(def.p[2], def.r) }, true);
+      body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    }
   }
 
   free() {

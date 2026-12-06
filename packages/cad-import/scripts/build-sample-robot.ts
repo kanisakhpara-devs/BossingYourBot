@@ -11,21 +11,21 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join as joinPath } from 'node:path';
 import { NodeIO, getBounds, type Document, type Node, type mat4 } from '@gltf-transform/core';
-import { dedup, join, prune, quantize, simplify, weld } from '@gltf-transform/functions';
+import { dedup, join, prune, quantize, weld } from '@gltf-transform/functions';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { MeshoptSimplifier } from 'meshoptimizer';
 import { migrateRobot, type Robot } from '@simbot/protocol';
+import { simplifyAbsolute, stripNormals } from '../src/mesh.js';
 
 const [input, outDir] = process.argv.slice(2);
 if (!input || !outDir) throw new Error('usage: build-sample-robot <starterbot-full.glb> <outDir>');
 const WHEEL = /^3625-0(001|100)-0104/; // goBILDA 104 mm mecanum wheels (left- and right-handed)
-const ERROR = Number(process.env.VISUAL_ERROR ?? 0.03);
+/** Largest allowed surface deviation, metres. 0.5 mm keeps 8 mm shafts round and channel flanges straight. */
+const ERROR = Number(process.env.VISUAL_ERROR_MM ?? 0.5) / 1000;
 /** Parts smaller than this (bounding-box diagonal, m) are dropped: screws and nuts, invisible at sim scale. */
 const MIN_SIZE = Number(process.env.MIN_SIZE ?? 0.012);
 const front = process.env.FRONT === '+y' ? 1 : -1;
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-await MeshoptSimplifier.ready;
 const doc = await io.read(input);
 const scene = doc.getRoot().listScenes()[0]!;
 
@@ -156,12 +156,7 @@ const triangles = (d: Document) =>
     .flatMap((m) => m.listPrimitives())
     .reduce((s, p) => s + (p.getIndices()?.getCount() ?? 0) / 3, 0);
 const before = triangles(doc);
-await doc.transform(
-  prune(),
-  stripNormals,
-  weld(),
-  simplify({ simplifier: MeshoptSimplifier, error: ERROR, ratio: 0 }),
-);
+await doc.transform(prune(), stripNormals, weld(), (d: Document) => simplifyAbsolute(d, ERROR));
 await doc.transform(join(), dedup(), prune(), quantize());
 const glb = await io.writeBinary(doc);
 await mkdir(outDir, { recursive: true });
@@ -269,10 +264,4 @@ console.log(
 
 function round(v: number) {
   return Math.round(v * 1e4) / 1e4;
-}
-
-/** See build-field.ts: CAD faces share no vertices until normals are dropped; three.js then flat-shades. */
-function stripNormals(d: Document) {
-  for (const m of d.getRoot().listMeshes())
-    for (const p of m.listPrimitives()) p.setAttribute('NORMAL', null);
 }

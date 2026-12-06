@@ -56,7 +56,7 @@ onmessage = async (e: MessageEvent<ToWorker>) => {
       case 'load':
         await initPhysics();
         sim?.free();
-        sim = new DriveSim(m.robot, m.mass, m.start, m.field);
+        sim = new DriveSim(m.robot, m.mass, m.start, m.field, m.pieces);
         post({ type: 'ready' });
         break;
       case 'drive':
@@ -65,6 +65,7 @@ onmessage = async (e: MessageEvent<ToWorker>) => {
         break;
       case 'reset':
         sim?.reset(m.start.x, m.start.y, m.start.heading);
+        sim?.resetPieces();
         break;
       case 'pause':
         paused = m.paused;

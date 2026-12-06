@@ -6,7 +6,7 @@
   "source": {
     "kind": "sample",
     "ref": "goBILDA 3200-2627-0004 STEP",
-    "importedAt": "2026-12-05"
+    "importedAt": "2026-12-06"
   },
   "parts": [
     {
@@ -19,20 +19,40 @@
         "note": "UNVERIFIED: weigh the robot"
       },
       "com": {
-        "value": [0.021978380727904617, 0.00008320742447529006, 0.1546445609725416],
+        "value": [
+          0.0219796994806703,
+          0.00007578003130072342,
+          0.15464222067089653
+        ],
         "origin": "estimated",
         "note": "centre of the bounding box"
       },
       "inertia": {
-        "value": [0.24998121052371106, 0.24989726148872826, 0.340527543392387, 0, 0, 0],
+        "value": [
+          0.2499942899263706,
+          0.2499016603951261,
+          0.34054019737385416,
+          0,
+          0,
+          0
+        ],
         "origin": "estimated",
         "note": "solid box the size of the robot"
       },
       "material": "aluminium",
       "groupId": "chassis",
       "pose": {
-        "p": [0, 0, 0],
-        "q": [0, 0, 0, 1]
+        "p": [
+          0,
+          0,
+          0
+        ],
+        "q": [
+          0,
+          0,
+          0,
+          1
+        ]
       }
     }
   ],
@@ -40,7 +60,9 @@
     {
       "id": "chassis",
       "name": "Chassis",
-      "partIds": ["robot"]
+      "partIds": [
+        "robot"
+      ]
     }
   ],
   "joints": [],
@@ -91,8 +113,16 @@
         {
           "id": "frontLeft",
           "partIds": [],
-          "position": [0.132, 0.2072, 0],
-          "forward": [-1, 0, 0],
+          "position": [
+            0.132,
+            0.2072,
+            0
+          ],
+          "forward": [
+            -1,
+            0,
+            0
+          ],
           "radius": {
             "value": 0.052,
             "origin": "cad"
@@ -103,8 +133,16 @@
         {
           "id": "frontRight",
           "partIds": [],
-          "position": [0.132, -0.2071, 0],
-          "forward": [1, 0, 0],
+          "position": [
+            0.132,
+            -0.2071,
+            0
+          ],
+          "forward": [
+            1,
+            0,
+            0
+          ],
           "radius": {
             "value": 0.052,
             "origin": "cad"
@@ -115,8 +153,16 @@
         {
           "id": "backLeft",
           "partIds": [],
-          "position": [-0.132, 0.2069, 0],
-          "forward": [-1, 0, 0],
+          "position": [
+            -0.132,
+            0.2069,
+            0
+          ],
+          "forward": [
+            -1,
+            0,
+            0
+          ],
           "radius": {
             "value": 0.052,
             "origin": "cad"
@@ -127,8 +173,16 @@
         {
           "id": "backRight",
           "partIds": [],
-          "position": [-0.132, -0.2071, 0],
-          "forward": [1, 0, 0],
+          "position": [
+            -0.132,
+            -0.2071,
+            0
+          ],
+          "forward": [
+            1,
+            0,
+            0
+          ],
           "radius": {
             "value": 0.052,
             "origin": "cad"
@@ -149,7 +203,15 @@
   ],
   "sensors": [],
   "collider": {
-    "halfExtents": [0.226, 0.226, 0.1546],
-    "center": [0.022, 0.0001, 0.1546]
+    "halfExtents": [
+      0.226,
+      0.226,
+      0.1546
+    ],
+    "center": [
+      0.022,
+      0.0001,
+      0.1546
+    ]
   }
 }

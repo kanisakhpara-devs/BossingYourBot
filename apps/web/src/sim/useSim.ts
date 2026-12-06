@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Robot } from '@simbot/protocol';
-import type { MassSummary, SimState, StaticMesh } from '@simbot/physics';
+import type { MassSummary, PieceDef, SimState, StaticMesh } from '@simbot/physics';
 import type { FromWorker, ToWorker } from './messages';
 
 export interface Snap {
@@ -25,7 +25,7 @@ export const START = { x: -1.2, y: 0, heading: 0 };
 export function useSim(
   robot: Robot | undefined,
   mass: MassSummary | undefined,
-  field: StaticMesh[] | undefined,
+  field: { meshes: StaticMesh[]; pieces: PieceDef[] } | undefined,
 ) {
   const snaps = useRef<Snaps>({});
   const worker = useRef<Worker | undefined>(undefined);
@@ -49,7 +49,14 @@ export function useSim(
       else setStatus((s) => ({ ...s, error: m.message }));
     };
     w.onerror = (e) => setStatus((s) => ({ ...s, error: e.message || 'Physics worker failed to start' }));
-    w.postMessage({ type: 'load', robot, mass, start: START, field } satisfies ToWorker);
+    w.postMessage({
+      type: 'load',
+      robot,
+      mass,
+      start: START,
+      field: field.meshes,
+      pieces: field.pieces,
+    } satisfies ToWorker);
     return () => {
       w.terminate();
       worker.current = undefined;

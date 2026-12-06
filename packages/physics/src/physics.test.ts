@@ -161,3 +161,33 @@ describe('field collisions', () => {
     expect(s.p[0]).toBeLessThan(-0.6 - 0.2 + 0.01);
   });
 });
+
+describe('game pieces', () => {
+  beforeAll(() => initPhysics());
+  const pollen = (x: number, y: number, z: number) => ({
+    kind: 'pollen' as const,
+    color: 'yellow' as const,
+    p: [x, y, z] as [number, number, number],
+    r: 0.0355,
+  });
+
+  it('a dropped POLLEN comes to rest on the tiles', () => {
+    const sim = new DriveSim(testMecanum(), mass, { x: -1.5, y: 0, heading: 0 }, [], [pollen(1, 1, 0.5)]);
+    for (let i = 0; i < 3 * PHYSICS_HZ; i++) sim.step();
+    const [x, y, z] = sim.state().pieces;
+    expect(z).toBeCloseTo(0.0355, 2);
+    expect(Math.hypot(x! - 1, y! - 1)).toBeLessThan(0.05);
+    sim.free();
+  });
+
+  it('the robot pushes a ball it drives into', () => {
+    const robot = testMecanum();
+    const dt = robot.mechanisms.find((m): m is Drivetrain => m.type === 'drivetrain')!;
+    const sim = new DriveSim(robot, mass, { x: -1, y: 0, heading: 0 }, [], [pollen(-0.5, 0, 0)]);
+    sim.setPowers(drivePowers(dt, robot.actuators, { forward: 0.5, left: 0, turn: 0 }));
+    for (let i = 0; i < 1.5 * PHYSICS_HZ; i++) sim.step();
+    expect(sim.state().pieces[0]).toBeGreaterThan(-0.3);
+    expect(sim.state().p[0]).toBeGreaterThan(-0.5); // the 50 g ball barely slows a 10 kg robot
+    sim.free();
+  });
+});

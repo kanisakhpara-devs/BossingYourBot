@@ -113,7 +113,9 @@ function RobotModel({
   useEffect(() => {
     const found: Record<string, THREE.Object3D> = {};
     scene.traverse((o) => {
-      if (o.name.startsWith('wheel:')) found[o.name.slice(6)] = o;
+      // GLTFLoader strips ':' from node names; the original name is kept in userData.name.
+      const name = String(o.userData.name ?? o.name);
+      if (name.startsWith('wheel:')) found[name.slice(6)] = o;
     });
     wheelsRef.current = found;
   }, [scene, wheelsRef]);
