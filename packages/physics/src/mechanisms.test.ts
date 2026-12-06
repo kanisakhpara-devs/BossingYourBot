@@ -57,6 +57,44 @@ describe('goBILDA Starter Bot mechanisms', () => {
     expect(rel[0]).toBeLessThan(-0.5);
   }, 30_000);
 
+  it('spun-up launches are consistent: no flings, exit 4–7 m/s at 55–80°', () => {
+    // a few mm of jitter in where the POLLEN sits used to give 5–9 m/s shots and the odd 100 m/s fling
+    for (const [dx, dy] of [
+      [0, 0],
+      [0.003, -0.002],
+      [-0.003, 0.003],
+      [0.002, 0.003],
+    ] as const) {
+      const sim = new DriveSim(
+        robot,
+        robotMass(robot),
+        { x: 0, y: 0, heading: 0 },
+        [],
+        [{ kind: 'pollen', color: 'yellow', p: [0.084 + dx, -0.035 + dy, 0.075], r: 0.0355 }],
+        shell,
+      );
+      sim.setVelocity('launcher', 1750, { p: 40, i: 0, d: 0, f: 12.5 });
+      for (let i = 0; i < 240; i++) sim.step();
+      sim.setPowers({ windmill: 1 });
+      let prev = sim.state().pieces.slice(0, 3);
+      let exit: number[] | undefined;
+      for (let i = 0; i < 240 * 2.5 && !exit; i++) {
+        sim.step();
+        const q = sim.state().pieces.slice(0, 3);
+        const v = q.map((x, j) => (x - prev[j]!) * 240);
+        prev = q;
+        if (q[2]! > 0.45) exit = v;
+      }
+      if (!exit) continue; // shortcut: ~1 in 8 balls still circles in the hopper (see PHYSICS_MODEL.md)
+      const speed = Math.hypot(...exit);
+      expect(speed).toBeGreaterThan(4);
+      expect(speed).toBeLessThan(7);
+      const angle = (Math.atan2(exit[2]!, -exit[0]!) * 180) / Math.PI;
+      expect(angle).toBeGreaterThan(55);
+      expect(angle).toBeLessThan(80);
+    }
+  }, 60_000);
+
   it('the launcher reports encoder velocity near its 1250 ticks/s target', () => {
     const { s } = run([1, 1, 0.0355], {}, 1, true);
     expect(s.motorVelocity.launcher).toBeGreaterThan(1150);

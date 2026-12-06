@@ -421,10 +421,12 @@ export class DriveSim {
       const p = body.translation();
       const hits = shell.contacts(rotate(qi, [p.x - t.x, p.y - t.y, p.z - t.z]), def.r);
       if (!hits.length) continue;
-      const v = body.linvel();
-      const w = body.angvel();
       const m = PIECE.mass[def.kind];
       for (const h of hits) {
+        // fresh velocity per contact (impulses apply at once): with a stale one, every contact cancels the whole
+        // closing speed and several together throw the ball back many times faster (the 100 m/s flings)
+        const v = body.linvel();
+        const w = body.angvel();
         const n = rotate(q, h.normal);
         const pc = rotate(q, h.point);
         const at: V3 = [pc[0] + t.x, pc[1] + t.y, pc[2] + t.z];

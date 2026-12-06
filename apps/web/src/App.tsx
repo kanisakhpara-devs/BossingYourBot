@@ -194,7 +194,7 @@ export function App() {
               <dt>Right bumper / Space (hold)</dt>
               <dd>Spin up the launcher; the windmill feeds once it is within 50 ticks/s of the target</dd>
               <dt>[ ]</dt>
-              <dd>Launcher target −/+ 50 ticks/s (goBILDA ships 1250, which peaks ~1.1 m; ~1700 lobs above the CELLs)</dd>
+              <dd>Launcher target −/+ 50 ticks/s (goBILDA ships 1250; ~1750 is the most that still adds range, peaking ~1.5 m)</dd>
               <dt>G</dt>
               <dd>Robot- / field-centric</dd>
               <dt>1 2 3 4</dt>

@@ -137,3 +137,8 @@ we will tune `rollerFriction` to match.
 | Continuous-servo free speed | 25-2: 40 RPM, 25-3: 90 RPM (4.8 V ratings) | goBILDA specs at 4.8 V; the hub supplies ~5 V | Time a turn |
 | REV velocity-loop scaling | (P·error + F·target)/32767 | How teams tune F; REV does not publish the firmware loop | Compare spin-up with the real launcher |
 | Driver-station camera position | 1.6 m eye height behind the −x wall | Guess | Field drawings / manual §9 |
+
+### Launcher shot (2026-12-06)
+
+- Spun-up shots leave at about 5 m/s and 63–78° (scripts/feed-stats.ts), peaking ~1.5 m: short of the HIVE CELLs (1.5–1.7 m openings). Above ~1750 ticks/s the exit speed stops rising: the limit is the pinch force, which the explicit contact springs cap near 3000 N/m at 240 Hz (stiffer ones go unstable and fling). A stiffer, stable launcher contact (substepped or implicit) is the next step; real numbers (QUESTIONS 13–15, 18) decide how far it should go.
+- About 1 in 8 balls misses the windmill blade and circles in the hopper, firing one or more turns late (or not within 2.5 s).
