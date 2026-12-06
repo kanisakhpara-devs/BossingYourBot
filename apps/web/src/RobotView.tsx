@@ -151,9 +151,12 @@ export function CameraRig({ mode, poseRef }: { mode: CameraMode; poseRef: Mutabl
     const p = poseRef.current;
     const target = toThree(p.x, p.y, 0.15);
     let eye: THREE.Vector3;
-    if (mode === 'chase')
-      eye = toThree(p.x - Math.cos(p.heading) * 1.3, p.y - Math.sin(p.heading) * 1.3, 0.9);
-    else if (mode === 'top') {
+    if (mode === 'chase') {
+      // look 2 m ahead at waist height, so the HIVEs and FLOWERs stay in view with the robot in the lower third
+      const [c, s] = [Math.cos(p.heading), Math.sin(p.heading)];
+      eye = toThree(p.x - c * 1.8, p.y - s * 1.8, 0.9);
+      target.copy(toThree(p.x + c * 2, p.y + s * 2, 0.45));
+    } else if (mode === 'top') {
       eye = new THREE.Vector3(0, 6.5, 0.001);
       target.set(0, 0, 0);
     } else if (mode === 'driver') {

@@ -18,6 +18,27 @@ import { LAUNCHER_MIN_VELOCITY } from './sim/gobildaTeleop';
 
 const SAMPLE = 'samples/gobilda-mecanum-starterbot/';
 const FIELD_DIR = 'fields/biobuzz/';
+/**
+ * G304: a robot starts touching exactly 4 pre-load POLLEN. Where the Starter Bot's hopper holds them (body frame),
+ * from where four balls settle in the sim; R puts them back.
+ */
+const PRELOAD: [number, number, number][] = [
+  [0.083, -0.056, 0.071],
+  [-0.008, -0.011, 0.074],
+  [0.029, 0.049, 0.081],
+  [0.089, 0.013, 0.078],
+];
+const preloads = (): PieceDef[] =>
+  PRELOAD.map(([x, y, z]) => ({
+    kind: 'pollen',
+    color: 'yellow',
+    r: 0.0355,
+    p: [
+      START.x + x * Math.cos(START.heading) - y * Math.sin(START.heading),
+      START.y + x * Math.sin(START.heading) + y * Math.cos(START.heading),
+      z,
+    ],
+  }));
 const CAMERAS: Record<string, CameraMode> = {
   Digit1: 'chase',
   Digit2: 'top',
@@ -66,8 +87,12 @@ export function App() {
       const pc = await fetch(`${FIELD_DIR}pieces.json`);
       const pieces = isJson(pc) ? ((await pc.json()) as { pieces: PieceDef[] }).pieces : [];
       const glb = await fetch(`${FIELD_DIR}field.glb`, { method: 'HEAD' });
-      setField({ meshes, pieces, glb: isGlb(glb) ? `${FIELD_DIR}field.glb` : undefined });
-    })().catch(() => setField({ meshes: [], pieces: [] }));
+      setField({
+        meshes,
+        pieces: [...pieces, ...preloads()],
+        glb: isGlb(glb) ? `${FIELD_DIR}field.glb` : undefined,
+      });
+    })().catch(() => setField({ meshes: [], pieces: preloads() }));
   }, []);
 
   useEffect(() => {
