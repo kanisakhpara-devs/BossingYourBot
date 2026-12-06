@@ -10,6 +10,8 @@ import {
 } from '@simbot/physics';
 import type { Drivetrain } from '@simbot/protocol';
 import type { FromWorker, ToWorker } from './messages';
+import { NEUTRAL, type FtcGamepad } from '../input/gamepad';
+import { gobildaTeleop, LAUNCHER_PIDF } from './gobildaTeleop';
 
 const post = (m: FromWorker) => postMessage(m);
 const DT = 1 / PHYSICS_HZ;
@@ -17,7 +19,10 @@ const MAX_CATCHUP = 0.1; // s; after a long stall (tab hidden) drop time instead
 
 let sim: DriveSim | undefined;
 let cmd: DriveCommand = { forward: 0, left: 0, turn: 0 };
+let pad: FtcGamepad = NEUTRAL;
 let fieldCentric = false;
+/** hardwareMap name → actuator id, for the mechanism code */
+let hw: Record<string, string> = {};
 let paused = false;
 let last = performance.now();
 let acc = 0;
@@ -25,6 +30,22 @@ let steps = 0;
 let stepsWindowStart = last;
 let stepsPerSecond = 0;
 let lastPost = 0;
+
+/**
+ * Runs goBILDA's TeleOp mechanism code every physics step (so its "feed once the launcher is at speed" check sees
+ * the encoder as the robot would). Robots without goBILDA's hardware names just get nothing here.
+ */
+function mechanismPowers(s: DriveSim) {
+  const launcher = hw.launcher;
+  const out = gobildaTeleop(pad, launcher ? s.getVelocity(launcher) : 0);
+  if (launcher) s.setVelocity(launcher, out.launcherVelocity, LAUNCHER_PIDF);
+  const powers: Record<string, number> = {};
+  for (const [name, p] of Object.entries(out.powers)) {
+    const id = hw[name];
+    if (id) powers[id] = p;
+  }
+  return powers;
+}
 
 function tick() {
   const now = performance.now();
@@ -34,7 +55,7 @@ function tick() {
   const dt = sim.robot.mechanisms.find((m): m is Drivetrain => m.type === 'drivetrain')!;
   while (acc >= DT) {
     const c = fieldCentric ? fieldToRobot(cmd, sim.state().heading) : cmd;
-    sim.setPowers(drivePowers(dt, sim.robot.actuators, c));
+    sim.setPowers({ ...drivePowers(dt, sim.robot.actuators, c), ...mechanismPowers(sim) });
     sim.step();
     acc -= DT;
     steps++;
@@ -56,11 +77,13 @@ onmessage = async (e: MessageEvent<ToWorker>) => {
       case 'load':
         await initPhysics();
         sim?.free();
-        sim = new DriveSim(m.robot, m.mass, m.start, m.field, m.pieces);
+        sim = new DriveSim(m.robot, m.mass, m.start, m.field, m.pieces, m.shell);
+        hw = Object.fromEntries(m.robot.actuators.map((a) => [a.hwName, a.id]));
         post({ type: 'ready' });
         break;
       case 'drive':
         cmd = m.cmd;
+        pad = m.pad;
         fieldCentric = m.fieldCentric;
         break;
       case 'reset':

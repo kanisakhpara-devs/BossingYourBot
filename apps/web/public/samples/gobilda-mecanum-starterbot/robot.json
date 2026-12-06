@@ -20,7 +20,7 @@
       },
       "com": {
         "value": [
-          0.0219796994806703,
+          0.021984439343214035,
           0.00007578003130072342,
           0.15464222067089653
         ],
@@ -30,8 +30,8 @@
       "inertia": {
         "value": [
           0.2499942899263706,
-          0.2499016603951261,
-          0.34054019737385416,
+          0.2499088012431509,
+          0.34054733822187894,
           0,
           0,
           0
@@ -71,7 +71,7 @@
       "id": "frontLeft",
       "kind": "motor",
       "model": "gobilda-5203-2402-0019",
-      "hwName": "frontLeft",
+      "hwName": "left_front_drive",
       "direction": "REVERSE",
       "zeroPower": "BRAKE"
     },
@@ -79,7 +79,7 @@
       "id": "frontRight",
       "kind": "motor",
       "model": "gobilda-5203-2402-0019",
-      "hwName": "frontRight",
+      "hwName": "right_front_drive",
       "direction": "FORWARD",
       "zeroPower": "BRAKE"
     },
@@ -87,7 +87,7 @@
       "id": "backLeft",
       "kind": "motor",
       "model": "gobilda-5203-2402-0019",
-      "hwName": "backLeft",
+      "hwName": "left_back_drive",
       "direction": "REVERSE",
       "zeroPower": "BRAKE"
     },
@@ -95,9 +95,64 @@
       "id": "backRight",
       "kind": "motor",
       "model": "gobilda-5203-2402-0019",
-      "hwName": "backRight",
+      "hwName": "right_back_drive",
       "direction": "FORWARD",
       "zeroPower": "BRAKE"
+    },
+    {
+      "id": "intake",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0051",
+      "hwName": "intake",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "launcher",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0001",
+      "hwName": "launcher",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "leftIntake",
+      "kind": "servo",
+      "model": "gobilda-2000-0025-0003",
+      "hwName": "left_intake_servo",
+      "mode": "continuous",
+      "rangeRad": 5.235987755982989,
+      "pwm": [
+        500,
+        2500
+      ],
+      "direction": "FORWARD"
+    },
+    {
+      "id": "rightIntake",
+      "kind": "servo",
+      "model": "gobilda-2000-0025-0003",
+      "hwName": "right_intake_servo",
+      "mode": "continuous",
+      "rangeRad": 5.235987755982989,
+      "pwm": [
+        500,
+        2500
+      ],
+      "direction": "REVERSE"
+    },
+    {
+      "id": "windmill",
+      "kind": "servo",
+      "model": "gobilda-2000-0025-0002",
+      "hwName": "windmillServo",
+      "mode": "continuous",
+      "rangeRad": 5.235987755982989,
+      "pwm": [
+        500,
+        2500
+      ],
+      "direction": "REVERSE"
     }
   ],
   "transmissions": [],
@@ -199,6 +254,278 @@
         "value": 0.02,
         "origin": "estimated"
       }
+    }
+  ],
+  "rollers": [
+    {
+      "id": "intake",
+      "name": "Intake roller",
+      "actuatorId": "intake",
+      "center": [
+        0.1735,
+        -0.0091,
+        0.088
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.024,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.105,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 5,
+        "origin": "cad",
+        "note": "100T (2302-0014-0100) to 20T (2303-4008-0020), from part numbers and CAD gear sizes"
+      },
+      "inertia": {
+        "value": 0.00013,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel mass guessed, actuator rotor inertia guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "UNVERIFIED: squeeze test (newtons per mm of squash)"
+      },
+      "friction": {
+        "value": 14,
+        "origin": "estimated",
+        "note": "UNVERIFIED: fin push limit as a multiple of the squash force; tuned so POLLEN go in off the floor"
+      },
+      "grip": "paddle"
+    },
+    {
+      "id": "intakeTube",
+      "name": "Intake roller tube (free)",
+      "center": [
+        0.116,
+        -0.0001,
+        0.0445
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.009,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.132,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1,
+        "origin": "cad",
+        "note": "free-spinning"
+      },
+      "inertia": {
+        "value": 0.000002,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel mass guessed, actuator rotor inertia guessed"
+      },
+      "stiffness": {
+        "value": 300,
+        "origin": "estimated",
+        "note": "UNVERIFIED: squeeze test (newtons per mm of squash)"
+      },
+      "friction": {
+        "value": 0.9,
+        "origin": "estimated",
+        "note": "UNVERIFIED: rubber tread on a plastic ball"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "leftIntake",
+      "name": "Left corner wheel",
+      "actuatorId": "leftIntake",
+      "center": [
+        0.212,
+        0.1559,
+        0.039
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "radius": {
+        "value": 0.036,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.012,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1,
+        "origin": "cad",
+        "note": "direct on the servo"
+      },
+      "inertia": {
+        "value": 0.00003,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel mass guessed, actuator rotor inertia guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "UNVERIFIED: squeeze test (newtons per mm of squash)"
+      },
+      "friction": {
+        "value": 0.9,
+        "origin": "estimated",
+        "note": "UNVERIFIED: rubber tread on a plastic ball"
+      },
+      "grip": "paddle"
+    },
+    {
+      "id": "rightIntake",
+      "name": "Right corner wheel",
+      "actuatorId": "rightIntake",
+      "center": [
+        0.212,
+        -0.1561,
+        0.039
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "radius": {
+        "value": 0.036,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.012,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1,
+        "origin": "cad",
+        "note": "direct on the servo"
+      },
+      "inertia": {
+        "value": 0.00003,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel mass guessed, actuator rotor inertia guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "UNVERIFIED: squeeze test (newtons per mm of squash)"
+      },
+      "friction": {
+        "value": 0.9,
+        "origin": "estimated",
+        "note": "UNVERIFIED: rubber tread on a plastic ball"
+      },
+      "grip": "paddle"
+    },
+    {
+      "id": "windmill",
+      "name": "Windmill",
+      "actuatorId": "windmill",
+      "center": [
+        0.028,
+        -0.0681,
+        0.104
+      ],
+      "axis": [
+        0,
+        0,
+        -1
+      ],
+      "radius": {
+        "value": 0.0791,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.02,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1,
+        "origin": "cad",
+        "note": "direct on the servo"
+      },
+      "inertia": {
+        "value": 0.00002,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel mass guessed, actuator rotor inertia guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "UNVERIFIED: squeeze test (newtons per mm of squash)"
+      },
+      "friction": {
+        "value": 0.3,
+        "origin": "estimated",
+        "note": "UNVERIFIED: polycarbonate blade on a polyethylene ball"
+      },
+      "grip": "surface",
+      "blades": {
+        "count": 4,
+        "offset": 0.022,
+        "from": -0.02,
+        "to": 0.076
+      }
+    },
+    {
+      "id": "launcher",
+      "name": "Launcher wheel",
+      "actuatorId": "launcher",
+      "center": [
+        -0.052,
+        -0.0051,
+        0.172
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.05,
+        "origin": "estimated",
+        "note": "UNVERIFIED: 96 mm tread (CAD) + 2 mm squeeze. CAD leaves ramp G one 71 mm POLLEN from the wheel, but G is hand-bent (assembly guide STEP 54); tuned so the windmill hands POLLEN to the wheel"
+      },
+      "halfLength": {
+        "value": 0.013,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1,
+        "origin": "cad",
+        "note": "on the motor shaft"
+      },
+      "inertia": {
+        "value": 0.00011,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel mass guessed, actuator rotor inertia guessed"
+      },
+      "stiffness": {
+        "value": 3000,
+        "origin": "estimated",
+        "note": "UNVERIFIED: squeeze test (newtons per mm of squash)"
+      },
+      "friction": {
+        "value": 0.9,
+        "origin": "estimated",
+        "note": "UNVERIFIED: rubber tread on a plastic ball"
+      },
+      "grip": "surface"
     }
   ],
   "sensors": [],

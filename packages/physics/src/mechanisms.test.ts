@@ -1,0 +1,115 @@
+// The goBILDA Starter Bot's ball path end to end, on the shipped sample (robot.json + shell.json), plus the contact
+// helpers it rests on. If a CAD rebuild or a contact-model change breaks intake → windmill → launcher, this fails.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { migrateRobot } from '@simbot/protocol';
+import { DriveSim, initPhysics } from './sim.js';
+import { robotMass } from './robotMass.js';
+import { bladeContacts, softNormal, type BallState, type RollerPose } from './rollers.js';
+import { closestOnTriangle } from './softShell.js';
+
+const dir = fileURLToPath(
+  new URL('../../../apps/web/public/samples/gobilda-mecanum-starterbot/', import.meta.url),
+);
+const robot = migrateRobot(JSON.parse(readFileSync(dir + 'robot.json', 'utf8')));
+const shell = JSON.parse(readFileSync(dir + 'shell.json', 'utf8'));
+
+beforeAll(() => initPhysics());
+
+const run = (
+  start: [number, number, number],
+  powers: Record<string, number>,
+  seconds: number,
+  launch = false,
+) => {
+  const sim = new DriveSim(
+    robot,
+    robotMass(robot),
+    { x: 0, y: 0, heading: 0 },
+    [],
+    [{ kind: 'pollen', color: 'yellow', p: start, r: 0.0355 }],
+    shell,
+  );
+  if (launch) sim.setVelocity('launcher', 1250, { p: 40, i: 0, d: 0, f: 12.5 });
+  sim.setPowers(powers);
+  let maxZ = 0;
+  for (let i = 0; i < seconds * 240; i++) {
+    sim.step();
+    maxZ = Math.max(maxZ, sim.state().pieces[2]!);
+  }
+  const s = sim.state();
+  return { sim, s, maxZ, rel: [s.pieces[0]! - s.p[0]!, s.pieces[1]! - s.p[1]!, s.pieces[2]!] };
+};
+
+describe('goBILDA Starter Bot mechanisms', () => {
+  it('drives onto a POLLEN and the intake lifts it into the hopper', () => {
+    const drive = { frontLeft: 0.25, frontRight: 0.25, backLeft: 0.25, backRight: 0.25 };
+    const { rel } = run([0.32, 0, 0.0355], { intake: 1, ...drive }, 2);
+    expect(rel[0]).toBeGreaterThan(0); // inside the frame, behind the intake roller
+    expect(rel[0]).toBeLessThan(0.12);
+    expect(rel[2]).toBeGreaterThan(0.06); // up on the hopper floor, not on the tiles
+  }, 30_000);
+
+  it('the windmill feeds a hopper POLLEN to the spun-up launcher, which throws it out the back', () => {
+    const { maxZ, rel } = run([0.084, -0.035, 0.075], { windmill: 1 }, 2.5, true);
+    expect(maxZ).toBeGreaterThan(0.8);
+    expect(rel[0]).toBeLessThan(-0.5);
+  }, 30_000);
+
+  it('the launcher reports encoder velocity near its 1250 ticks/s target', () => {
+    const { s } = run([1, 1, 0.0355], {}, 1, true);
+    expect(s.motorVelocity.launcher).toBeGreaterThan(1150);
+    expect(s.motorVelocity.launcher).toBeLessThan(1350);
+  }, 30_000);
+});
+
+describe('contact helpers', () => {
+  it('softNormal never pulls and never removes more than the closing speed', () => {
+    const k = 3000;
+    const m = 0.05;
+    const dt = 1 / 240;
+    expect(softNormal(k, 0.001, 5, m, dt)).toBe(0); // separating fast: no pull
+    const vn = -3; // closing at 3 m/s with no overlap yet
+    const j = softNormal(k, 0, vn, m, dt) * dt;
+    expect(j / m).toBeLessThan(-vn); // the damper alone cannot bounce the ball back
+  });
+
+  it('closestOnTriangle returns the face, edge or vertex point', () => {
+    const a: [number, number, number] = [0, 0, 0];
+    const b: [number, number, number] = [1, 0, 0];
+    const c: [number, number, number] = [0, 1, 0];
+    closestOnTriangle([0.2, 0.2, 1], a, b, c).forEach((v, i) => expect(v).toBeCloseTo([0.2, 0.2, 0][i]!, 12));
+    expect(closestOnTriangle([-1, -1, 0], a, b, c)).toEqual(a);
+    expect(closestOnTriangle([0.5, -1, 0], a, b, c)).toEqual([0.5, 0, 0]);
+  });
+
+  it('a spinning blade pushes a ball the way the blade moves', () => {
+    const ball: BallState = {
+      p: [0.03, 0.03, 0],
+      v: [0, 0, 0],
+      w: [0, 0, 0],
+      r: 0.0355,
+      m: 0.05,
+      invTangentMass: 70,
+    };
+    const pose: RollerPose = {
+      center: [0, 0, 0],
+      axis: [0, 0, 1],
+      mountVel: [0, 0, 0],
+      mountAngVel: [0, 0, 0],
+      mountCom: [0, 0, 0],
+    };
+    const def = {
+      halfLength: { value: 0.02, origin: 'cad' as const },
+      stiffness: { value: 1500, origin: 'estimated' as const },
+      friction: { value: 0.3, origin: 'estimated' as const },
+      blades: { count: 1, offset: 0, from: 0, to: 0.08 },
+    };
+    // blade 0 at 0.3 rad, spinning counter-clockwise into a ball at 45°: pushes it on round (+y here)
+    const hits = bladeContacts(def, pose, [1, 0, 0], 0.3, 5, ball, 1 / 240);
+    expect(hits.length).toBe(1);
+    expect(hits[0]!.impulse[1]).toBeGreaterThan(0);
+    expect(hits[0]!.rollerAngularImpulse).toBeLessThan(0); // the ball pushes the blade back
+  });
+});

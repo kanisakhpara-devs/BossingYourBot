@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Robot } from '@simbot/protocol';
-import type { MassSummary, PieceDef, SimState, StaticMesh } from '@simbot/physics';
+import type { MassSummary, PieceDef, RobotShell, SimState, StaticMesh } from '@simbot/physics';
 import type { FromWorker, ToWorker } from './messages';
 
 export interface Snap {
@@ -17,6 +17,8 @@ export interface SimStatus {
   ready: boolean;
   error?: string;
   stepsPerSecond: number;
+  /** encoder velocity of each non-drive motor, ticks/s, refreshed at 5 Hz for the HUD */
+  motorVelocity: Record<string, number>;
 }
 
 export const START = { x: -1.2, y: 0, heading: 0 };
@@ -26,10 +28,11 @@ export function useSim(
   robot: Robot | undefined,
   mass: MassSummary | undefined,
   field: { meshes: StaticMesh[]; pieces: PieceDef[] } | undefined,
+  shell?: RobotShell,
 ) {
   const snaps = useRef<Snaps>({});
   const worker = useRef<Worker | undefined>(undefined);
-  const [status, setStatus] = useState<SimStatus>({ ready: false, stepsPerSecond: 0 });
+  const [status, setStatus] = useState<SimStatus>({ ready: false, stepsPerSecond: 0, motorVelocity: {} });
 
   useEffect(() => {
     if (!robot || !mass || !field) return;
@@ -41,9 +44,13 @@ export function useSim(
       if (m.type === 'state') {
         const now = performance.now();
         snaps.current = { prev: snaps.current.last, last: { state: m.state, at: now } };
-        if (now - lastStatus > 500) {
+        if (now - lastStatus > 200) {
           lastStatus = now;
-          setStatus((s) => ({ ...s, stepsPerSecond: m.stepsPerSecond }));
+          setStatus((s) => ({
+            ...s,
+            stepsPerSecond: m.stepsPerSecond,
+            motorVelocity: m.state.motorVelocity,
+          }));
         }
       } else if (m.type === 'ready') setStatus((s) => ({ ...s, ready: true, error: undefined }));
       else setStatus((s) => ({ ...s, error: m.message }));
@@ -56,14 +63,15 @@ export function useSim(
       start: START,
       field: field.meshes,
       pieces: field.pieces,
+      shell,
     } satisfies ToWorker);
     return () => {
       w.terminate();
       worker.current = undefined;
       snaps.current = {};
-      setStatus({ ready: false, stepsPerSecond: 0 });
+      setStatus({ ready: false, stepsPerSecond: 0, motorVelocity: {} });
     };
-  }, [robot, mass, field]);
+  }, [robot, mass, field, shell]);
 
   const send = (m: ToWorker) => worker.current?.postMessage(m);
   return { snaps, status, send };

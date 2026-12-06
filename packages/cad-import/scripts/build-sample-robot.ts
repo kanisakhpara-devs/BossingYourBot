@@ -2,6 +2,7 @@
 // merge-glb):
 //   apps/web/public/samples/gobilda-mecanum-starterbot/robot.glb    decimated model in the robot body frame
 //   apps/web/public/samples/gobilda-mecanum-starterbot/robot.json   robot model (wheels and collider from the CAD)
+//   apps/web/public/samples/gobilda-mecanum-starterbot/shell.json   ball-handling collision mesh (body frame)
 // Usage: tsx --conditions=source scripts/build-sample-robot.ts <starterbot-full.glb> <outDir>
 //
 // CAD frame (goBILDA STEP): metres, Z up, wheel axles along CAD x, wheel centres at z = 0.
@@ -24,13 +25,54 @@ const ERROR = Number(process.env.VISUAL_ERROR_MM ?? 0.5) / 1000;
 /** Parts smaller than this (bounding-box diagonal, m) are dropped: screws and nuts, invisible at sim scale. */
 const MIN_SIZE = Number(process.env.MIN_SIZE ?? 0.012);
 const front = process.env.FRONT === '+y' ? 1 : -1;
+/** Collision shell for game pieces: coarser than the visual (3 mm) and without small parts (< 2 cm). */
+const SHELL_ERROR = Number(process.env.SHELL_ERROR_MM ?? 3) / 1000;
+const SHELL_MIN_SIZE = 0.02;
+/**
+ * Ramp G (the curved plate under the launcher wheel) keeps 0.5 mm: it runs one ball diameter from the wheel, so a
+ * 3 mm sag would leave POLLEN short of the wheel.
+ */
+const SHELL_FINE = /_G[)]$/;
+const SHELL_FINE_ERROR = 0.0005;
+
+/**
+ * The ball-handling rollers, found by where they sit in the CAD (measured from the goBILDA STEP, CAD frame):
+ * every part whose centre lies inside the roller's cylinder spins with it. Axis is a CAD axis letter.
+ */
+const ROLLERS = [
+  // seven 48 mm compliant wheels (3613-4008-0048) on one shaft across the front, driven by the intake motor
+  { id: 'intake', axis: 'x', c: [-0.009, -0.1855, 0.036], r: 0.024, half: 0.105 },
+  // sixteen free-spinning Intake Rollers (3618-4008-0016) on a 264 mm shaft behind and below the intake: POLLEN
+  // squash between it and the intake wheels on the way in (goBILDA assembly guide STEP 16)
+  { id: 'intakeTube', axis: 'x', c: [0, -0.128, -0.0075], r: 0.009, half: 0.132 },
+  // 72 mm compliant wheels (3613-0014-0072) on vertical axles at the front corners, one servo each
+  { id: 'leftIntake', axis: 'z', c: [0.156, -0.224, -0.013], r: 0.036, half: 0.012 },
+  { id: 'rightIntake', axis: 'z', c: [-0.156, -0.224, -0.013], r: 0.036, half: 0.012 },
+  // the windmill: four Small Gridplate A blades (96 × 40 mm) on the hub of an upside-down 25-2 servo (assembly guide
+  // STEPS 58-59). The cylinder covers the blades, their screws and the hub; the blades' own shape is in WINDMILL.
+  { id: 'windmill', axis: 'z', c: [-0.068, -0.04, 0.06], r: 0.06, half: 0.025 },
+  // 96 mm wheel (3626-0014-0096) on the launcher motor shaft
+  { id: 'launcher', axis: 'x', c: [-0.005, 0.04, 0.12], r: 0.048, half: 0.013 },
+] as const;
+const AX = { x: 0, y: 1, z: 2 } as const;
+/**
+ * Windmill blade geometry, measured from the CAD: each plate sits 22 mm off the axle and runs from 20 mm behind it
+ * to 76 mm out, over CAD z 0.032-0.072 (blade centre 0.052, ±0.020).
+ */
+const WINDMILL = { centreZ: 0.052, half: 0.02, offset: 0.022, from: -0.02, to: 0.076 };
+const rollerOf = (c: number[]) =>
+  ROLLERS.find((r) => {
+    const a = AX[r.axis];
+    const radial = [0, 1, 2].filter((i) => i !== a).map((i) => c[i]! - r.c[i]!);
+    return Math.abs(c[a]! - r.c[a]!) <= r.half + 0.002 && Math.hypot(...radial) <= r.r + 0.002;
+  })?.id;
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = await io.read(input);
 const scene = doc.getRoot().listScenes()[0]!;
 
 // ---- collect every mesh node with its world matrix and, for wheel parts, which wheel it belongs to
-type Item = { node: Node; world: mat4; wheel?: string };
+type Item = { node: Node; world: mat4; wheel?: string; roller?: (typeof ROLLERS)[number]['id'] };
 const items: Item[] = [];
 // occt bakes assembly placements into the meshes, so wheel parts are grouped by where they are: every part of
 // one wheel lies within 0.1 m of the first part found, and the wheels are ≥ 0.25 m apart.
@@ -54,7 +96,12 @@ const visit = (n: Node, inWheel: boolean) => {
       const seed = seeds.find((s) => Math.hypot(...s.c.map((v, i) => v - c[i]!)) < 0.1);
       key = seed?.key ?? (seeds.push({ key: `w${seeds.length}`, c }), `w${seeds.length - 1}`);
     }
-    items.push({ node: n, world: n.getWorldMatrix(), wheel: key });
+    items.push({
+      node: n,
+      world: n.getWorldMatrix(),
+      wheel: key,
+      roller: key ? undefined : rollerOf(centreOf(n)),
+    });
   }
   n.listChildren().forEach((c) => visit(c, wheelPart));
 };
@@ -131,11 +178,20 @@ if (new Set(wheels.map((w) => w.id)).size !== 4) throw new Error('wheels are not
 // ---- rebuild the tree: one "body" node plus a "wheel:<id>" node on each axle
 const body = doc.createNode('body');
 const wheelNodes = new Map(wheels.map((w) => [w.key, doc.createNode(`wheel:${w.id}`).setTranslation(w.p)]));
+const rollerAt = new Map(ROLLERS.map((r) => [r.id, apply(toBody, [...r.c])]));
+const rollerNodes = new Map(
+  ROLLERS.map((r) => [r.id, doc.createNode(`roller:${r.id}`).setTranslation(rollerAt.get(r.id)!)]),
+);
+const counts = new Map<(typeof ROLLERS)[number]['id'], number>();
 for (const it of items) {
-  const parent = it.wheel ? wheelNodes.get(it.wheel)! : body;
-  const local = it.wheel
-    ? mul(translate(wheels.find((w) => w.key === it.wheel)!.p.map((v) => -v)), mul(toBody, it.world))
-    : mul(toBody, it.world);
+  if (it.roller) counts.set(it.roller, (counts.get(it.roller) ?? 0) + 1);
+  const parent = it.wheel ? wheelNodes.get(it.wheel)! : it.roller ? rollerNodes.get(it.roller)! : body;
+  const origin = it.wheel
+    ? wheels.find((w) => w.key === it.wheel)!.p
+    : it.roller
+      ? rollerAt.get(it.roller)!
+      : undefined;
+  const local = origin ? mul(translate(origin.map((v) => -v)), mul(toBody, it.world)) : mul(toBody, it.world);
   it.node.listChildren().forEach((c) => it.node.removeChild(c));
   it.node.setMatrix(local);
   parent.addChild(it.node);
@@ -143,10 +199,64 @@ for (const it of items) {
 for (const n of scene.listChildren()) scene.removeChild(n);
 scene.addChild(body);
 wheelNodes.forEach((n) => scene.addChild(n));
+rollerNodes.forEach((n) => scene.addChild(n));
+console.log('roller parts:', ROLLERS.map((r) => `${r.id} ${counts.get(r.id) ?? 0}`).join(', '));
+for (const r of ROLLERS) if (!counts.get(r.id)) throw new Error(`no CAD parts found for roller ${r.id}`);
 // Instanced meshes (screws) would block join(); give every node its own copy.
 for (const it of items) {
   const m = it.node.getMesh()!;
   if (m.listParents().filter((p) => p.propertyType === 'Node').length > 1) it.node.setMesh(m.clone());
+}
+
+// ---- shell.json: body parts only (no wheels, no rollers), world-baked into the body frame
+const shellPositions: number[] = [];
+const shellIndices: number[] = [];
+{
+  const shellDoc = await io.read(input); // fresh copy, simplified harder than the visual
+  const keep: { node: Node; world: mat4 }[] = [];
+  const walk = (n: Node, inWheel: boolean) => {
+    const w = inWheel || WHEEL.test(n.getName());
+    const b = n.getMesh() && getBounds(n);
+    if (
+      b &&
+      !w &&
+      Math.hypot(...b.max.map((v, i) => v - b.min[i]!)) >= SHELL_MIN_SIZE &&
+      !rollerOf(centreOf(n))
+    )
+      keep.push({ node: n, world: mul(toBody, n.getWorldMatrix()) });
+    n.listChildren().forEach((c) => walk(c, w));
+  };
+  shellDoc
+    .getRoot()
+    .listScenes()[0]!
+    .listChildren()
+    .forEach((n) => walk(n, false));
+  const fineDoc = await io.read(input);
+  const allNodes = shellDoc.getRoot().listNodes();
+  const fineNodes = fineDoc.getRoot().listNodes();
+  await shellDoc.transform(stripNormals, weld(), (d: Document) => simplifyAbsolute(d, SHELL_ERROR));
+  await fineDoc.transform(stripNormals, weld(), (d: Document) => simplifyAbsolute(d, SHELL_FINE_ERROR));
+  for (const { node, world } of keep)
+    for (const p of (SHELL_FINE.test(node.getName()) ? fineNodes[allNodes.indexOf(node)]! : node)
+      .getMesh()
+      ?.listPrimitives() ?? []) {
+      const pos = p.getAttribute('POSITION');
+      const idx = p.getIndices();
+      if (!pos || !idx) continue;
+      const base = shellPositions.length / 3;
+      const v = [0, 0, 0];
+      for (let i = 0; i < pos.getCount(); i++)
+        shellPositions.push(...apply(world, pos.getElement(i, v)).map(round));
+      for (let i = 0; i < idx.getCount(); i++) shellIndices.push(base + idx.getScalar(i));
+    }
+  await mkdir(outDir, { recursive: true });
+  const json = JSON.stringify({
+    source: 'goBILDA 3200-2627-0004 STEP, see docs/samples/README.md',
+    positions: shellPositions,
+    indices: shellIndices,
+  });
+  await writeFile(joinPath(outDir, 'shell.json'), json);
+  console.log(`shell.json: ${shellIndices.length / 3} triangles, ${(json.length / 1e6).toFixed(2)} MB`);
 }
 
 const triangles = (d: Document) =>
@@ -192,6 +302,67 @@ const ROLLER: Record<string, number> = {
   backLeft: Math.PI / 4,
 };
 const ids = ['frontLeft', 'frontRight', 'backLeft', 'backRight'];
+const HW: Record<string, string> = {
+  frontLeft: 'left_front_drive',
+  frontRight: 'right_front_drive',
+  backLeft: 'left_back_drive',
+  backRight: 'right_back_drive',
+};
+/**
+ * Per-roller numbers the CAD does not give. sign flips the axle so that positive power (after the code's
+ * setDirection) moves game pieces the way goBILDA's code intends: into the robot, towards the launcher, out.
+ * The signs are set by the sim test in packages/physics (a ball must go in with positive power).
+ */
+const ROLLER_SPEC: Record<
+  (typeof ROLLERS)[number]['id'],
+  { name: string; ratio: ReturnType<typeof cad>; inertia: number; stiffness: number; sign: number }
+> = {
+  intake: {
+    name: 'Intake roller',
+    // 100-tooth gear on the motor (2302-0014-0100, 80 mm across in the CAD) drives a 20-tooth gear on the roller
+    ratio: cad(5, '100T (2302-0014-0100) to 20T (2303-4008-0020), from part numbers and CAD gear sizes'),
+    inertia: 1.3e-4,
+    stiffness: 1500,
+    sign: Number(process.env.SIGN_INTAKE ?? 1),
+  },
+  // soft: the POLLEN squashes against it on the way in (tuned, see PHYSICS_MODEL.md §Rollers)
+  intakeTube: {
+    name: 'Intake roller tube (free)',
+    ratio: cad(1, 'free-spinning'),
+    inertia: 2e-6,
+    stiffness: 300,
+    sign: 1,
+  },
+  leftIntake: {
+    name: 'Left corner wheel',
+    ratio: cad(1, 'direct on the servo'),
+    inertia: 3e-5,
+    stiffness: 1500,
+    sign: Number(process.env.SIGN_CORNER ?? 1),
+  },
+  rightIntake: {
+    name: 'Right corner wheel',
+    ratio: cad(1, 'direct on the servo'),
+    inertia: 3e-5,
+    stiffness: 1500,
+    sign: Number(process.env.SIGN_CORNER ?? 1),
+  },
+  windmill: {
+    name: 'Windmill',
+    ratio: cad(1, 'direct on the servo'),
+    inertia: 2e-5,
+    stiffness: 1500,
+    // −1: positive power must sweep POLLEN back to the launcher (the servo hangs upside down; sim-checked)
+    sign: Number(process.env.SIGN_WINDMILL ?? -1),
+  },
+  launcher: {
+    name: 'Launcher wheel',
+    ratio: cad(1, 'on the motor shaft'),
+    inertia: 1.1e-4,
+    stiffness: 3000,
+    sign: Number(process.env.SIGN_LAUNCHER ?? 1),
+  },
+};
 const robot: Robot = migrateRobot({
   schemaVersion: 1,
   id: 'gobilda-mecanum-starterbot',
@@ -219,14 +390,98 @@ const robot: Robot = migrateRobot({
   ],
   groups: [{ id: 'chassis', name: 'Chassis', partIds: ['robot'] }],
   joints: [],
-  actuators: ids.map((id) => ({
-    id,
-    kind: 'motor',
-    model: 'gobilda-5203-2402-0019',
-    hwName: id,
-    direction: id.endsWith('Left') ? 'REVERSE' : 'FORWARD',
-    zeroPower: 'BRAKE',
-  })),
+  // Hardware names and directions as in goBILDA's BioBuzzStarterbotTeleopMecanum.java (MIT), so their code runs
+  // unchanged once the Java bridge exists.
+  actuators: [
+    ...ids.map((id) => ({
+      id,
+      kind: 'motor',
+      model: 'gobilda-5203-2402-0019',
+      hwName: HW[id]!,
+      direction: id.endsWith('Left') ? 'REVERSE' : 'FORWARD',
+      zeroPower: 'BRAKE',
+    })),
+    {
+      id: 'intake',
+      kind: 'motor',
+      model: 'gobilda-5203-2402-0051',
+      hwName: 'intake',
+      direction: 'FORWARD',
+      zeroPower: 'BRAKE',
+    },
+    // The STEP shows a 19.2:1 motor here, but goBILDA's code expects 28 ticks/rev and 2678 RPM at 1250 ticks/s,
+    // which only the 1:1 (6000 RPM) motor gives. The code wins: see docs/QUESTIONS.md.
+    {
+      id: 'launcher',
+      kind: 'motor',
+      model: 'gobilda-5203-2402-0001',
+      hwName: 'launcher',
+      direction: 'FORWARD',
+      zeroPower: 'BRAKE',
+    },
+    ...(
+      [
+        ['leftIntake', 'left_intake_servo', 'gobilda-2000-0025-0003', 'FORWARD'],
+        ['rightIntake', 'right_intake_servo', 'gobilda-2000-0025-0003', 'REVERSE'],
+        ['windmill', 'windmillServo', 'gobilda-2000-0025-0002', 'REVERSE'],
+      ] as const
+    ).map(([id, hwName, model, direction]) => ({
+      id,
+      kind: 'servo',
+      model,
+      hwName,
+      mode: 'continuous',
+      rangeRad: (300 * Math.PI) / 180,
+      pwm: [500, 2500],
+      direction,
+    })),
+  ],
+  rollers: ROLLERS.map((r) => {
+    const spec = ROLLER_SPEC[r.id];
+    const axisCad = [0, 0, 0];
+    axisCad[AX[r.axis]] = 1;
+    const axis = apply(toBody, axisCad)
+      .map((v, i) => v - apply(toBody, [0, 0, 0])[i]!)
+      .map(round) as [number, number, number];
+    return {
+      id: r.id,
+      name: spec.name,
+      actuatorId: r.id === 'intakeTube' ? undefined : r.id,
+      center: (r.id === 'windmill'
+        ? apply(toBody, [r.c[0], r.c[1], WINDMILL.centreZ])
+        : rollerAt.get(r.id)!
+      ).map(round) as [number, number, number],
+      axis: axis.map((v) => v * spec.sign) as [number, number, number],
+      radius:
+        r.id === 'launcher'
+          ? est(
+              r.r + 0.002,
+              'UNVERIFIED: 96 mm tread (CAD) + 2 mm squeeze. CAD leaves ramp G one 71 mm POLLEN from the wheel, but G ' +
+                'is hand-bent (assembly guide STEP 54); tuned so the windmill hands POLLEN to the wheel',
+            )
+          : cad(r.id === 'windmill' ? round(Math.hypot(WINDMILL.to, WINDMILL.offset)) : r.r),
+      halfLength: cad(r.id === 'windmill' ? WINDMILL.half : r.half),
+      ratio: spec.ratio,
+      inertia: est(spec.inertia, 'UNVERIFIED: wheel mass guessed, actuator rotor inertia guessed'),
+      stiffness: est(spec.stiffness, 'UNVERIFIED: squeeze test (newtons per mm of squash)'),
+      friction:
+        r.id === 'intake'
+          ? est(
+              14,
+              'UNVERIFIED: fin push limit as a multiple of the squash force; tuned so POLLEN go in off the floor',
+            )
+          : r.id === 'windmill'
+            ? est(0.3, 'UNVERIFIED: polycarbonate blade on a polyethylene ball')
+            : est(0.9, 'UNVERIFIED: rubber tread on a plastic ball'),
+      // GripForce Gecko wheels and the windmill have fins; the launcher wheel and the free tube are smooth
+      grip: ['intake', 'leftIntake', 'rightIntake'].includes(r.id) ? 'paddle' : 'surface',
+      // blade 0 along body +x; a plate along CAD +x (body +y) sits on its −(axis × d) side, so the offset is negative
+      // for the CAD axis and flips with the sign
+      ...(r.id === 'windmill'
+        ? { blades: { count: 4, offset: -WINDMILL.offset * spec.sign, from: WINDMILL.from, to: WINDMILL.to } }
+        : {}),
+    };
+  }),
   transmissions: [],
   mechanisms: [
     {

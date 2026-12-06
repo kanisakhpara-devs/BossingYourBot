@@ -96,6 +96,12 @@ export const KEYMAP = {
   turnLeft: 'KeyQ',
   turnRight: 'KeyE',
   slow: 'ShiftLeft',
+  /** right trigger: intake (goBILDA TeleOp) */
+  intake: 'KeyJ',
+  /** left trigger: outtake */
+  outtake: 'KeyK',
+  /** right bumper: spin up the launcher, feed when at speed */
+  launch: 'Space',
 } as const;
 
 export function fromKeyboard(keys: ReadonlySet<string>): FtcGamepad {
@@ -106,6 +112,9 @@ export function fromKeyboard(keys: ReadonlySet<string>): FtcGamepad {
     left_stick_x: (k(KEYMAP.right) - k(KEYMAP.left)) * scale,
     left_stick_y: (k(KEYMAP.back) - k(KEYMAP.forward)) * scale,
     right_stick_x: (k(KEYMAP.turnRight) - k(KEYMAP.turnLeft)) * scale,
+    right_trigger: k(KEYMAP.intake),
+    left_trigger: k(KEYMAP.outtake),
+    right_bumper: keys.has(KEYMAP.launch),
   };
 }
 

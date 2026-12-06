@@ -1,5 +1,6 @@
 import type { Robot } from '@simbot/protocol';
-import type { DriveCommand, MassSummary, PieceDef, SimState, StaticMesh } from '@simbot/physics';
+import type { DriveCommand, MassSummary, PieceDef, RobotShell, SimState, StaticMesh } from '@simbot/physics';
+import type { FtcGamepad } from '../input/gamepad';
 
 export type ToWorker =
   | {
@@ -9,8 +10,10 @@ export type ToWorker =
       start: { x: number; y: number; heading: number };
       field: StaticMesh[];
       pieces: PieceDef[];
+      /** the robot's ball-handling shell (shell.json), if it has one */
+      shell?: RobotShell;
     }
-  | { type: 'drive'; cmd: DriveCommand; fieldCentric: boolean }
+  | { type: 'drive'; cmd: DriveCommand; pad: FtcGamepad; fieldCentric: boolean }
   | { type: 'reset'; start: { x: number; y: number; heading: number } }
   | { type: 'pause'; paused: boolean };
 

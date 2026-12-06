@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { migrateRobot, type Robot } from '@simbot/protocol';
-import { robotMass, type MassSummary, type PieceDef, type StaticMesh } from '@simbot/physics';
+import {
+  robotMass,
+  type MassSummary,
+  type PieceDef,
+  type RobotShell,
+  type StaticMesh,
+} from '@simbot/physics';
 import { FieldScene } from './FieldScene';
 import { CameraRig, RobotView, type CameraMode, type Pose2 } from './RobotView';
 import { PiecesView } from './PiecesView';
@@ -8,6 +14,7 @@ import { defaultTheme } from './theme/themes';
 import { useBackend } from './useBackend';
 import { START, useSim } from './sim/useSim';
 import { useDriverInput } from './input/useDriverInput';
+import { LAUNCHER_MIN_VELOCITY } from './sim/gobildaTeleop';
 
 const SAMPLE = 'samples/gobilda-mecanum-starterbot/';
 const FIELD_DIR = 'fields/biobuzz/';
@@ -21,7 +28,7 @@ const CAMERAS: Record<string, CameraMode> = {
 export function App() {
   const backend = useBackend();
   const theme = defaultTheme;
-  const [robot, setRobot] = useState<{ robot: Robot; mass: MassSummary; glb?: string }>();
+  const [robot, setRobot] = useState<{ robot: Robot; mass: MassSummary; glb?: string; shell?: RobotShell }>();
   const [field, setField] = useState<{ meshes: StaticMesh[]; pieces: PieceDef[]; glb?: string }>();
   const [loadError, setLoadError] = useState<string>();
   const [camera, setCamera] = useState<CameraMode>('chase');
@@ -29,7 +36,7 @@ export function App() {
   const [fieldCentric, setFieldCentric] = useState(false);
   const [help, setHelp] = useState(true);
   const pose = useRef<Pose2>({ ...START });
-  const sim = useSim(robot?.robot, robot?.mass, field);
+  const sim = useSim(robot?.robot, robot?.mass, field, robot?.shell);
   // Dev only: lets automated checks read the physics state without relying on screenshots.
   const snapsRef = sim.snaps;
   useEffect(() => {
@@ -39,7 +46,7 @@ export function App() {
   useEffect(() => {
     fc.current = fieldCentric;
   }, [fieldCentric]);
-  const input = useDriverInput((cmd) => sim.send({ type: 'drive', cmd, fieldCentric: fc.current }));
+  const input = useDriverInput((cmd, pad) => sim.send({ type: 'drive', cmd, pad, fieldCentric: fc.current }));
 
   useEffect(() => {
     (async () => {
@@ -47,7 +54,10 @@ export function App() {
       if (!res.ok) throw new Error(`robot.json: HTTP ${res.status}`);
       const r = migrateRobot(await res.json());
       const glb = await fetch(`${SAMPLE}robot.glb`, { method: 'HEAD' });
-      setRobot({ robot: r, mass: robotMass(r), glb: isGlb(glb) ? `${SAMPLE}robot.glb` : undefined });
+      // optional: without a shell, game pieces meet the robot's collision box instead
+      const sh = await fetch(`${SAMPLE}shell.json`);
+      const shell = isJson(sh) ? ((await sh.json()) as RobotShell) : undefined;
+      setRobot({ robot: r, mass: robotMass(r), glb: isGlb(glb) ? `${SAMPLE}robot.glb` : undefined, shell });
     })().catch((e: unknown) => setLoadError(e instanceof Error ? e.message : String(e)));
     // The CAD field is optional: without it SimBot draws a plain field and keeps only the perimeter walls.
     (async () => {
@@ -120,6 +130,12 @@ export function App() {
               · {fieldCentric ? 'field-centric' : 'robot-centric'} · camera {camera}
             </div>
           )}
+          {robot?.robot.actuators.some((x) => x.hwName === 'launcher') && (
+            <div className="muted">
+              Launcher {(sim.status.motorVelocity.launcher ?? 0).toFixed(0)} ticks/s
+              {(sim.status.motorVelocity.launcher ?? 0) > LAUNCHER_MIN_VELOCITY ? ' · at speed, feeding' : ''}
+            </div>
+          )}
           <div className="muted">
             {input.padName ? `Gamepad: ${input.padName}` : 'No gamepad: using keyboard'}
           </div>
@@ -135,6 +151,12 @@ export function App() {
               <dd>Turn</dd>
               <dt>Shift</dt>
               <dd>Slow (keyboard)</dd>
+              <dt>Right trigger / J</dt>
+              <dd>Intake</dd>
+              <dt>Left trigger / K</dt>
+              <dd>Outtake (reverse intake)</dd>
+              <dt>Right bumper / Space (hold)</dt>
+              <dd>Spin up the launcher; the windmill feeds once it reaches 1200 ticks/s</dd>
               <dt>G</dt>
               <dd>Robot- / field-centric</dd>
               <dt>1 2 3 4</dt>

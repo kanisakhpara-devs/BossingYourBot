@@ -36,6 +36,11 @@ export function RobotView({
   const group = useRef<THREE.Group>(null);
   const drivetrain = props.robot.mechanisms.find((m): m is Drivetrain => m.type === 'drivetrain');
   const wheels = useRef<Record<string, THREE.Object3D | undefined>>({});
+  const rollers = useRef<Record<string, THREE.Object3D | undefined>>({});
+  const axes = useMemo(
+    () => new Map(props.robot.rollers.map((r) => [r.id, new THREE.Vector3(...r.axis).normalize()])),
+    [props.robot.rollers],
+  );
   const arrows = useRef<Record<string, THREE.ArrowHelper>>({});
 
   useFrame(() => {
@@ -44,6 +49,12 @@ export function RobotView({
     group.current.position.set(p.x, p.y, 0);
     group.current.rotation.set(0, 0, p.heading);
     poseRef.current = { x: p.x, y: p.y, heading: p.heading };
+    for (const r of p.state.rollers) {
+      const node = rollers.current[r.id];
+      const axis = axes.get(r.id);
+      // node origins sit on the axle and carry no rotation of their own, so the angle is the whole rotation
+      if (node && axis) node.quaternion.setFromAxisAngle(axis, r.angle);
+    }
     for (const w of p.state.wheels) {
       const def = drivetrain?.wheels.find((d) => d.id === w.id);
       const node = wheels.current[w.id];
@@ -65,7 +76,7 @@ export function RobotView({
   return (
     <group ref={group}>
       {props.glbUrl ? (
-        <RobotModel url={props.glbUrl} wheelsRef={wheels} />
+        <RobotModel url={props.glbUrl} wheelsRef={wheels} rollersRef={rollers} />
       ) : (
         <mesh position={c.center}>
           <boxGeometry args={[c.halfExtents[0] * 2, c.halfExtents[1] * 2, c.halfExtents[2] * 2]} />
@@ -104,27 +115,37 @@ export function RobotView({
 function RobotModel({
   url,
   wheelsRef,
+  rollersRef,
 }: {
   url: string;
   wheelsRef: MutableRefObject<Record<string, THREE.Object3D | undefined>>;
+  rollersRef: MutableRefObject<Record<string, THREE.Object3D | undefined>>;
 }) {
   const gltf = useGLTF(url);
   const scene = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
   useEffect(() => {
     const found: Record<string, THREE.Object3D> = {};
+    const spun: Record<string, THREE.Object3D> = {};
     scene.traverse((o) => {
       // GLTFLoader strips ':' from node names; the original name is kept in userData.name.
       const name = String(o.userData.name ?? o.name);
       if (name.startsWith('wheel:')) found[name.slice(6)] = o;
+      else if (name.startsWith('roller:')) spun[name.slice(7)] = o;
     });
     wheelsRef.current = found;
-  }, [scene, wheelsRef]);
+    rollersRef.current = spun;
+  }, [scene, wheelsRef, rollersRef]);
   return <primitive object={scene} />;
 }
 
 /** Keys 1–4. Chase/top/driver are scripted each frame; orbit hands the camera to the mouse. */
 export function CameraRig({ mode, poseRef }: { mode: CameraMode; poseRef: MutableRefObject<Pose2> }) {
-  const { camera } = useThree();
+  const three = useThree();
+  const { camera } = three;
+  // Dev only: lets automated checks place the camera (orbit mode) without dragging the mouse.
+  useEffect(() => {
+    if (import.meta.env.DEV) (globalThis as { __three?: unknown }).__three = three;
+  }, [three]);
   const smoothed = useRef(new THREE.Vector3(3.2, 3, 3.2));
   useFrame((_, dt) => {
     const p = poseRef.current;

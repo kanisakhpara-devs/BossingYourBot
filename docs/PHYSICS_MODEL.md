@@ -69,7 +69,31 @@ the real robot.
   Only pieces inside the perimeter are simulated. The human player's stock outside it (NECTAR trays, 5 POLLEN per
   alliance) is drawn as part of the field and cannot move yet.
 - Balls the CAD sinks into the foam tiles start resting on the floor instead. R puts every piece back.
-- The robot pushes balls with its collider box. Intakes and launchers come with mechanisms (later milestone).
+- With a ball-handling shell (`shell.json`) balls meet the robot through soft-squash contacts and its rollers (below);
+  without one they meet its collider box.
+
+## Mechanisms: rollers, windmill and the soft-squash shell (`rollers.ts`, `softShell.ts`)
+
+POLLEN and NECTAR are hollow polyethylene balls and goBILDA's intake squashes them, which rigid Rapier contacts cannot
+do. So every ball ↔ robot touch is computed by SimBot before each Rapier step and applied as impulses to both bodies:
+
+- **Shell**: the robot's body parts (no wheels, no rollers) as one triangle mesh in the body frame, filed in a 2 cm grid.
+  Each face a ball overlaps pushes back with a spring on the overlap (1500 N/m) and Coulomb friction 0.3. Simplified to
+  3 mm, except ramp G under the launcher (0.5 mm), which runs one ball diameter from the wheel.
+- **Rollers** (`robot.rollers`): a spinning compliant cylinder. Normal force is a spring on how far the ball presses
+  into the tread; the tangential impulse makes tread and ball surface move together this step, capped at μ·N·dt.
+  `grip: paddle` (GripForce Gecko fins) pushes the ball bodily at its centre instead of only spinning it. The roller
+  spins under its motor or servo as torque = A·power − B·ω (back-EMF implicit), loaded by the ball contacts.
+- **Windmill** (`Roller.blades`): four flat 96 × 40 mm polycarbonate blades on the hub of an upside-down 25-2 servo
+  (assembly guide STEPS 58-59), each 22 mm off the axle. Blade contacts are spring + friction like the shell, moving
+  with the blade.
+- **Damping** of every contact is ratio 0.5 and implicit (`softNormal`); the spring is explicit. An explicit damper
+  this stiff on a 50 g ball pinched between the launcher wheel and ramp G pumped energy in (balls left at 35 m/s).
+- **Launcher**: REV velocity control as power = (P·error + F·target)/32767 in ticks/s with goBILDA's PIDF (40, 0, 0,
+  12.5); 1250 ticks/s on the 6000 RPM motor = 280 rad/s.
+- Path, as tested in `mechanisms.test.ts`: the intake lifts a POLLEN off the tiles into the hopper, the windmill
+  sweeps it back under the launcher wheel, and the wheel drags it up ramp G and throws it out of the back, steeply up
+  (about 5 m/s, 1.1 m high). The Starter Bot carries balls; the windmill-to-wheel handoff needs the 2 mm squeeze below.
 
 ## Shortcuts (each is also a `shortcut:` comment in the code)
 
@@ -104,4 +128,12 @@ we will tune `rollerFriction` to match.
 | Which side of the Starter Bot is the front | CAD −y | Assumption | Look at the real robot |
 | POLLEN / NECTAR mass | 50 g / 90 g | Guess; manual gives sizes only | Weigh one of each |
 | Ball bounce (restitution) and friction | 0.4 / 0.5 | Guess | Drop a ball on a tile from 1 m and measure the bounce height (restitution ≈ √(h/1 m)) |
+| POLLEN squash stiffness against the robot | 1500 N/m, friction 0.3 | Guess | Press a ball onto a kitchen scale with a ruler beside it |
+| Launcher squeeze | contact radius 50 mm (tread 48 mm + 2 mm) | Tuned: with CAD sizes ramp G is exactly one 71 mm ball from the wheel, and G is hand-bent | Measure the real gap between wheel and ramp G, and a POLLEN's diameter |
+| Intake fin push limit | 14 × the squash force | Tuned so POLLEN go in off the floor | Film the intake picking up a ball |
+| Intake roller tube stiffness | 300 N/m | Tuned | Same |
+| Roller inertias, tread stiffnesses | see `robot.json` notes | Guess | Not needed unless spin-up feel is off |
+| Windmill direction | positive power sweeps balls back to the launcher | Chosen so goBILDA's code feeds; the servo hangs upside down | Run the windmill at +power on the real robot |
+| Continuous-servo free speed | 25-2: 40 RPM, 25-3: 90 RPM (4.8 V ratings) | goBILDA specs at 4.8 V; the hub supplies ~5 V | Time a turn |
+| REV velocity-loop scaling | (P·error + F·target)/32767 | How teams tune F; REV does not publish the firmware loop | Compare spin-up with the real launcher |
 | Driver-station camera position | 1.6 m eye height behind the −x wall | Guess | Field drawings / manual §9 |

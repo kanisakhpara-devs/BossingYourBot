@@ -1,10 +1,46 @@
 // Rapier drive simulation. World frame: Z up, field centre at the origin, floor at z = 0.
 // Body frame: x forward, y left, z up. See docs/PHYSICS_MODEL.md.
 import RAPIER from '@dimforge/rapier3d-compat';
-import type { Drivetrain, Robot, Vec3 } from '@simbot/protocol';
-import { findMotor, type MotorModel } from '@simbot/parts-library';
+import type { Drivetrain, Robot, Roller, Vec3 } from '@simbot/protocol';
+import { findMotor, findServo, type MotorModel } from '@simbot/parts-library';
 import { motorOutput } from './motor.js';
 import { wheelForce, type V2 } from './wheel.js';
+import { bladeContacts, rollerContact, spinRoller, type RollerDrive, type V3 } from './rollers.js';
+import { SoftShell, squashImpulse, type SquashParams } from './softShell.js';
+
+/**
+ * How game pieces squash against the robot's shell. UNVERIFIED: stiffness and friction are guesses, tuned so
+ * goBILDA's intake takes POLLEN off the floor as their guide says it does. Squeeze a POLLEN on a scale to check.
+ */
+export const SQUASH: SquashParams = { stiffness: 1500, friction: 0.3 };
+
+/**
+ * Collision groups (Rapier: membership << 16 | filter). The chassis box only meets the field (it is the robot's
+ * outline for driving); game pieces meet the robot's shell through soft contacts instead (with a shell), so they can go inside it.
+ */
+const GROUP = { field: 1, box: 2, piece: 8 };
+const groups = (member: number, filter: number) => (member << 16) | filter;
+const FIELD_GROUPS = groups(GROUP.field, GROUP.box | GROUP.piece);
+const BOX_GROUPS = groups(GROUP.box, GROUP.field);
+const PIECE_GROUPS = groups(GROUP.piece, GROUP.field | GROUP.box | GROUP.piece);
+
+/** The robot's ball-handling geometry (hopper, ramps, hood) as one triangle mesh in the body frame. */
+export interface RobotShell {
+  positions: number[];
+  indices: number[];
+}
+
+/**
+ * REV hub velocity control (DcMotorEx.setVelocity, RUN_USING_ENCODER) as power = (P·error + F·target) / 32767,
+ * velocities in encoder ticks/s. UNVERIFIED: REV does not publish the firmware's exact loop; this scaling matches
+ * how FTC teams tune F (F ≈ 32767 / max ticks per second).
+ */
+export interface VelocityPidf {
+  p: number;
+  i: number;
+  d: number;
+  f: number;
+}
 
 export const PHYSICS_HZ = 240;
 export const GRAVITY = 9.80665;
@@ -79,6 +115,19 @@ export interface SimState {
   wheels: WheelTelemetry[];
   /** Game piece centres, world, flat [x0, y0, z0, x1, …] in the order they were given. */
   pieces: number[];
+  rollers: { id: string; omega: number; angle: number }[];
+  /** Encoder velocity of every non-drive motor, ticks/s (what DcMotorEx.getVelocity returns). */
+  motorVelocity: Record<string, number>;
+}
+
+interface RollerRt {
+  def: Roller;
+  drive: RollerDrive;
+  dir: number;
+  /** encoder ticks per actuator output radian (motors only) */
+  ticksPerRad: number;
+  omega: number;
+  angle: number;
 }
 
 interface WheelRt {
@@ -101,6 +150,9 @@ export class DriveSim {
   private powers: Record<string, number> = {};
   private wheels: WheelRt[];
   private pieceBodies: { def: PieceDef; body: RAPIER.RigidBody }[] = [];
+  private rollers: RollerRt[];
+  private shell?: SoftShell;
+  private velocityTargets: Record<string, { ticks: number; pidf: VelocityPidf }> = {};
 
   constructor(
     readonly robot: Robot,
@@ -108,6 +160,7 @@ export class DriveSim {
     start: { x: number; y: number; heading: number } = { x: 0, y: 0, heading: 0 },
     field: StaticMesh[] = [],
     pieces: PieceDef[] = [],
+    shell?: RobotShell,
   ) {
     const dt = robot.mechanisms.find((m): m is Drivetrain => m.type === 'drivetrain');
     if (!dt) throw new Error(`Robot "${robot.name}" has no drivetrain`);
@@ -151,6 +204,7 @@ export class DriveSim {
       );
       this.world.createCollider(
         RAPIER.ColliderDesc.ball(def.r)
+          .setCollisionGroups(PIECE_GROUPS)
           .setMass(PIECE.mass[def.kind])
           .setFriction(PIECE.friction)
           .setRestitution(PIECE.restitution),
@@ -172,6 +226,8 @@ export class DriveSim {
     // Body origin is the robot origin (floor level under the robot centre); the box sits on the floor.
     const col = RAPIER.ColliderDesc.cuboid(c.halfExtents[0], c.halfExtents[1], c.halfExtents[2])
       .setTranslation(c.center[0], c.center[1], Math.max(c.center[2], c.halfExtents[2]))
+      // without a detailed shell the box is all the robot there is, so balls hit it
+      .setCollisionGroups(shell?.indices.length ? BOX_GROUPS : groups(GROUP.box, GROUP.field | GROUP.piece))
       .setFriction(0)
       .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min)
       .setRestitution(0)
@@ -182,6 +238,52 @@ export class DriveSim {
         { x: 0, y: 0, z: 0, w: 1 },
       );
     this.world.createCollider(col, this.body);
+    // Game pieces meet the shell through soft-squash contacts (softShell.ts), not a Rapier collider.
+    if (shell?.indices.length) this.shell = new SoftShell(shell.positions, shell.indices);
+    this.rollers = robot.rollers.map((def) => {
+      if (!def.actuatorId)
+        return {
+          def,
+          drive: { stall: 0, free: 1, ratio: 1, float: true },
+          dir: 1,
+          ticksPerRad: 0,
+          omega: 0,
+          angle: 0,
+        };
+      const a = robot.actuators.find((x) => x.id === def.actuatorId);
+      if (!a) throw new Error(`Roller ${def.id}: no actuator ${def.actuatorId}`);
+      if (a.kind === 'motor') {
+        const m = findMotor(a.model);
+        return {
+          def,
+          drive: {
+            stall: m.stallTorque.value,
+            free: m.freeSpeed.value,
+            ratio: def.ratio.value,
+            float: a.zeroPower === 'FLOAT',
+          },
+          dir: a.direction === 'REVERSE' ? -1 : 1,
+          ticksPerRad: m.countsPerRev.value / (2 * Math.PI),
+          omega: 0,
+          angle: 0,
+        };
+      }
+      const sv = findServo(a.model);
+      return {
+        def,
+        // a continuous servo at power 0 holds still (it is commanded to stop), so it brakes
+        drive: {
+          stall: sv.stallTorque.value,
+          free: sv.freeSpeed.value,
+          ratio: def.ratio.value,
+          float: false,
+        },
+        dir: a.direction === 'REVERSE' ? -1 : 1,
+        ticksPerRad: 0,
+        omega: 0,
+        angle: 0,
+      };
+    });
   }
 
   private readonly drivetrain: Drivetrain;
@@ -190,6 +292,7 @@ export class DriveSim {
     const h = FIELD_SIZE / 2;
     // Balls need floor friction to roll. The robot box still slides: its Min combine rule makes its friction 0.
     const floor = RAPIER.ColliderDesc.cuboid(h + 1, h + 1, 0.05)
+      .setCollisionGroups(FIELD_GROUPS)
       .setTranslation(0, 0, -0.05)
       .setFriction(0.6);
     this.world.createCollider(floor);
@@ -205,18 +308,152 @@ export class DriveSim {
       this.world.createCollider(
         RAPIER.ColliderDesc.cuboid(hx, hy, WALL_HEIGHT / 2)
           .setTranslation(x, y, WALL_HEIGHT / 2)
+          .setCollisionGroups(FIELD_GROUPS)
           .setFriction(0.3),
       );
     }
     for (const m of meshes) {
       const desc = RAPIER.ColliderDesc.trimesh(new Float32Array(m.positions), new Uint32Array(m.indices));
-      if (desc) this.world.createCollider(desc.setFriction(0.3));
+      if (desc) this.world.createCollider(desc.setCollisionGroups(FIELD_GROUPS).setFriction(0.3));
     }
   }
 
   /** Motor powers as team code would set them (DcMotor.setPower, direction applied here like the SDK). */
   setPowers(p: Record<string, number>) {
     this.powers = p;
+  }
+
+  /**
+   * DcMotorEx.setVelocity (RUN_USING_ENCODER) for the given actuators, ticks/s; it wins over setPowers until
+   * clearVelocity. Only roller motors have encoders modelled so far.
+   */
+  setVelocity(id: string, ticksPerSecond: number, pidf: VelocityPidf) {
+    this.velocityTargets[id] = { ticks: ticksPerSecond, pidf };
+  }
+
+  clearVelocity(id: string) {
+    delete this.velocityTargets[id];
+  }
+
+  /** DcMotorEx.getVelocity for a roller motor, ticks/s (0 for anything without an encoder). */
+  getVelocity(actuatorId: string) {
+    const r = this.rollers.find((x) => x.def.actuatorId === actuatorId && x.ticksPerRad);
+    return r ? this.motorTicks(r) : 0;
+  }
+
+  private rollerPower(r: RollerRt) {
+    const id = r.def.actuatorId;
+    if (!id) return 0;
+    const vt = this.velocityTargets[id];
+    if (vt && r.ticksPerRad) {
+      const ticks = this.motorTicks(r);
+      // shortcut: P and F only (the example code sets I = D = 0); add I/D when a robot uses them.
+      const raw = (vt.pidf.p * (vt.ticks - ticks) + vt.pidf.f * vt.ticks) / 32767;
+      return Math.max(-1, Math.min(1, raw)) * r.dir * (this.battery / 12);
+    }
+    return (this.powers[id] ?? 0) * r.dir * (this.battery / 12);
+  }
+
+  /** Signed encoder velocity as team code sees it (direction setting applied). */
+  private motorTicks(r: RollerRt) {
+    return (r.omega / r.def.ratio.value) * r.ticksPerRad * r.dir;
+  }
+
+  /** Game piece ↔ robot shell squash contacts for one step (before the Rapier step). */
+  private stepShell() {
+    const shell = this.shell;
+    if (!shell) return;
+    const b = this.body;
+    const q = b.rotation();
+    const qi = { x: -q.x, y: -q.y, z: -q.z, w: q.w };
+    const t = b.translation();
+    const lv = b.linvel();
+    const av = b.angvel();
+    const com = b.worldCom();
+    const cross = (a: V3, c: V3): V3 => [
+      a[1] * c[2] - a[2] * c[1],
+      a[2] * c[0] - a[0] * c[2],
+      a[0] * c[1] - a[1] * c[0],
+    ];
+    for (const { def, body } of this.pieceBodies) {
+      const p = body.translation();
+      const hits = shell.contacts(rotate(qi, [p.x - t.x, p.y - t.y, p.z - t.z]), def.r);
+      if (!hits.length) continue;
+      const v = body.linvel();
+      const w = body.angvel();
+      const m = PIECE.mass[def.kind];
+      for (const h of hits) {
+        const n = rotate(q, h.normal);
+        const pc = rotate(q, h.point);
+        const at: V3 = [pc[0] + t.x, pc[1] + t.y, pc[2] + t.z];
+        const rv = cross([av.x, av.y, av.z], [at[0] - com.x, at[1] - com.y, at[2] - com.z]);
+        const bv = cross([w.x, w.y, w.z], [at[0] - p.x, at[1] - p.y, at[2] - p.z]);
+        const rel: V3 = [v.x + bv[0] - lv.x - rv[0], v.y + bv[1] - lv.y - rv[1], v.z + bv[2] - lv.z - rv[2]];
+        const imp = squashImpulse(n, h.depth, rel, m, 3.5 / m, SQUASH, this.dt);
+        if (!imp) continue;
+        const point = { x: at[0], y: at[1], z: at[2] };
+        body.applyImpulseAtPoint({ x: imp[0], y: imp[1], z: imp[2] }, point, true);
+        b.applyImpulseAtPoint({ x: -imp[0], y: -imp[1], z: -imp[2] }, point, true);
+      }
+    }
+  }
+
+  /** Roller ↔ game piece contacts and roller spin for one step (before the Rapier step). */
+  private stepRollers() {
+    const b = this.body;
+    const q = b.rotation();
+    const t = b.translation();
+    const lv = b.linvel();
+    const av = b.angvel();
+    const com = b.worldCom();
+    const rot = (v: Vec3): V3 => rotate(q, v);
+    for (const r of this.rollers) {
+      const c = rot(r.def.center);
+      const pose = {
+        center: [c[0] + t.x, c[1] + t.y, c[2] + t.z] as V3,
+        axis: rot(r.def.axis),
+        mountVel: [lv.x, lv.y, lv.z] as V3,
+        mountAngVel: [av.x, av.y, av.z] as V3,
+        mountCom: [com.x, com.y, com.z] as V3,
+      };
+      const reach = r.def.radius.value + r.def.halfLength.value + 0.06;
+      let angular = 0;
+      for (const { def, body } of this.pieceBodies) {
+        const p = body.translation();
+        if (Math.abs(p.x - pose.center[0]) > reach || Math.abs(p.y - pose.center[1]) > reach) continue;
+        if (Math.abs(p.z - pose.center[2]) > reach) continue;
+        const v = body.linvel();
+        const w = body.angvel();
+        const m = PIECE.mass[def.kind];
+        const ball = {
+          p: [p.x, p.y, p.z] as V3,
+          v: [v.x, v.y, v.z] as V3,
+          w: [w.x, w.y, w.z] as V3,
+          r: def.r,
+          m,
+          invTangentMass: 3.5 / m,
+        };
+        const blades = r.def.blades;
+        const hits = blades
+          ? bladeContacts({ ...r.def, blades }, pose, rot([1, 0, 0]), r.angle, r.omega, ball, this.dt)
+          : [rollerContact(r.def, pose, r.omega, ball, this.dt)];
+        for (const hit of hits) {
+          if (!hit) continue;
+          const [ix, iy, iz] = hit.impulse;
+          const at = { x: hit.point[0], y: hit.point[1], z: hit.point[2] };
+          body.applyImpulseAtPoint({ x: ix, y: iy, z: iz }, at, true);
+          b.applyImpulseAtPoint({ x: -ix, y: -iy, z: -iz }, at, true);
+          if (hit.push) {
+            const [px, py, pz] = hit.push;
+            body.applyImpulse({ x: px, y: py, z: pz }, true);
+            b.applyImpulseAtPoint({ x: -px, y: -py, z: -pz }, at, true);
+          }
+          angular += hit.rollerAngularImpulse;
+        }
+      }
+      r.omega = spinRoller(r.drive, r.def.inertia.value, r.omega, this.rollerPower(r), angular, this.dt);
+      r.angle += r.omega * this.dt;
+    }
   }
 
   step() {
@@ -275,6 +512,8 @@ export class DriveSim {
         current: out.current,
       });
     }
+    this.stepShell();
+    this.stepRollers();
     this.world.step();
     this.t += this.dt;
   }
@@ -294,6 +533,10 @@ export class DriveSim {
         const q = body.translation();
         return [q.x, q.y, q.z];
       }),
+      rollers: this.rollers.map((r) => ({ id: r.def.id, omega: r.omega, angle: r.angle })),
+      motorVelocity: Object.fromEntries(
+        this.rollers.filter((r) => r.ticksPerRad).map((r) => [r.def.actuatorId!, this.motorTicks(r)]),
+      ),
     };
   }
 
@@ -319,6 +562,19 @@ export class DriveSim {
   free() {
     this.world.free();
   }
+}
+
+/** Rotates v by the unit quaternion q. */
+export function rotate(q: { x: number; y: number; z: number; w: number }, v: Vec3): V3 {
+  const [x, y, z] = v;
+  const tx = 2 * (q.y * z - q.z * y);
+  const ty = 2 * (q.z * x - q.x * z);
+  const tz = 2 * (q.x * y - q.y * x);
+  return [
+    x + q.w * tx + (q.y * tz - q.z * ty),
+    y + q.w * ty + (q.z * tx - q.x * tz),
+    z + q.w * tz + (q.x * ty - q.y * tx),
+  ];
 }
 
 export function yawQuat(yaw: number) {

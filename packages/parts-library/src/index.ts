@@ -45,10 +45,32 @@ const GOBILDA_312 =
   'https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-19-2-1-ratio-24mm-length-8mm-rex-shaft-312-rpm-3-3-5v-encoder/ (read 2026-12-05)';
 const GOBILDA_117 =
   'https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-50-9-1-ratio-24mm-length-8mm-rex-shaft-117-rpm-3-3-5v-encoder/ (read 2026-12-05)';
+const GOBILDA_6000 =
+  'https://www.gobilda.com/5203-series-yellow-jacket-motor-1-1-ratio-24mm-length-8mm-rex-shaft-6000-rpm-3-3-5v-encoder/ (read 2026-12-06)';
+const GOBILDA_SERVO_25_2 =
+  'https://www.gobilda.com/2000-series-dual-mode-servo-25-2-torque/ (read 2026-12-06)';
+const GOBILDA_SERVO_25_3 =
+  'https://www.gobilda.com/2000-series-dual-mode-servo-25-3-speed/ (read 2026-12-06)';
 const GOBILDA_MECANUM_104 =
   'https://www.gobilda.com/gripforce-mecanum-wheel-set-o104mm-40a-durometer-rollers/ (read 2026-12-05)';
 
 export const motors: MotorModel[] = [
+  {
+    id: 'gobilda-5203-2402-0001',
+    kind: 'motor',
+    name: 'goBILDA 5203 Yellow Jacket 1:1 (6000 RPM)',
+    vendor: 'goBILDA',
+    sku: '5203-2402-0001',
+    match: /5203-2402-0001/,
+    nominalVoltage: { value: 12, source: GOBILDA_6000 },
+    stallTorque: { value: kgcmToNm(1.47), source: `${GOBILDA_6000}: 1.47 kg·cm` },
+    freeSpeed: { value: rpmToRadS(6000), source: `${GOBILDA_6000}: 6,000 RPM` },
+    stallCurrent: { value: 9.2, source: GOBILDA_6000 },
+    freeCurrent: { value: 0.25, source: GOBILDA_6000 },
+    countsPerRev: { value: 28, source: `${GOBILDA_6000}: 28 PPR at the output shaft` },
+    gearRatio: { value: 1, source: `${GOBILDA_6000}: 1:1` },
+    mass: { value: 0.391, source: GOBILDA_6000 },
+  },
   {
     id: 'gobilda-5203-2402-0019',
     kind: 'motor',
@@ -83,6 +105,63 @@ export const motors: MotorModel[] = [
   },
 ];
 
+/**
+ * A servo in continuous mode, modelled like a small DC motor: torque = stall × (power − ω/free).
+ * goBILDA lists speeds and torques at 4.8, 6.0 and 7.4 V; a REV Control/Expansion Hub feeds servos 5 V, so the
+ * 4.8 V row (the nearest below 5 V) is used. Continuous-mode speed is not listed separately: the default-mode
+ * no-load speed is used (UNVERIFIED for continuous mode).
+ */
+export interface ServoModel {
+  id: string;
+  kind: 'servo';
+  name: string;
+  vendor: string;
+  sku: string;
+  match: RegExp;
+  stallTorque: Spec;
+  freeSpeed: Spec;
+  mass: Spec;
+}
+
+export const servos: ServoModel[] = [
+  {
+    id: 'gobilda-2000-0025-0002',
+    kind: 'servo',
+    name: 'goBILDA 2000 Series Dual Mode Servo (25-2, Torque)',
+    vendor: 'goBILDA',
+    sku: '2000-0025-0002',
+    match: /2000-0025-0002/,
+    stallTorque: { value: kgcmToNm(17.2), source: `${GOBILDA_SERVO_25_2}: 17.2 kg·cm at 4.8 V` },
+    freeSpeed: {
+      value: rpmToRadS(40),
+      source: `${GOBILDA_SERVO_25_2}: 0.25 s/60° (40 RPM) at 4.8 V, default mode`,
+      unverified: true,
+    },
+    mass: { value: 0.06, source: GOBILDA_SERVO_25_2 },
+  },
+  {
+    id: 'gobilda-2000-0025-0003',
+    kind: 'servo',
+    name: 'goBILDA 2000 Series Dual Mode Servo (25-3, Speed)',
+    vendor: 'goBILDA',
+    sku: '2000-0025-0003',
+    match: /2000-0025-0003/,
+    stallTorque: { value: kgcmToNm(7.9), source: `${GOBILDA_SERVO_25_3}: 7.9 kg·cm at 4.8 V` },
+    freeSpeed: {
+      value: rpmToRadS(90),
+      source: `${GOBILDA_SERVO_25_3}: 0.11 s/60° (90 RPM) at 4.8 V, default mode`,
+      unverified: true,
+    },
+    mass: { value: 0.058, source: GOBILDA_SERVO_25_3 },
+  },
+];
+
+export function findServo(id: string): ServoModel {
+  const m = servos.find((x) => x.id === id);
+  if (!m) throw new Error(`Unknown servo model "${id}"`);
+  return m;
+}
+
 export const wheels: WheelModel[] = [
   {
     id: 'gobilda-gripforce-mecanum-104',
@@ -110,7 +189,7 @@ export function findMotor(id: string): MotorModel {
 /** Every UNVERIFIED value in the library, for the docs and the validation panel. */
 export function unverifiedSpecs(): string[] {
   const out: string[] = [];
-  for (const part of [...motors, ...wheels]) {
+  for (const part of [...motors, ...servos, ...wheels]) {
     for (const [key, v] of Object.entries(part)) {
       if (v && typeof v === 'object' && 'unverified' in v) out.push(`${part.name}: ${key}`);
     }

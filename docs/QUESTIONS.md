@@ -29,3 +29,13 @@ Combinations that just tip a HIVE:
 | 5 | 0 | minimum all-nectar tip; ≈ 8.35 pollen-equivalents |
 
 Implied: 1 NECTAR ≈ 1.67 POLLEN by tipping effect. The thresholds are not a single constant in pollen-equivalents (7.67 to 8.68), so ball position in the CELL matters. Model: real HIVE revolute joint with CAD masses, balls as rigid bodies resting in the CELL, damper as a stop; tune masses/friction until every row above tips and the "stays up" cases don't. These six rows become a regression test.
+
+## Open questions (2026-12-06, mechanisms)
+
+| # | Question | Why it matters |
+|---|---|---|
+| 13 | What does one POLLEN weigh, and what is its diameter with calipers? (The manual says ≈ 2.8 in; the sim uses 7.1 cm and 50 g.) | Shot speed and the windmill-to-launcher handoff depend on both. |
+| 14 | On the real Starter Bot, how big is the gap between the launcher wheel and the curved plate (ramp G) under it? | The sim needs a 2 mm squeeze there to launch; CAD gives none. |
+| 15 | How far and how high does the real robot shoot at 1250 ticks/s? | To tune squeeze and friction; the sim throws about 5 m/s, 1.1 m high, landing ~1.7 m behind. |
+| 16 | The CAD shows a 312 RPM (0019) motor on the launcher, but the kit includes the 1:1 conversion kit (5105-0208-0019) and goBILDA's code expects ~2700 RPM. The sim uses 6000 RPM 1:1. Confirm? | Launcher speed. |
+| 17 | goBILDA's example adds 0.5 to the intake while feeding, but after the intake's setPower calls, so it never reaches the motors. Does your team code fix that? | The sim matches the example as written. |

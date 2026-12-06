@@ -93,8 +93,52 @@ export const Actuator = z.discriminatedUnion('kind', [
     mode: z.enum(['standard', 'continuous']),
     rangeRad: finite.positive(),
     pwm: z.tuple([finite, finite]),
+    /** CRServo.setDirection / Servo.setDirection, applied by the sim like the SDK does. */
+    direction: z.enum(['FORWARD', 'REVERSE']).default('FORWARD'),
   }),
 ]);
+
+/**
+ * A spinning compliant wheel or roller that handles game pieces (intake rollers, star wheels, flywheels).
+ * Balls touch it through SimBot's compliant-contact model (docs/PHYSICS_MODEL.md §Rollers), not a rigid collider:
+ * the wheel squashes by up to `compression`, which is what gives it grip.
+ */
+export const Roller = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** Drives the roller; absent for a free-spinning (passive) roller. */
+  actuatorId: z.string().optional(),
+  /** Axle centre, body frame. */
+  center: Vec3,
+  /** Unit axle direction, body frame; positive actuator output spins the roller counter-clockwise about it. */
+  axis: Vec3,
+  radius: sourced(finite.positive()),
+  /** Half the roller's length along its axle (contact region). */
+  halfLength: sourced(finite.positive()),
+  /** Roller speed ÷ actuator output speed (gearing up > 1). */
+  ratio: sourced(finite.positive()),
+  /** Spinning inertia about the axle at the roller, including the reflected actuator rotor, kg·m². */
+  inertia: sourced(finite.positive()),
+  /** Radial stiffness of the compliant tread, N/m. */
+  stiffness: sourced(finite.positive()),
+  /** Tread-to-game-piece friction coefficient. */
+  friction: sourced(finite.nonnegative()),
+  /**
+   * surface: a smooth tread grips the ball's skin (the ball may just spin). paddle: fins or flaps hook the ball and
+   * move it bodily (GripForce Gecko wheels, star wheels).
+   */
+  grip: z.enum(['surface', 'paddle']).default('surface'),
+  /**
+   * Flat blades instead of a round tread (a pinwheel or windmill indexer). Each blade is a plate through the axle
+   * plane: it runs along direction d from `from` to `to` metres, sits `offset` metres off the axle along axis × d,
+   * and spans ±halfLength along the axle. Blade 0 points along the body's +x (projected off the axle) at angle 0;
+   * the rest follow every 2π/count. `radius` is then the blade tip's reach (used only to skip far balls).
+   */
+  blades: z
+    .object({ count: z.number().int().positive(), offset: finite, from: finite, to: finite })
+    .optional(),
+});
+export type Roller = z.infer<typeof Roller>;
 export type Actuator = z.infer<typeof Actuator>;
 
 export const DriveWheel = z.object({
@@ -195,6 +239,8 @@ export const Robot = z.object({
   actuators: z.array(Actuator),
   transmissions: z.array(Transmission),
   mechanisms: z.array(Mechanism),
+  /** Game-piece rollers (optional so robots saved before Milestone 3 still open). */
+  rollers: z.array(Roller).default([]),
   sensors: z.array(Sensor),
   /** Extra mass added by the team (ballast), kg, placed at the chassis centre of mass. */
   ballast: sourced(finite.nonnegative()).optional(),
