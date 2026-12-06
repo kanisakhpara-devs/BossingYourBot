@@ -41,3 +41,4 @@
 | 2026-12-06 | Launcher contact radius 50 mm (2 mm over the CAD tread), UNVERIFIED | CAD 48 mm; a bigger POLLEN | With CAD sizes the gap equals the ball, so nothing launches; the guide has ramp G hand-bent. The smallest margin that feeds. Kanishq to measure. |
 | 2026-12-06 | 4 pre-load POLLEN start in the Starter Bot's hopper at fixed body-frame spots (where four balls settle in the sim); R reloads them | Spawn them in front of the robot | G304: start touching exactly 4. Settled spots avoid spawning a ball inside a blade or plate, which throws it out. |
 | 2026-12-06 | Chase camera: 1.8 m behind at 0.9 m, looking 2 m ahead at 0.45 m | Looking down at the robot | Kanishq could not see the HIVE; drivers aim at it. |
+| 2026-12-06 | HIVE = Rapier body on a revolute joint, CoM above the pivot tuned to the tip table | Fixed ball-count rule | Ball position matters (Kanishq's table); the pile in the V-shaped CELL decides. |

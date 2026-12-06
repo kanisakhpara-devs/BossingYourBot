@@ -7,6 +7,7 @@ import { motorOutput } from './motor.js';
 import { wheelForce, type V2 } from './wheel.js';
 import { bladeContacts, rollerContact, spinRoller, type RollerDrive, type V3 } from './rollers.js';
 import { SoftShell, squashImpulse, type SquashParams } from './softShell.js';
+import { HIVE, hiveAngle, hivePivot } from './hive.js';
 
 /**
  * How game pieces squash against the robot's shell. UNVERIFIED: stiffness and friction are guesses, tuned so
@@ -115,6 +116,8 @@ export interface SimState {
   wheels: WheelTelemetry[];
   /** Game piece centres, world, flat [x0, y0, z0, x1, …] in the order they were given. */
   pieces: number[];
+  /** HIVE tilt from its CAD pose, rad about +x through its pivot, in field mesh order. */
+  hives: number[];
   rollers: { id: string; omega: number; angle: number }[];
   /** Encoder velocity of every non-drive motor, ticks/s (what DcMotorEx.getVelocity returns). */
   motorVelocity: Record<string, number>;
@@ -150,6 +153,7 @@ export class DriveSim {
   private powers: Record<string, number> = {};
   private wheels: WheelRt[];
   private pieceBodies: { def: PieceDef; body: RAPIER.RigidBody }[] = [];
+  private hives: { body: RAPIER.RigidBody; side: 1 | -1 }[] = [];
   private rollers: RollerRt[];
   private shell?: SoftShell;
   private velocityTargets: Record<string, { ticks: number; pidf: VelocityPidf }> = {};
@@ -313,9 +317,47 @@ export class DriveSim {
       );
     }
     for (const m of meshes) {
+      if (/Hive/.test(m.name)) {
+        this.buildHive(m);
+        continue;
+      }
       const desc = RAPIER.ColliderDesc.trimesh(new Float32Array(m.positions), new Uint32Array(m.indices));
       if (desc) this.world.createCollider(desc.setCollisionGroups(FIELD_GROUPS).setFriction(0.3));
     }
+  }
+
+  /** A HIVE as a body on a revolute joint (hive.ts); the joint limits are its two dampers. */
+  private buildHive(m: StaticMesh) {
+    const { pivot, side } = hivePivot(m.positions);
+    const [px, py, pz] = pivot;
+    const local = m.positions.map((v, i) => v - pivot[i % 3]!);
+    const desc = RAPIER.ColliderDesc.trimesh(new Float32Array(local), new Uint32Array(m.indices));
+    if (!desc) return;
+    const body = this.world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic().setTranslation(px, py, pz).setCanSleep(false),
+    );
+    // centre of mass above the pivot in the level frame, so in the CAD pose it leans toward the low side
+    const { mass: M, comHeight: h } = HIVE;
+    const lean = side * HIVE.rest;
+    this.world.createCollider(
+      desc
+        .setCollisionGroups(FIELD_GROUPS)
+        .setFriction(0.3)
+        // shortcut: inertia of a 0.5 × 1.1 × 0.9 m box of the same mass; refine if the tip speed matters
+        .setMassProperties(
+          M,
+          { x: 0, y: -Math.sin(lean) * h, z: Math.cos(lean) * h },
+          { x: (M * (1.1 ** 2 + 0.9 ** 2)) / 12, y: (M * (0.5 ** 2 + 0.9 ** 2)) / 12, z: (M * (0.5 ** 2 + 1.1 ** 2)) / 12 },
+          { x: 0, y: 0, z: 0, w: 1 },
+        ),
+      body,
+    );
+    const anchor = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    const data = RAPIER.JointData.revolute({ x: px, y: py, z: pz }, { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
+    const joint = this.world.createImpulseJoint(data, anchor, body, true) as RAPIER.RevoluteImpulseJoint;
+    // tipping lowers the up CELL: −2·rest about +x for blue (+y up), +2·rest for red. (JointData.limits is ignored.)
+    joint.setLimits(side > 0 ? -2 * HIVE.rest : 0, side > 0 ? 0 : 2 * HIVE.rest);
+    this.hives.push({ body, side });
   }
 
   /** Motor powers as team code would set them (DcMotor.setPower, direction applied here like the SDK). */
@@ -514,6 +556,10 @@ export class DriveSim {
     }
     this.stepShell();
     this.stepRollers();
+    for (const h of this.hives) {
+      h.body.resetTorques(true);
+      h.body.addTorque({ x: -HIVE.damping * h.body.angvel().x, y: 0, z: 0 }, true);
+    }
     this.world.step();
     this.t += this.dt;
   }
@@ -533,6 +579,7 @@ export class DriveSim {
         const q = body.translation();
         return [q.x, q.y, q.z];
       }),
+      hives: this.hives.map((h) => hiveAngle(h.body.rotation())),
       rollers: this.rollers.map((r) => ({ id: r.def.id, omega: r.omega, angle: r.angle })),
       motorVelocity: Object.fromEntries(
         this.rollers.filter((r) => r.ticksPerRad).map((r) => [r.def.actuatorId!, this.motorTicks(r)]),
@@ -546,6 +593,14 @@ export class DriveSim {
     this.body.setRotation(yawQuat(heading), true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  }
+
+  /** Teleports one game piece (by its index in `pieces`) to rest at p. */
+  placePiece(i: number, p: V3) {
+    const b = this.pieceBodies[i]!.body;
+    b.setTranslation({ x: p[0], y: p[1], z: p[2] }, true);
+    b.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    b.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
 
   /** Puts every game piece back where the field CAD has it, at rest. */
