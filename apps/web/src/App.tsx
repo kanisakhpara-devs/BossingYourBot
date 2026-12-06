@@ -10,6 +10,7 @@ import {
 import { FieldScene } from './FieldScene';
 import { CameraRig, RobotView, type CameraMode, type Pose2 } from './RobotView';
 import { PiecesView } from './PiecesView';
+import { HivesView } from './HivesView';
 import { defaultTheme } from './theme/themes';
 import { useBackend } from './useBackend';
 import { START, useSim } from './sim/useSim';
@@ -144,6 +145,7 @@ export function App() {
             />
           )}
           {field && <PiecesView pieces={field.pieces} snapsRef={sim.snaps} />}
+          {field?.glb && <HivesView dir={FIELD_DIR} meshes={field.meshes} snapsRef={sim.snaps} />}
           {/* Camera work is in Three's world frame, so being inside <ZUp> does not affect it. */}
           <CameraRig mode={camera} poseRef={pose} />
         </FieldScene>

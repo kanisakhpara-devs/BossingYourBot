@@ -61,7 +61,7 @@ the real robot.
   (`packages/cad-import/scripts/build-field.ts`, about 15k triangles). The middle of the frame is open up to the
   hive bottoms (0.81 m), so robots can drive under it from the ±y sides. The 5.5 cm sheet-metal foot bars at x = ±0.6 m
   block it from the ±x sides, because the robot box cannot climb (pitch locked).
-- HIVEs pivot on a revolute joint at 1.1165 m with stops at the CAD pose and 60° past it (hive.ts). Bi-stable because the centre of mass is 6.5 cm above the pivot (UNVERIFIED, 3 kg): tuned so 11 of 12 rows of the tip table hold (hive.test.ts); 4 NECTAR + 1 POLLEN tips one POLLEN early. Not drawn tilting in the app yet.
+- HIVEs pivot on a revolute joint at 1.1165 m with stops at the CAD pose and 60° past it (hive.ts). Bi-stable because the centre of mass is 6.5 cm above the pivot (UNVERIFIED, 3 kg): tuned so 11 of 12 rows of the tip table hold (hive.test.ts); 4 NECTAR + 1 POLLEN tips one POLLEN early. The app draws each HIVE from its own model (hive-blue.glb, hive-red.glb) turned by the sim's tilt; R puts both back.
 
 ## Game pieces (POLLEN, NECTAR)
 

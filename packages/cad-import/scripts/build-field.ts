@@ -18,6 +18,7 @@ if (!input || !outDir) throw new Error('usage: build-field <biobuzz-full.glb> <o
 const PIECE = /Pollen|Nectar/;
 /** Field structure the robot can hit. The perimeter uses SimBot's own wall boxes (smooth, no panel seams). */
 const COLLIDES = /Frame|Flower|Hive/;
+const HIVE = /Hive/;
 /** Largest surface deviation in metres (see simplifyAbsolute): 2 mm to look at, 5 mm to hit. */
 const VISUAL_ERROR = Number(process.env.VISUAL_ERROR_MM ?? 2) / 1000;
 const COLLISION_ERROR = Number(process.env.COLLISION_ERROR_MM ?? 5) / 1000;
@@ -65,6 +66,8 @@ const pieces = top(vis)
     };
   });
 for (const n of top(vis)) if (PIECE.test(n.getName()) && inField(n)) removeTree(n);
+// HIVEs tip, so each is its own model (hive-blue.glb, hive-red.glb) that the app rotates about its pivot
+for (const n of top(vis)) if (HIVE.test(n.getName())) removeTree(n);
 makeClear(vis);
 const before = triangles(vis);
 const perGroup = (doc: Document) => {
@@ -94,6 +97,19 @@ await mkdir(outDir, { recursive: true });
 const glb = await io.writeBinary(vis);
 await writeFile(joinPath(outDir, 'field.glb'), glb);
 console.log(`visual: ${before} → ${triangles(vis)} triangles, ${(glb.byteLength / 1e6).toFixed(1)} MB`);
+
+// ---- one model per HIVE, in world coordinates like the field (the app rotates it about the physics pivot)
+for (const color of ['blue', 'red']) {
+  const doc = await io.read(input);
+  const mine = (n: Node) => HIVE.test(n.getName()) && n.getName().toLowerCase().includes(color);
+  for (const n of top(doc)) if (!mine(n)) removeTree(n);
+  makeClear(doc);
+  await doc.transform(stripNormals, weld(), (d: Document) => simplifyAbsolute(d, VISUAL_ERROR));
+  await doc.transform(flatten(), join(), dedup(), prune(), quantize());
+  const bytes = await io.writeBinary(doc);
+  await writeFile(joinPath(outDir, `hive-${color}.glb`), bytes);
+  console.log(`hive-${color}: ${triangles(doc)} triangles, ${(bytes.byteLength / 1e6).toFixed(2)} MB`);
+}
 
 // ---- collision
 const col = await io.read(input);

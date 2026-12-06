@@ -3,7 +3,7 @@
 A free Windows desktop simulator for FIRST Tech Challenge robots, by BossBotix (FTC #33829).
 Status: **Milestone 3 in progress (mechanisms)**. You can drive the goBILDA Starter Bot (mecanum) around the BIOBUZZ
 field with a gamepad or the keyboard, pick up POLLEN with its intake and shoot them with its launcher, using goBILDA's
-own TeleOp controls. It starts with 4 pre-loaded POLLEN in its hopper (G304). No HIVE tipping, scoring, match timer or team code yet.
+own TeleOp controls. It starts with 4 pre-loaded POLLEN in its hopper (G304). HIVEs tip when enough game pieces land in the up CELL (R resets them). No scoring, match timer or team code yet.
 
 ## Controls
 

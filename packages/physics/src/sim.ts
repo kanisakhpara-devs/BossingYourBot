@@ -603,8 +603,13 @@ export class DriveSim {
     b.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
 
-  /** Puts every game piece back where the field CAD has it, at rest. */
+  /** Puts every game piece back where the field CAD has it, at rest, and both HIVEs back on their CAD-pose damper. */
   resetPieces() {
+    for (const { body } of this.hives) {
+      body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+      body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    }
     for (const { def, body } of this.pieceBodies) {
       // Some CAD balls sink ~1.5 cm into the foam tiles; start them resting on the floor instead.
       body.setTranslation({ x: def.p[0], y: def.p[1], z: Math.max(def.p[2], def.r) }, true);
