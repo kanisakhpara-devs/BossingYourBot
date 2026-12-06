@@ -21,6 +21,12 @@ describe("goBILDA's Starter Bot TeleOp (mechanisms)", () => {
     expect(fast.powers.intake).toBe(0);
   });
 
+  it('a tuned target keeps the 50 ticks/s feed margin', () => {
+    expect(gobildaTeleop({ ...NEUTRAL, right_bumper: true }, 1700, 1750).launcherVelocity).toBe(1750);
+    expect(gobildaTeleop({ ...NEUTRAL, right_bumper: true }, 1690, 1750).powers.windmillServo).toBe(0);
+    expect(gobildaTeleop({ ...NEUTRAL, right_bumper: true }, 1710, 1750).powers.windmillServo).toBe(1);
+  });
+
   it('maps J, K and Space to intake, outtake and launch', () => {
     const g = fromKeyboard(new Set(['KeyJ', 'Space']));
     expect(g.right_trigger).toBe(1);

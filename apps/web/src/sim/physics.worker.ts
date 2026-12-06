@@ -11,7 +11,7 @@ import {
 import type { Drivetrain } from '@simbot/protocol';
 import type { FromWorker, ToWorker } from './messages';
 import { NEUTRAL, type FtcGamepad } from '../input/gamepad';
-import { gobildaTeleop, LAUNCHER_PIDF } from './gobildaTeleop';
+import { gobildaTeleop, LAUNCHER_PIDF, LAUNCHER_TARGET_VELOCITY } from './gobildaTeleop';
 
 const post = (m: FromWorker) => postMessage(m);
 const DT = 1 / PHYSICS_HZ;
@@ -21,6 +21,7 @@ let sim: DriveSim | undefined;
 let cmd: DriveCommand = { forward: 0, left: 0, turn: 0 };
 let pad: FtcGamepad = NEUTRAL;
 let fieldCentric = false;
+let launcherTarget = LAUNCHER_TARGET_VELOCITY;
 /** hardwareMap name → actuator id, for the mechanism code */
 let hw: Record<string, string> = {};
 let paused = false;
@@ -37,7 +38,7 @@ let lastPost = 0;
  */
 function mechanismPowers(s: DriveSim) {
   const launcher = hw.launcher;
-  const out = gobildaTeleop(pad, launcher ? s.getVelocity(launcher) : 0);
+  const out = gobildaTeleop(pad, launcher ? s.getVelocity(launcher) : 0, launcherTarget);
   if (launcher) s.setVelocity(launcher, out.launcherVelocity, LAUNCHER_PIDF);
   const powers: Record<string, number> = {};
   for (const [name, p] of Object.entries(out.powers)) {
@@ -92,6 +93,9 @@ onmessage = async (e: MessageEvent<ToWorker>) => {
         break;
       case 'pause':
         paused = m.paused;
+        break;
+      case 'launcherTarget':
+        launcherTarget = m.ticksPerSecond;
         break;
     }
   } catch (err) {

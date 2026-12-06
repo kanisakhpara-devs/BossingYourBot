@@ -39,3 +39,4 @@ Implied: 1 NECTAR ≈ 1.67 POLLEN by tipping effect. The thresholds are not a si
 | 15 | How far and how high does the real robot shoot at 1250 ticks/s? | To tune squeeze and friction; the sim throws about 5 m/s, 1.1 m high, landing ~1.7 m behind. |
 | 16 | The CAD shows a 312 RPM (0019) motor on the launcher, but the kit includes the 1:1 conversion kit (5105-0208-0019) and goBILDA's code expects ~2700 RPM. The sim uses 6000 RPM 1:1. Confirm? | Launcher speed. |
 | 17 | goBILDA's example adds 0.5 to the intake while feeding, but after the intake's setPower calls, so it never reaches the motors. Does your team code fix that? | The sim matches the example as written. |
+| 18 | Can the real Starter Bot at 1250 ticks/s put a POLLEN into a HIVE CELL? From how far? | In the sim it peaks ~1.1 m; it needs ~1700 to clear the CELLs. If the real one scores at 1250, the ball is lighter than 50 g (Q13) or the wheel heavier. |

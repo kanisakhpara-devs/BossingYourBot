@@ -15,7 +15,7 @@ import { defaultTheme } from './theme/themes';
 import { useBackend } from './useBackend';
 import { START, useSim } from './sim/useSim';
 import { useDriverInput } from './input/useDriverInput';
-import { LAUNCHER_MIN_VELOCITY } from './sim/gobildaTeleop';
+import { LAUNCHER_TARGET_VELOCITY, minVelocity } from './sim/gobildaTeleop';
 
 const SAMPLE = 'samples/gobilda-mecanum-starterbot/';
 const FIELD_DIR = 'fields/biobuzz/';
@@ -57,6 +57,8 @@ export function App() {
   const [overlays, setOverlays] = useState(false);
   const [fieldCentric, setFieldCentric] = useState(false);
   const [help, setHelp] = useState(true);
+  const [launcherTarget, setLauncherTarget] = useState(LAUNCHER_TARGET_VELOCITY);
+  const target = useRef(LAUNCHER_TARGET_VELOCITY);
   const pose = useRef<Pose2>({ ...START });
   const sim = useSim(robot?.robot, robot?.mass, field, robot?.shell);
   // Dev only: lets automated checks read the physics state without relying on screenshots.
@@ -105,6 +107,13 @@ export function App() {
       else if (e.code === 'KeyG') setFieldCentric((v) => !v);
       else if (e.code === 'KeyH') setHelp((v) => !v);
       else if (e.code === 'KeyR') sim.send({ type: 'reset', start: START });
+      else if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+        // goBILDA's 6000 RPM launcher motor tops out near 2800 ticks/s unloaded
+        const t = Math.min(Math.max(target.current + (e.code === 'BracketRight' ? 50 : -50), 500), 2600);
+        target.current = t;
+        setLauncherTarget(t);
+        sim.send({ type: 'launcherTarget', ticksPerSecond: t });
+      }
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -159,8 +168,8 @@ export function App() {
           )}
           {robot?.robot.actuators.some((x) => x.hwName === 'launcher') && (
             <div className="muted">
-              Launcher {(sim.status.motorVelocity.launcher ?? 0).toFixed(0)} ticks/s
-              {(sim.status.motorVelocity.launcher ?? 0) > LAUNCHER_MIN_VELOCITY ? ' · at speed, feeding' : ''}
+              Launcher {(sim.status.motorVelocity.launcher ?? 0).toFixed(0)} / {launcherTarget} ticks/s
+              {(sim.status.motorVelocity.launcher ?? 0) > minVelocity(launcherTarget) ? ' · at speed, feeding' : ''}
             </div>
           )}
           <div className="muted">
@@ -183,7 +192,9 @@ export function App() {
               <dt>Left trigger / K</dt>
               <dd>Outtake (reverse intake)</dd>
               <dt>Right bumper / Space (hold)</dt>
-              <dd>Spin up the launcher; the windmill feeds once it reaches 1200 ticks/s</dd>
+              <dd>Spin up the launcher; the windmill feeds once it is within 50 ticks/s of the target</dd>
+              <dt>[ ]</dt>
+              <dd>Launcher target −/+ 50 ticks/s (goBILDA ships 1250, which peaks ~1.1 m; ~1700 lobs above the CELLs)</dd>
               <dt>G</dt>
               <dd>Robot- / field-centric</dd>
               <dt>1 2 3 4</dt>

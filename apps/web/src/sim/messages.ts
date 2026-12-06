@@ -15,7 +15,9 @@ export type ToWorker =
     }
   | { type: 'drive'; cmd: DriveCommand; pad: FtcGamepad; fieldCentric: boolean }
   | { type: 'reset'; start: { x: number; y: number; heading: number } }
-  | { type: 'pause'; paused: boolean };
+  | { type: 'pause'; paused: boolean }
+  /** goBILDA's LAUNCHER_TARGET_VELOCITY as the driver tunes it */
+  | { type: 'launcherTarget'; ticksPerSecond: number };
 
 export type FromWorker =
   | { type: 'ready' }
