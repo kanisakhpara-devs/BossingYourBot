@@ -8,7 +8,7 @@
 | 4 | HIVE tip threshold | Calibration table below. |
 | 5 | goBILDA CAD licence | Redistribution allowed. |
 | 6 | Field CAD | Official Onshape doc: https://cad.onshape.com/documents/a355e772e3d24813de7852ee/w/f106353168f1f92100b81259/e/95d1e1e442b4138cccaf2d73 — distribution allowed. Exported as STEP into `docs/game/biobuzz/`. |
-| 7 | Git | Local only. **Never push, never create a remote, never publish or ship anything.** Code lives in `C:\GitHub\simbot`. **Superseded 2026-12-24:** the repo is now on GitHub (kanisakhpara-devs/BossingYourBot). |
+| 7 | Git | Local only. **Never push, never create a remote, never publish or ship anything.** Code lives in `C:\GitHub\BossingYourBot`. **Superseded 2026-12-24:** the repo is now on GitHub (kanisakhpara-devs/BossingYourBot). |
 | 8 | SDK / library versions | Latest FTC SDK and latest Pedro Pathing (and Road Runner 1.0). |
 | 9 | Default theme | **BossBotix** (green and gold). |
 | 10 | Java bridge (ARCHITECTURE §5) | **Approved**: hub-side motor loops run in the physics worker. |

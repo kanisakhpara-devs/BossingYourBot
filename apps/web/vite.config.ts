@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { DEFAULT_BACKEND_PORT } from '@simbot/protocol';
+import { DEFAULT_BACKEND_PORT } from '@bossingyourbot/protocol';
 
 const backend = `127.0.0.1:${DEFAULT_BACKEND_PORT}`;
 

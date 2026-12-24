@@ -100,7 +100,7 @@ export const Actuator = z.discriminatedUnion('kind', [
 
 /**
  * A spinning compliant wheel or roller that handles game pieces (intake rollers, star wheels, flywheels).
- * Balls touch it through SimBot's compliant-contact model (docs/PHYSICS_MODEL.md §Rollers), not a rigid collider:
+ * Balls touch it through BossingYourBot's compliant-contact model (docs/PHYSICS_MODEL.md §Rollers), not a rigid collider:
  * the wheel squashes by up to `compression`, which is what gives it grip.
  */
 export const Roller = z.object({
@@ -257,7 +257,7 @@ export function migrateRobot(raw: unknown): Robot {
   const v = (raw as { schemaVersion?: unknown } | null)?.schemaVersion;
   if (v !== ROBOT_SCHEMA_VERSION) {
     throw new Error(
-      `Unsupported robot.json schemaVersion ${String(v)} (this SimBot reads ${ROBOT_SCHEMA_VERSION}).`,
+      `Unsupported robot.json schemaVersion ${String(v)} (this BossingYourBot reads ${ROBOT_SCHEMA_VERSION}).`,
     );
   }
   return Robot.parse(raw);

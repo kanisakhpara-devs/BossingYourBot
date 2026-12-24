@@ -1,14 +1,21 @@
-# SimBot
+# BossingYourBot
 
 A free Windows desktop simulator for FIRST Tech Challenge robots, by BossBotix (FTC #33829).
-Status: **Milestone 3 in progress (mechanisms)**. You can drive the goBILDA Starter Bot (mecanum) around the BIOBUZZ
+Status: **match mode works**. You can drive the goBILDA Starter Bot (mecanum) around the BIOBUZZ
 field with a gamepad or the keyboard, pick up POLLEN with its intake and shoot them with its launcher, using goBILDA's
-own TeleOp controls. It starts with 4 pre-loaded POLLEN in its hopper (G304). HIVEs tip when enough game pieces land in the up CELL (R resets them). No scoring, match timer or team code yet.
+own TeleOp controls. It starts with 4 pre-loaded POLLEN in its hopper (G304). HIVEs tip when enough game pieces land in the up CELL (R resets them). Press M for a full 2:38 match with
+the timer, sounds and live score. No team code yet, so you drive in AUTO too.
 
 ## Try it (no coding needed)
 
+**With the installer (Windows):** if someone sent you `BossingYourBot-Setup-0.1.0.exe`, double-click it. BossingYourBot installs itself,
+opens, and puts an icon on your desktop. Windows may say it protected your PC, because BossingYourBot is not signed: if you trust
+whoever sent it, click **More info**, then **Run anyway**. To update, run the newer installer.
+
+**From GitHub:**
+
 1. Install **Node.js** from https://nodejs.org. Pick the **LTS** version and keep the default options.
-2. Download SimBot: on the [GitHub page](https://github.com/kanisakhpara-devs/BossingYourBot), click the green
+2. Download BossingYourBot: on the [GitHub page](https://github.com/kanisakhpara-devs/BossingYourBot), click the green
    **Code** button, then **Download ZIP**.
 3. Unzip it: right-click the ZIP, then **Extract All**.
 4. Open the unzipped folder until you can see `package.json`. Click the address bar at the top of the window, type
@@ -20,7 +27,7 @@ own TeleOp controls. It starts with 4 pre-loaded POLLEN in its hopper (G304). HI
    npm install
    ```
 
-6. Start SimBot:
+6. Start BossingYourBot:
 
    ```
    npm start
@@ -31,15 +38,25 @@ own TeleOp controls. It starts with 4 pre-loaded POLLEN in its hopper (G304). HI
 8. Drive with **W A S D**, turn with **Q E**, hold **J** to pick up balls and hold **Space** to shoot. All the controls
    are listed below.
 
-Keep the black window open while you use SimBot. To stop, click it and press **Ctrl + C**. Next time, do step 4, then
+Keep the black window open while you use BossingYourBot. To stop, click it and press **Ctrl + C**. Next time, do step 4, then
 steps 6 and 7.
 
 **If something goes wrong**
 
 - `npm is not recognized`: install Node.js (step 1), then close the black window and open a new one.
 - `Could not read package.json`: you are in the wrong folder. Go back to step 4.
-- `EADDRINUSE`: port 8000 is already in use. SimBot may already be running in another window.
+- `EADDRINUSE`: port 8000 is already in use. BossingYourBot may already be running in another window.
 - The page does not load: check that the black window is still open and shows the "listening" line.
+
+## Themes and slower computers
+
+**Display**, at the top left, has six themes and a low graphics mode. BossingYourBot turns low graphics on by itself when a
+computer cannot keep up.
+
+## Starting a match
+
+Press **M**. To begin somewhere else, click **Move start position** and drag the robot (or use the arrow keys; Q and E turn
+it 45°). BossingYourBot tells you if the spot breaks rule G304, and a match only starts from a legal one.
 
 ## Controls
 
@@ -58,13 +75,14 @@ in a gamepad. The camera, driving mode, launcher target and reset can also be cl
 | G                    | Robot-centric / field-centric                                  |
 | 1 2 3 4              | Chase, top, driver, orbit camera                               |
 | O                    | Forces view (collider, centre of mass, wheel forces)           |
-| R                    | Reset robot and game pieces                                    |
+| M                    | Start or stop a match                                          |
+| R                    | Reset robot and game pieces (this also stops a match)          |
 | H                    | Show / hide the controls panel                                 |
 
 How the physics works and which numbers are guesses: `docs/PHYSICS_MODEL.md`. How the robot and field models are
 built from CAD: `docs/samples/README.md`.
 
-SimBot runs only on your computer: no accounts, no cloud, no telemetry.
+BossingYourBot runs only on your computer: no accounts, no cloud, no telemetry.
 
 ## Development
 
@@ -77,8 +95,9 @@ npm install
 | What                              | Command                                         | Then                                             |
 | --------------------------------- | ----------------------------------------------- | ------------------------------------------------ |
 | Browser (fastest for development) | `npm run dev`                                   | open http://127.0.0.1:5173                       |
-| Desktop app, live reload          | `npm run dev:desktop`                           | a SimBot window opens                            |
+| Desktop app, live reload          | `npm run dev:desktop`                           | a BossingYourBot window opens                            |
 | Desktop app, like the real thing  | `npm run start:desktop`                         | builds everything, opens the window              |
+| Windows installer                 | `npm run installer`                             | makes `apps/desktop/build/installer/BossingYourBot-Setup-<version>.exe` |
 | Checks                            | `npm run typecheck`, `npm run lint`, `npm test` | all must pass                                    |
 | Desktop smoke test                | `npm run smoke:desktop`                         | saves `apps/desktop/smoke-desktop.png` and quits |
 

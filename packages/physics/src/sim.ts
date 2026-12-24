@@ -1,8 +1,8 @@
 // Rapier drive simulation. World frame: Z up, field centre at the origin, floor at z = 0.
 // Body frame: x forward, y left, z up. See docs/PHYSICS_MODEL.md.
 import RAPIER from '@dimforge/rapier3d-compat';
-import type { Drivetrain, Robot, Roller, Vec3 } from '@simbot/protocol';
-import { findMotor, findServo, type MotorModel } from '@simbot/parts-library';
+import type { Drivetrain, Robot, Roller, Vec3 } from '@bossingyourbot/protocol';
+import { findMotor, findServo, type MotorModel } from '@bossingyourbot/parts-library';
 import { motorOutput } from './motor.js';
 import { wheelForce, type V2 } from './wheel.js';
 import { bladeContacts, rollerContact, spinRoller, type RollerDrive, type V3 } from './rollers.js';
@@ -65,24 +65,62 @@ export interface PieceDef {
   color: 'yellow' | 'red' | 'blue';
   p: Vec3;
   r: number;
+  /** Waits outside the field, not simulated, until enterPiece(). */
+  stock?: boolean;
+  /** Pre-loaded: p is in the robot's body frame, wherever the robot is reset to. */
+  onRobot?: boolean;
 }
 /**
- * Ball properties. Sizes come from the field CAD (manual §9.8: 7.1 cm POLLEN, 9.1 cm NECTAR); everything else is
- * UNVERIFIED (the manual gives no mass): weigh one of each, and drop one on a tile to measure the bounce.
+ * Ball properties. Both are hollow polyethylene shells with 26 holes (manual §9.8, field CAD). Size, mass and inertia
+ * come from there and from the maker: their 5 in ball of the same line is listed at 71 g, which scales by area to 22 g
+ * and 37 g; the CAD's plastic volume gives 20 g and 39 g (build-balls.ts). UNVERIFIED until weighed. The rest is a
+ * guess: drop one on a tile to measure the bounce, and roll one to measure how far it goes.
  */
 export const PIECE = {
-  mass: { pollen: 0.05, nectar: 0.09 },
+  mass: { pollen: 0.022, nectar: 0.037 },
+  /** Moment of inertia ÷ (m r²): 0.4 would be a solid ball, 0.667 a thin shell. */
+  inertia: 0.613,
+  /** Air drag coefficient, a sphere's (UNVERIFIED for one with holes). A POLLEN at 5 m/s loses 15% of g to it. */
+  drag: 0.5,
+  /** How far a ball trapped between the robot and the field squashes before the robot stops, as a share of its radius. */
+  squash: 0.2,
   restitution: 0.4,
   friction: 0.5,
-  /** shortcut: rolling resistance as angular damping (Rapier has none); tune with a roll-out test. */
-  angularDamping: 0.6,
+  /** Rolling resistance on the foam tiles, as a share of the ball's weight. */
+  rolling: 0.03,
+  /** shortcut: stands in for rolling resistance anywhere but the floor (HIVE, FLOWER, hopper). */
+  angularDamping: 0.1,
 };
+
+const AIR = 1.2; // kg/m³
+/** × 1/m: how easily a push at the surface along it moves that surface (1/m + r²/I). */
+const TANGENT = 1 + 1 / PIECE.inertia;
 
 let ready: Promise<void> | undefined;
 /** Loads Rapier's WASM once (safe to call many times). */
 export function initPhysics(): Promise<void> {
   ready ??= RAPIER.init();
   return ready;
+}
+
+export interface Pose {
+  x: number;
+  y: number;
+  heading: number;
+}
+
+/** The robot's outline on the floor at a pose: its collider box's corners in world coordinates, in order. */
+export function footprintAt({ center, halfExtents }: Robot['collider'], pose: Pose): [number, number][] {
+  const [c, s] = [Math.cos(pose.heading), Math.sin(pose.heading)];
+  return [
+    [1, 1],
+    [-1, 1],
+    [-1, -1],
+    [1, -1],
+  ].map(([sx, sy]) => {
+    const [x, y] = [center[0] + sx! * halfExtents[0], center[1] + sy! * halfExtents[1]];
+    return [pose.x + c * x - s * y, pose.y + s * x + c * y];
+  });
 }
 
 export interface MassSummary {
@@ -117,6 +155,8 @@ export interface SimState {
   wheels: WheelTelemetry[];
   /** Game piece centres, world, flat [x0, y0, z0, x1, …] in the order they were given. */
   pieces: number[];
+  /** Game piece rotations, unit quaternions, flat [x0, y0, z0, w0, x1, …] in the same order. */
+  pieceTurns: number[];
   /** HIVE tilt from its CAD pose, rad about +x through its pivot, in field mesh order. */
   hives: number[];
   rollers: { id: string; omega: number; angle: number }[];
@@ -154,6 +194,8 @@ export class DriveSim {
   private powers: Record<string, number> = {};
   private wheels: WheelRt[];
   private pieceBodies: { def: PieceDef; body: RAPIER.RigidBody }[] = [];
+  /** HIVE meshes in the order of SimState.hives. */
+  readonly hiveMeshes: StaticMesh[] = [];
   private hives: { body: RAPIER.RigidBody; side: 1 | -1 }[] = [];
   private rollers: RollerRt[];
   private shell?: SoftShell;
@@ -164,7 +206,7 @@ export class DriveSim {
     readonly mass: MassSummary,
     start: { x: number; y: number; heading: number } = { x: 0, y: 0, heading: 0 },
     field: StaticMesh[] = [],
-    pieces: PieceDef[] = [],
+    readonly pieces: PieceDef[] = [],
     shell?: RobotShell,
   ) {
     const dt = robot.mechanisms.find((m): m is Drivetrain => m.type === 'drivetrain');
@@ -204,20 +246,23 @@ export class DriveSim {
     this.world.timestep = this.dt;
     this.buildField(field);
     for (const def of pieces) {
+      const m = PIECE.mass[def.kind];
+      const i = PIECE.inertia * m * def.r ** 2;
       const body = this.world.createRigidBody(
         RAPIER.RigidBodyDesc.dynamic().setAngularDamping(PIECE.angularDamping).setCcdEnabled(true),
       );
       this.world.createCollider(
         RAPIER.ColliderDesc.ball(def.r)
           .setCollisionGroups(PIECE_GROUPS)
-          .setMass(PIECE.mass[def.kind])
+          .setMassProperties(m, { x: 0, y: 0, z: 0 }, { x: i, y: i, z: i }, { x: 0, y: 0, z: 0, w: 1 })
           .setFriction(PIECE.friction)
-          .setRestitution(PIECE.restitution),
+          // Max, not Rapier's average: the field's 0 would halve every bounce
+          .setRestitution(PIECE.restitution)
+          .setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Max),
         body,
       );
       this.pieceBodies.push({ def, body });
     }
-    this.resetPieces();
 
     const c = robot.collider;
     // The chassis box rests on the floor (frictionless); wheel forces are applied by our model, not by contacts.
@@ -243,6 +288,7 @@ export class DriveSim {
         { x: 0, y: 0, z: 0, w: 1 },
       );
     this.world.createCollider(col, this.body);
+    this.resetPieces();
     // Game pieces meet the shell through soft-squash contacts (softShell.ts), not a Rapier collider.
     if (shell?.indices.length) this.shell = new SoftShell(shell.positions, shell.indices);
     this.rollers = robot.rollers.map((def) => {
@@ -294,9 +340,9 @@ export class DriveSim {
   private readonly drivetrain: Drivetrain;
 
   private buildField(meshes: StaticMesh[]) {
-    const h = FIELD_SIZE / 2;
     // Balls need floor friction to roll. The robot box still slides: its Min combine rule makes its friction 0.
-    const floor = RAPIER.ColliderDesc.cuboid(h + 1, h + 1, 0.05)
+    // It runs on far past the walls, so a ball shot out of the field lands and rolls to a stop.
+    const floor = RAPIER.ColliderDesc.cuboid(30, 30, 0.05)
       .setCollisionGroups(FIELD_GROUPS)
       .setTranslation(0, 0, -0.05)
       .setFriction(0.6);
@@ -348,17 +394,26 @@ export class DriveSim {
         .setMassProperties(
           M,
           { x: 0, y: -Math.sin(lean) * h, z: Math.cos(lean) * h },
-          { x: (M * (1.1 ** 2 + 0.9 ** 2)) / 12, y: (M * (0.5 ** 2 + 0.9 ** 2)) / 12, z: (M * (0.5 ** 2 + 1.1 ** 2)) / 12 },
+          {
+            x: (M * (1.1 ** 2 + 0.9 ** 2)) / 12,
+            y: (M * (0.5 ** 2 + 0.9 ** 2)) / 12,
+            z: (M * (0.5 ** 2 + 1.1 ** 2)) / 12,
+          },
           { x: 0, y: 0, z: 0, w: 1 },
         ),
       body,
     );
     const anchor = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    const data = RAPIER.JointData.revolute({ x: px, y: py, z: pz }, { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
+    const data = RAPIER.JointData.revolute(
+      { x: px, y: py, z: pz },
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 },
+    );
     const joint = this.world.createImpulseJoint(data, anchor, body, true) as RAPIER.RevoluteImpulseJoint;
     // tipping lowers the up CELL: −2·rest about +x for blue (+y up), +2·rest for red. (JointData.limits is ignored.)
     joint.setLimits(side > 0 ? -2 * HIVE.rest : 0, side > 0 ? 0 : 2 * HIVE.rest);
     this.hives.push({ body, side });
+    this.hiveMeshes.push(m);
   }
 
   /** Motor powers as team code would set them (DcMotor.setPower, direction applied here like the SDK). */
@@ -434,12 +489,59 @@ export class DriveSim {
         const rv = cross([av.x, av.y, av.z], [at[0] - com.x, at[1] - com.y, at[2] - com.z]);
         const bv = cross([w.x, w.y, w.z], [at[0] - p.x, at[1] - p.y, at[2] - p.z]);
         const rel: V3 = [v.x + bv[0] - lv.x - rv[0], v.y + bv[1] - lv.y - rv[1], v.z + bv[2] - lv.z - rv[2]];
-        const imp = squashImpulse(n, h.depth, rel, m, 3.5 / m, SQUASH, this.dt);
+        this.stopAgainst(def.r, h.depth, n, at, body);
+        const imp = squashImpulse(n, h.depth, rel, m, TANGENT / m, SQUASH, this.dt);
         if (!imp) continue;
         const point = { x: at[0], y: at[1], z: at[2] };
         body.applyImpulseAtPoint({ x: imp[0], y: imp[1], z: imp[2] }, point, true);
         b.applyImpulseAtPoint({ x: -imp[0], y: -imp[1], z: -imp[2] }, point, true);
       }
+    }
+  }
+
+  /**
+   * Stops the robot when it has squashed a ball flat enough against a wall or field part. The squash spring cannot: a
+   * 22 g ball only ever pushes back lightly, so the frame used to run over it. The push goes from the wall through the
+   * ball, so only the robot feels it.
+   * shortcut: a ball behind another ball is not seen as trapped; follow the chain if two in a row ever get through.
+   */
+  private stopAgainst(r: number, depth: number, n: V3, at: V3, ball: RAPIER.RigidBody) {
+    const over = depth - PIECE.squash * r;
+    const flat = Math.hypot(n[0], n[1]);
+    if (over <= 0 || flat < 0.7) return;
+    const [nx, ny] = [n[0] / flat, n[1] / flat];
+    const ray = new RAPIER.Ray(ball.translation(), { x: nx, y: ny, z: 0 });
+    if (!this.world.castRay(ray, r + 0.003, true, undefined, groups(GROUP.piece, GROUP.field))) return;
+    const b = this.body;
+    const com = b.worldCom();
+    const [v, wz] = [b.linvel(), b.angvel().z];
+    const [dx, dy] = [at[0] - com.x, at[1] - com.y];
+    const closing = (v.x - wz * dy) * nx + (v.y + wz * dx) * ny;
+    // back off gently, never faster than 0.2 m/s: a stiffer correction kicked the robot across the field
+    const push = closing + Math.min((0.2 * over) / this.dt, 0.2);
+    if (push <= 0) return;
+    const arm = dx * ny - dy * nx;
+    const j = push / (1 / this.mass.mass + arm ** 2 / this.mass.inertia[2]);
+    b.applyImpulseAtPoint({ x: -j * nx, y: -j * ny, z: 0 }, { x: at[0], y: at[1], z: com.z }, true);
+  }
+
+  /** Air drag, and rolling resistance on the floor, for one step. */
+  private stepBalls() {
+    for (const { def, body } of this.pieceBodies) {
+      if (!body.isEnabled() || body.isSleeping()) continue;
+      const v = body.linvel();
+      const speed = Math.hypot(v.x, v.y, v.z);
+      if (speed < 1e-4) continue;
+      const lost =
+        (0.5 * AIR * PIECE.drag * Math.PI * def.r ** 2 * speed ** 2 * this.dt) / PIECE.mass[def.kind];
+      const air = 1 - Math.min(lost / speed, 1);
+      // spin and speed drop together, so a rolling ball keeps rolling instead of skidding
+      const flat = Math.hypot(v.x, v.y);
+      const onFloor = body.translation().z < def.r + 0.002 && flat > 1e-4;
+      const roll = onFloor ? 1 - Math.min((PIECE.rolling * GRAVITY * this.dt) / flat, 1) : 1;
+      body.setLinvel({ x: v.x * air * roll, y: v.y * air * roll, z: v.z * air }, false);
+      const w = body.angvel();
+      if (onFloor) body.setAngvel({ x: w.x * roll, y: w.y * roll, z: w.z * roll }, false);
     }
   }
 
@@ -476,7 +578,7 @@ export class DriveSim {
           w: [w.x, w.y, w.z] as V3,
           r: def.r,
           m,
-          invTangentMass: 3.5 / m,
+          invTangentMass: TANGENT / m,
         };
         const blades = r.def.blades;
         const hits = blades
@@ -557,6 +659,7 @@ export class DriveSim {
         current: out.current,
       });
     }
+    this.stepBalls();
     this.stepShell();
     this.stepRollers();
     for (const h of this.hives) {
@@ -582,6 +685,10 @@ export class DriveSim {
         const q = body.translation();
         return [q.x, q.y, q.z];
       }),
+      pieceTurns: this.pieceBodies.flatMap(({ body }) => {
+        const q = body.rotation();
+        return [q.x, q.y, q.z, q.w];
+      }),
       hives: this.hives.map((h) => hiveAngle(h.body.rotation())),
       rollers: this.rollers.map((r) => ({ id: r.def.id, omega: r.omega, angle: r.angle })),
       motorVelocity: Object.fromEntries(
@@ -598,6 +705,37 @@ export class DriveSim {
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
 
+  footprint(): [number, number][] {
+    const { x, y } = this.body.translation();
+    return footprintAt(this.robot.collider, { x, y, heading: quatYaw(this.body.rotation()) });
+  }
+
+  robotSpeed() {
+    const v = this.body.linvel();
+    return Math.hypot(v.x, v.y) + Math.abs(this.body.angvel().z);
+  }
+
+  piecePosition(i: number): V3 {
+    const p = this.pieceBodies[i]!.body.translation();
+    return [p.x, p.y, p.z];
+  }
+
+  pieceSpeed(i: number) {
+    const v = this.pieceBodies[i]!.body.linvel();
+    return Math.hypot(v.x, v.y, v.z);
+  }
+
+  /** Same number as SimState.hives[i]. */
+  hiveAngle(i: number) {
+    return hiveAngle(this.hives[i]!.body.rotation());
+  }
+
+  /** A human player sets a stock piece down on the field. */
+  enterPiece(i: number, p: V3) {
+    this.pieceBodies[i]!.body.setEnabled(true);
+    this.placePiece(i, p);
+  }
+
   /** Teleports one game piece (by its index in `pieces`) to rest at p. */
   placePiece(i: number, p: V3) {
     const b = this.pieceBodies[i]!.body;
@@ -606,7 +744,7 @@ export class DriveSim {
     b.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
 
-  /** Puts every game piece back where the field CAD has it, at rest, and both HIVEs back on their CAD-pose damper. */
+  /** Puts every game piece back where the field CAD (or the robot, for pre-loads) has it, at rest, and both HIVEs back on their CAD-pose damper. */
   resetPieces() {
     for (const { body } of this.hives) {
       body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
@@ -614,8 +752,17 @@ export class DriveSim {
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     }
     for (const { def, body } of this.pieceBodies) {
-      // Some CAD balls sink ~1.5 cm into the foam tiles; start them resting on the floor instead.
-      body.setTranslation({ x: def.p[0], y: def.p[1], z: Math.max(def.p[2], def.r) }, true);
+      body.setEnabled(!def.stock);
+      // Some CAD balls sink ~1.5 cm into the foam tiles, and the GARDEN corner ones 2 mm into the wall, which would
+      // kick them out of the GARDEN: start them just touching instead.
+      const most = def.stock ? Infinity : WALL_INNER - def.r;
+      const inside = (v: number) => Math.min(Math.max(v, -most), most);
+      if (def.onRobot) {
+        const t = this.body.translation();
+        const p = rotate(this.body.rotation(), def.p);
+        body.setTranslation({ x: t.x + p[0], y: t.y + p[1], z: p[2] }, true);
+      } else
+        body.setTranslation({ x: inside(def.p[0]), y: inside(def.p[1]), z: Math.max(def.p[2], def.r) }, true);
       body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);

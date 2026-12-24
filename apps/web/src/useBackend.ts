@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ServerMessage } from '@simbot/protocol';
+import type { ServerMessage } from '@bossingyourbot/protocol';
 
 export type BackendStatus =
   { state: 'connecting' } | { state: 'connected'; version: string; rttMs?: number } | { state: 'offline' };

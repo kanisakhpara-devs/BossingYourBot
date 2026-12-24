@@ -1,4 +1,4 @@
-// Usage: npm run step-to-glb -w @simbot/cad-import -- <in.step> <out.glb>
+// Usage: npm run step-to-glb -w @bossingyourbot/cad-import -- <in.step> <out.glb>
 // Slow for big files (the goBILDA Starter Bot's 420 MB STEP takes ~12 min and ~3 GB RAM), so run it once
 // and keep the output in .cache/. build-sample-robot.ts works from that cached GLB.
 import { readFile } from 'node:fs/promises';

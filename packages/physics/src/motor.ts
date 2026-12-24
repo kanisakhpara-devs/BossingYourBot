@@ -1,6 +1,6 @@
 // Brushed DC motor model (see docs/PHYSICS_MODEL.md §Motor).
-import type { ZeroPowerBehavior } from '@simbot/protocol';
-import type { MotorModel } from '@simbot/parts-library';
+import type { ZeroPowerBehavior } from '@bossingyourbot/protocol';
+import type { MotorModel } from '@bossingyourbot/parts-library';
 
 export interface MotorOutput {
   /** Torque at the gearmotor output shaft, N·m (positive = positive shaft direction). */

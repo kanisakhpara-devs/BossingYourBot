@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Robot } from '@simbot/protocol';
-import type { MassSummary, PieceDef, RobotShell, SimState, StaticMesh } from '@simbot/physics';
+import type { Robot } from '@bossingyourbot/protocol';
+import type {
+  MassSummary,
+  MatchState,
+  PieceDef,
+  RobotShell,
+  SimState,
+  StaticMesh,
+} from '@bossingyourbot/physics';
 import type { FromWorker, ToWorker } from './messages';
 
 export interface Snap {
@@ -19,9 +26,12 @@ export interface SimStatus {
   stepsPerSecond: number;
   /** encoder velocity of each non-drive motor, ticks/s, refreshed at 5 Hz for the HUD */
   motorVelocity: Record<string, number>;
+  /** the match being played, if any */
+  match?: MatchState;
 }
 
-export const START = { x: -1.2, y: 0, heading: 0 };
+/** G304: touching the perimeter wall on the red side, clear of the LOADING ZONE and the FLOWERs. */
+export const START = { x: -1.586, y: 0, heading: 0 };
 
 /** Runs the physics worker for one robot. Snapshots go into a ref (read every frame), not React state. */
 export function useSim(
@@ -39,17 +49,20 @@ export function useSim(
     const w = new Worker(new URL('./physics.worker.ts', import.meta.url), { type: 'module' });
     worker.current = w;
     let lastStatus = 0;
+    let lastPeriod: string | undefined;
     w.onmessage = (e: MessageEvent<FromWorker>) => {
       const m = e.data;
       if (m.type === 'state') {
         const now = performance.now();
         snaps.current = { prev: snaps.current.last, last: { state: m.state, at: now } };
-        if (now - lastStatus > 200) {
+        if (now - lastStatus > 200 || m.match?.period !== lastPeriod) {
           lastStatus = now;
+          lastPeriod = m.match?.period;
           setStatus((s) => ({
             ...s,
             stepsPerSecond: m.stepsPerSecond,
             motorVelocity: m.state.motorVelocity,
+            match: m.match,
           }));
         }
       } else if (m.type === 'ready') setStatus((s) => ({ ...s, ready: true, error: undefined }));

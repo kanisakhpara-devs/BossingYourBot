@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { driveCommand, fromKeyboard, fromStandardPad, merge, NEUTRAL, type FtcGamepad } from './gamepad';
-import type { DriveCommand } from '@simbot/physics';
+import type { DriveCommand } from '@bossingyourbot/physics';
 export type { FtcGamepad };
 
 /** Polls the first gamepad and the keyboard at 60 Hz and reports gamepad1 plus the drive command. */

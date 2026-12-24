@@ -1,5 +1,5 @@
 {
-  "name": "@simbot/cad-import",
+  "name": "@bossingyourbot/cad-import",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -15,6 +15,6 @@
     "build-sample": "tsx --conditions=source scripts/build-sample-robot.ts"
   },
   "dependencies": {
-    "@simbot/protocol": "*"
+    "@bossingyourbot/protocol": "*"
   }
 }

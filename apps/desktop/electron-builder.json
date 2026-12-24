@@ -1,0 +1,13 @@
+{
+  "appId": "com.bossbotix.bossingyourbot",
+  "productName": "BossingYourBot",
+  "electronDist": "../../node_modules/electron/dist",
+  "electronVersion": "45.6.1",
+  "directories": { "app": "build/app", "output": "build/installer", "buildResources": "icon" },
+  "files": ["**/*"],
+  "electronLanguages": ["en-US"],
+  "npmRebuild": false,
+  "publish": null,
+  "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "icon/icon.png" },
+  "nsis": { "oneClick": true, "perMachine": false, "artifactName": "BossingYourBot-Setup-${version}.${ext}" }
+}

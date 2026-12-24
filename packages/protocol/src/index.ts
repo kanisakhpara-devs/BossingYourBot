@@ -8,7 +8,7 @@ export const DEFAULT_BACKEND_PORT = 47820;
 
 export interface HealthResponse {
   ok: true;
-  app: 'simbot';
+  app: 'bossingyourbot';
   version: string;
   protocol: number;
   uptimeS: number;

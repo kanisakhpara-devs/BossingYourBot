@@ -1,4 +1,4 @@
-# SimBot architecture
+# BossingYourBot architecture
 
 Status: draft for approval, 2026-12-05. §5 (Java bridge) needs your explicit OK before M6 (brief §11).
 
@@ -138,8 +138,8 @@ Motor, wheel and body models, frames (Z-up, x forward, y left), every shortcut a
 1. Backend collects `TeamCode/src/main/java/**/*.java`.
 2. `javac --release 17 -cp sim-sdk.jar;libs/* -d build/classes` with the bundled JDK. Errors parsed into `{file, line, col, message}`.
 3. Backend scans class files (ASM-free: a tiny constant-pool reader in TS) for `@TeleOp`, `@Autonomous`, `@Disabled`, reading `name`, `group`, `preselectTeleOp`.
-4. Run: `java -cp sim-sdk.jar;libs/*;build/classes com.bossbotix.simbot.Runner --port N --opmode <class>`.
-5. STOP: send `stop` lifecycle; `LinearOpMode` gets `isStopRequested()=true` and its thread is interrupted, like the real SDK. If the JVM has not exited in 1 s, the backend kills it (`taskkill /T /F`). Infinite loops cannot freeze SimBot because the JVM is a separate process.
+4. Run: `java -cp sim-sdk.jar;libs/*;build/classes com.bossbotix.bossingyourbot.Runner --port N --opmode <class>`.
+5. STOP: send `stop` lifecycle; `LinearOpMode` gets `isStopRequested()=true` and its thread is interrupted, like the real SDK. If the JVM has not exited in 1 s, the backend kills it (`taskkill /T /F`). Infinite loops cannot freeze BossingYourBot because the JVM is a separate process.
 
 ### 5.2 Messages
 Frames: 4-byte little-endian length + payload. Payload starts as JSON (debuggable); M6 measures loop rate and switches the hot messages (`cmd`, `sense`) to a fixed binary layout if JSON costs more than ~1 ms per loop.

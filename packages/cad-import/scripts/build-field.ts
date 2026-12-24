@@ -1,9 +1,10 @@
 // Builds the BIOBUZZ field assets for the app from the cached full-detail GLB (see step-to-glb.ts):
 //   apps/web/public/fields/biobuzz/field.glb            decimated visual model (no game pieces)
 //   apps/web/public/fields/biobuzz/collision.json       simplified triangle meshes for Rapier
-//   apps/web/public/fields/biobuzz/pieces.json          POLLEN and NECTAR start positions (centre + radius)
+//   apps/web/public/fields/biobuzz/pieces.json          POLLEN and NECTAR start positions (centre + radius);
+//                                                       "stock" NECTAR waits with the human players
 // Usage: tsx --conditions=source scripts/build-field.ts <biobuzz-full.glb> <outDir>
-// Frame: the Onshape export is already Z-up, metres, centred on the field; red alliance at −x (matches SimBot).
+// Frame: the Onshape export is already Z-up, metres, centred on the field; red alliance at −x (matches BossingYourBot).
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join as joinPath } from 'node:path';
 import { NodeIO, getBounds, type Document, type Material, type Node } from '@gltf-transform/core';
@@ -16,7 +17,7 @@ if (!input || !outDir) throw new Error('usage: build-field <biobuzz-full.glb> <o
 
 /** Game pieces become physics objects in a later milestone; they are not part of the static field. */
 const PIECE = /Pollen|Nectar/;
-/** Field structure the robot can hit. The perimeter uses SimBot's own wall boxes (smooth, no panel seams). */
+/** Field structure the robot can hit. The perimeter uses BossingYourBot's own wall boxes (smooth, no panel seams). */
 const COLLIDES = /Frame|Flower|Hive/;
 const HIVE = /Hive/;
 /** Largest surface deviation in metres (see simplifyAbsolute): 2 mm to look at, 5 mm to hit. */
@@ -24,7 +25,7 @@ const VISUAL_ERROR = Number(process.env.VISUAL_ERROR_MM ?? 2) / 1000;
 const COLLISION_ERROR = Number(process.env.COLLISION_ERROR_MM ?? 5) / 1000;
 /** Clear parts on the real field: the CELL walls of each HIVE and the perimeter's polycarbonate panels. */
 const CLEAR = /Goal [A-Za-z]+ Skin|Side Glass/;
-/** Inner face of the perimeter rails (same as the physics walls). Pieces beyond it are human-player stock. */
+/** Inner face of the perimeter rails (same as the physics walls). NECTAR beyond it is human-player stock. */
 const WALL_INNER = 1.793;
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -47,14 +48,15 @@ const triangles = (doc: Document) =>
 
 // ---- visual
 const vis = await io.read(input);
-// Pieces inside the perimeter become physics bodies; the stock outside it stays in the field model as scenery
-// (shortcut: human-player stock is not playable until the HUMAN PLAYER milestone).
+// Every ball is a piece, drawn from balls.glb. "stock" ones wait outside the perimeter: the human players' NECTAR, and
+// the POLLEN the other robots pre-load, which never enters.
 const inField = (n: Node) => {
   const b = getBounds(n);
   return [0, 1].every((i) => Math.abs((b.min[i]! + b.max[i]!) / 2) < WALL_INNER);
 };
+const playable = (n: Node) => PIECE.test(n.getName());
 const pieces = top(vis)
-  .filter((n) => PIECE.test(n.getName()) && inField(n))
+  .filter(playable)
   .map((n) => {
     const b = getBounds(n);
     const name = n.getName();
@@ -63,9 +65,10 @@ const pieces = top(vis)
       color: /Red/.test(name) ? 'red' : /Blue/.test(name) ? 'blue' : 'yellow',
       p: [0, 1, 2].map((i) => round((b.min[i]! + b.max[i]!) / 2)),
       r: round((b.max[0]! - b.min[0]! + b.max[1]! - b.min[1]!) / 4),
+      ...(inField(n) ? {} : { stock: true }),
     };
   });
-for (const n of top(vis)) if (PIECE.test(n.getName()) && inField(n)) removeTree(n);
+for (const n of top(vis)) if (playable(n)) removeTree(n);
 // HIVEs tip, so each is its own model (hive-blue.glb, hive-red.glb) that the app rotates about its pivot
 for (const n of top(vis)) if (HIVE.test(n.getName())) removeTree(n);
 makeClear(vis);

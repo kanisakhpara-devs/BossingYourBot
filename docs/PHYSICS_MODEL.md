@@ -1,6 +1,6 @@
 # Physics model
 
-How SimBot turns motor power into robot motion, every shortcut we took, and every number we could not confirm.
+How BossingYourBot turns motor power into robot motion, every shortcut we took, and every number we could not confirm.
 Code: `packages/physics`. Tests: `packages/physics/src/physics.test.ts`.
 
 ## Frames and units
@@ -61,13 +61,17 @@ the real robot.
   (`packages/cad-import/scripts/build-field.ts`, about 15k triangles). The middle of the frame is open up to the
   hive bottoms (0.81 m), so robots can drive under it from the ±y sides. The 5.5 cm sheet-metal foot bars at x = ±0.6 m
   block it from the ±x sides, because the robot box cannot climb (pitch locked).
-- HIVEs pivot on a revolute joint at 1.1165 m with stops at the CAD pose and 60° past it (hive.ts). Bi-stable because the centre of mass is 6.5 cm above the pivot (UNVERIFIED, 3 kg): tuned so 11 of 12 rows of the tip table hold (hive.test.ts); 4 NECTAR + 1 POLLEN tips one POLLEN early. The app draws each HIVE from its own model (hive-blue.glb, hive-red.glb) turned by the sim's tilt; R puts both back.
+- HIVEs pivot on a revolute joint at 1.1165 m with stops at the CAD pose and 60° past it (hive.ts). Bi-stable because the centre of mass is 2.4 cm above the pivot (UNVERIFIED, 3 kg): tuned so 11 of 12 rows of the tip table hold (hive.test.ts); 4 NECTAR + 1 POLLEN tips one POLLEN early. The app draws each HIVE from its own model (hive-blue.glb, hive-red.glb) turned by the sim's tilt; R puts both back.
 
 ## Game pieces (POLLEN, NECTAR)
 
 - Rapier balls, placed where the field CAD has them (`pieces.json`): 7.1 cm POLLEN, 9.1 cm NECTAR (manual §9.8).
-  Only pieces inside the perimeter are simulated. The human player's stock outside it (NECTAR trays, 5 POLLEN per
-  alliance) is drawn as part of the field and cannot move yet.
+  Pieces outside the perimeter wait there unsimulated: the human players' NECTAR until it is entered, and the other robots'
+  pre-load POLLEN for good.
+- Real balls: hollow polyethylene (Gopher ResisDent) with 26 holes and a 2 mm wall. The app draws the CAD's own ball
+  (`balls.glb`, build-balls.ts) and turns it with the physics. Mass 22 g / 37 g, inertia 0.613 m r² (a solid ball is 0.4).
+- Air drag (Cd 0.5) and, on the tiles, rolling resistance of 3% of the weight. Spin does not curve the flight (no Magnus force).
+- Bounce uses the larger restitution of the two surfaces. Rapier's default average with the field's 0 halved it.
 - Balls the CAD sinks into the foam tiles start resting on the floor instead. R puts every piece back.
 - With a ball-handling shell (`shell.json`) balls meet the robot through soft-squash contacts and its rollers (below);
   without one they meet its collider box.
@@ -75,11 +79,15 @@ the real robot.
 ## Mechanisms: rollers, windmill and the soft-squash shell (`rollers.ts`, `softShell.ts`)
 
 POLLEN and NECTAR are hollow polyethylene balls and goBILDA's intake squashes them, which rigid Rapier contacts cannot
-do. So every ball ↔ robot touch is computed by SimBot before each Rapier step and applied as impulses to both bodies:
+do. So every ball ↔ robot touch is computed by BossingYourBot before each Rapier step and applied as impulses to both bodies:
 
 - **Shell**: the robot's body parts (no wheels, no rollers) as one triangle mesh in the body frame, filed in a 2 cm grid.
   Each face a ball overlaps pushes back with a spring on the overlap (10 000 N/m) and Coulomb friction 0.3. Simplified to
   3 mm, except ramp G under the launcher (0.5 mm), which runs one ball diameter from the wheel.
+- **Trapped balls** (`stopAgainst`): when the robot has squashed a ball by 20% of its radius (a guess) with a wall or field
+  part right behind it, the robot stops, backing off at 0.2 m/s at most. The spring cannot do this with a 22 g ball: the
+  frame ran over it, and the ball stuck inside and pushed the robot along. The open back ends of the side channels are
+  capped in `shell.json`. Check with `scripts/stuck-balls.ts`: 136 wall rams, no ball stuck, no creep, no kick over 0.3 m/s.
 - **Rollers** (`robot.rollers`): a spinning compliant cylinder. Normal force is a spring on how far the ball presses
   into the tread; the tangential impulse makes tread and ball surface move together this step, capped at μ·N·dt.
   `grip: paddle` (GripForce Gecko fins) pushes the ball bodily at its centre instead of only spinning it. The roller
@@ -97,13 +105,29 @@ do. So every ball ↔ robot touch is computed by SimBot before each Rapier step 
   sweeps it back under the launcher wheel, and the wheel drags it up ramp G and throws it out of the back, steeply up
   (about 3.7 m/s at 1250 ticks/s). The Starter Bot carries balls; the windmill-to-wheel handoff needs the 2 mm squeeze below.
 
+## Match and scoring (`match.ts`)
+
+The referee runs in the physics worker on sim time. Rules and points are manual TU12 §9-§11; zone and volume sizes are
+measured from the field CAD. Tests: `match.test.ts`.
+
+- **Live score** = what the field would score if it were assessed right now, so it starts at 10-10 (4 GARDEN POLLEN and
+  3 NECTAR in the up CELL for each side). LEAVE and AUTO PARK lock when AUTO ends. The final score locks once
+  everything rests, or 10 s after the end.
+- **TIP**: counted when a HIVE comes within 3° of its other damper.
+- **In a CELL / FLOWER**: the piece's centre is inside the CELL, or part of the ball is between a FLOWER's middle and
+  top rings (z 0.13 to 0.51 m).
+- **NECTAR**: each human player sets down one per TIP and the rest from 1:00, on free tiles in its LOADING ZONE. When
+  the zone is full it waits.
+- **Not modelled**: fouls (so NECTAR in a FLOWER before 1:00 is not punished, G410), and the SWARM, WIN and TIE ranking
+  points, which need partner and opponent robots.
+
 ## Shortcuts (each is also a `shortcut:` comment in the code)
 
 | Shortcut | Effect | When to upgrade |
 | --- | --- | --- |
 | Field collision meshes simplified to 5 mm (`COLLISION_ERROR_MM`) | Surfaces can be off by up to 5 mm | If a tight squeeze matters, rebuild with a smaller value |
 | Ball rolling resistance is angular damping 0.6 | Balls slow down roughly, not like real foam-on-plastic rolling | Roll-out test: roll a ball at a known speed and measure the distance |
-| Human-player stock is scenery | Stock pieces can't be picked up or knocked over | HUMAN PLAYER milestone |
+| The other three robots' pre-loaded POLLEN is scenery | 12 of the 40 POLLEN are not in play | When BossingYourBot has more than one robot |
 | Pitch and roll are locked | Robot cannot tip, wheelie or ride up on things | When we add ramps, game-piece pushing or defence |
 | Normal force split equally across wheels | Weight transfer under acceleration is ignored | When acceleration or turning near traction limits matters |
 | Products of inertia dropped | Off-axis mass (a heavy arm to one side) is slightly wrong | When mechanisms swing big masses |
@@ -128,7 +152,8 @@ we will tune `rollerFriction` to match.
 | goBILDA GripForce 104 mm mecanum wheel mass | 0.25 kg | Guess; goBILDA lists the set, not one wheel | Weigh one wheel |
 | Robot total mass | 10 kg, as a solid box the size of the robot | Guess | Weigh the robot |
 | Which side of the Starter Bot is the front | CAD −y | Assumption | Look at the real robot |
-| POLLEN / NECTAR mass | 50 g / 90 g | Guess; manual gives sizes only | Weigh one of each |
+| POLLEN / NECTAR mass | 22 g / 37 g | The maker's 5 in ball (71 g, AndyMark listing) scaled by area; CAD plastic volume gives 20 g / 39 g | Weigh one of each |
+| Rolling resistance and air drag | 3% of weight, Cd 0.5 | Guess; a plain sphere's drag | Roll a ball at a known speed and measure how far it goes |
 | Ball bounce (restitution) and friction | 0.4 / 0.5 | Guess | Drop a ball on a tile from 1 m and measure the bounce height (restitution ≈ √(h/1 m)) |
 | POLLEN squash stiffness against the robot | 10 000 N/m (10 N/mm), friction 0.3 | Guess; at 1500 N/m the ball gave way against ramp G and a faster launcher did not throw faster | Press a ball onto a kitchen scale with a ruler beside it |
 | Launcher tread stiffness | 15 000 N/m | Guess | Same, pressing the ball onto the launcher wheel |
@@ -142,6 +167,8 @@ we will tune `rollerFriction` to match.
 | Driver-station camera position | 1.6 m eye height behind the −x wall | Guess | Field drawings / manual §9 |
 
 ### Launcher shot (2026-12-06)
+
+- Update 2026-12-24, 22 g balls, 60 shots each: about 4.4 m/s at 1250 ticks/s, 6.0 at 1750, 7.2 at 2600, on average 67–77° up. 55 to 60 of 60 fire within 5 s. The numbers below are from the old 50 g guess; the scoring spots have not been measured again.
 
 - Exit speed (measured at 0.45 m, scripts/feed-stats.ts, 12 jittered balls): ~3.7 m/s at 1250 ticks/s, ~5.4 at 1750, ~7 at 2600, at 57–75°. It now rises with wheel speed: the contacts are implicit and stiff (10 N/mm ball, 15 N/mm tread). Before, a soft ball gave way against ramp G and shots stalled at ~5 m/s.
 - Scoring (scripts/try-score.ts): the up CELL is a V trough along x, 11 cm wide (y 0.39–0.5) with a taller inner wall. The steep shot skims over it when fired along the trough, and the FLOWER and perimeter leave no room to stand back far enough. Fired across it from the +y side at ~1.4–1.6 m out, the inner wall stops the ball: at 1700–1800 ticks/s, 9 of 27 spots within ±0.13 m of (0.33, 1.5) score. Which spots score is chaotic (it flips on a 10⁻¹⁶ change, mostly through the feed), so no unit test pins one.

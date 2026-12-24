@@ -1,6 +1,6 @@
 // Compliant-roller contact model: intake rollers, star wheels and flywheels touching game pieces.
 // See docs/PHYSICS_MODEL.md §Rollers. Everything here is in world coordinates, SI units.
-import type { Roller } from '@simbot/protocol';
+import type { Roller } from '@bossingyourbot/protocol';
 
 export type V3 = [number, number, number];
 
@@ -45,7 +45,7 @@ export interface BallState {
   w: V3;
   r: number;
   m: number;
-  /** 1/m + r²/I for a tangential push at the surface (solid sphere: 3.5/m) */
+  /** 1/m + r²/I for a tangential push at the surface (solid sphere: 3.5/m, the game's hollow balls: 2.63/m) */
   invTangentMass: number;
 }
 

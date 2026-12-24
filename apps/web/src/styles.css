@@ -63,6 +63,70 @@ button {
   margin-top: 5px;
   color: var(--sb-text-muted);
 }
+.brand button,
+.display {
+  pointer-events: auto;
+}
+.display-button {
+  margin: 8px 0 0 -10px;
+}
+.display {
+  position: fixed;
+  inset: 116px auto auto 24px;
+  width: 300px;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--sb-surface);
+  color: var(--sb-text);
+}
+.display h2 {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.display .hint {
+  margin-top: 8px;
+}
+.themes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 8px;
+  margin-bottom: 18px;
+}
+.themes button {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  text-align: left;
+}
+.swatch {
+  display: flex;
+  align-items: flex-end;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px var(--sb-border);
+}
+.swatch i {
+  height: 14px;
+  flex: 1;
+}
+.swatch i:first-child {
+  flex: 3;
+}
+.themes button[aria-pressed='true'] {
+  font-weight: 650;
+}
+.themes button[aria-pressed='true'] .swatch {
+  box-shadow:
+    0 0 0 2px var(--sb-surface),
+    0 0 0 4px var(--sb-text);
+}
 .notices {
   position: absolute;
   right: 24px;
@@ -92,6 +156,150 @@ button {
   position: absolute;
   right: 24px;
   bottom: 18px;
+}
+
+/* Match */
+.start-match,
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 16px;
+  border: 0;
+  border-radius: 5px;
+}
+.start-match {
+  background: var(--sb-accent);
+  color: var(--sb-on-accent);
+  font-weight: 650;
+}
+.quiet {
+  padding: 6px 10px;
+  background: none;
+  color: var(--sb-text-muted);
+}
+.quiet:hover {
+  background: var(--sb-bg);
+  color: var(--sb-text);
+}
+.start-match .key,
+.quiet .key {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.start-match:disabled,
+.quiet:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.before-match {
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+}
+.before-match .quiet {
+  background: var(--sb-surface);
+  color: var(--sb-text);
+  padding: 8px 14px;
+}
+.before-match .quiet:hover {
+  background: var(--sb-bg);
+}
+.before-match-open {
+  width: 320px;
+  padding: 14px 16px;
+  justify-items: start;
+  border-radius: 6px;
+  background: var(--sb-surface);
+}
+.before-match-open .quiet {
+  background: var(--sb-border);
+}
+.before-match [role='status'] {
+  color: var(--sb-danger);
+}
+.before-match .legal {
+  color: var(--sb-accent);
+}
+.scoreboard {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  width: 320px;
+  padding-bottom: 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--sb-surface);
+}
+.score-row {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  width: 100%;
+  text-align: center;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+}
+.side {
+  color: var(--sb-on-alliance);
+  display: grid;
+  padding: 8px 0 6px;
+  line-height: 1.1;
+}
+.side-red {
+  background: var(--sb-red);
+}
+.side-blue {
+  background: var(--sb-blue);
+}
+.side-name {
+  font-size: 13px;
+  font-stretch: 100%;
+}
+.side output {
+  font-size: 28px;
+  font-weight: 750;
+}
+.timer {
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.period {
+  font-weight: 600;
+}
+.scoreboard .hint {
+  padding: 0 16px;
+  text-align: center;
+}
+.scoreboard table {
+  width: calc(100% - 32px);
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.scoreboard th,
+.scoreboard td {
+  padding: 3px 0;
+  font-weight: 400;
+}
+.scoreboard th:first-child {
+  text-align: left;
+}
+.scoreboard td,
+.scoreboard thead th:not(:first-child) {
+  width: 52px;
+  text-align: right;
+}
+.scoreboard thead th {
+  color: var(--sb-text-muted);
+}
+.score-actions {
+  display: flex;
+  gap: 6px;
 }
 
 /* Control deck */

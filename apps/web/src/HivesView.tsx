@@ -2,7 +2,7 @@ import { Suspense, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import type * as THREE from 'three';
-import { hivePivot, type StaticMesh } from '@simbot/physics';
+import { hivePivot, type StaticMesh } from '@bossingyourbot/physics';
 import type { Snaps } from './sim/useSim';
 
 /**
@@ -22,7 +22,10 @@ export function HivesView({
     () =>
       meshes
         .filter((m) => /Hive/.test(m.name))
-        .map((m) => ({ ...hivePivot(m.positions), url: `${dir}hive-${/Red/.test(m.name) ? 'red' : 'blue'}.glb` })),
+        .map((m) => ({
+          ...hivePivot(m.positions),
+          url: `${dir}hive-${/Red/.test(m.name) ? 'red' : 'blue'}.glb`,
+        })),
     [dir, meshes],
   );
   return (
@@ -52,7 +55,9 @@ function Hive({
     const b = last?.state.hives?.[index];
     if (b === undefined || !turn.current) return;
     const a = prev?.state.hives?.[index] ?? b;
-    const t = prev ? Math.min(Math.max((performance.now() - last!.at) / Math.max(last!.at - prev.at, 1), 0), 1) : 1;
+    const t = prev
+      ? Math.min(Math.max((performance.now() - last!.at) / Math.max(last!.at - prev.at, 1), 0), 1)
+      : 1;
     turn.current.rotation.x = a + (b - a) * t;
   });
   return (

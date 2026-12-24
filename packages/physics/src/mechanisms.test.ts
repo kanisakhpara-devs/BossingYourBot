@@ -3,8 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { migrateRobot } from '@simbot/protocol';
-import { DriveSim, initPhysics } from './sim.js';
+import { migrateRobot } from '@bossingyourbot/protocol';
+import { DriveSim, initPhysics, WALL_INNER } from './sim.js';
 import { robotMass } from './robotMass.js';
 import { bladeContacts, softNormal, type BallState, type RollerPose } from './rollers.js';
 import { closestOnTriangle, SoftShell } from './softShell.js';
@@ -57,7 +57,7 @@ describe('goBILDA Starter Bot mechanisms', () => {
     expect(rel[0]).toBeLessThan(-0.5);
   }, 30_000);
 
-  it('spun-up launches are consistent: no flings, exit 4–7 m/s at 55–80°', () => {
+  it('spun-up launches are consistent: no flings, exit 4–7 m/s at 55–85°', () => {
     // a few mm of jitter in where the POLLEN sits used to give 5–9 m/s shots and the odd 100 m/s fling
     for (const [dx, dy] of [
       [0, 0],
@@ -91,15 +91,20 @@ describe('goBILDA Starter Bot mechanisms', () => {
       expect(speed).toBeLessThan(7);
       const angle = (Math.atan2(exit[2]!, -exit[0]!) * 180) / Math.PI;
       expect(angle).toBeGreaterThan(55);
-      expect(angle).toBeLessThan(80);
+      expect(angle).toBeLessThan(85); // 22 g balls leave steeper than the 50 g first guess did
     }
   }, 60_000);
 
   it('a faster launcher throws faster (the pinch is not capped by the contact model)', () => {
     const exitSpeed = (target: number) => {
-      const sim = new DriveSim(robot, robotMass(robot), { x: 0, y: 0, heading: 0 }, [], [
-        { kind: 'pollen', color: 'yellow', p: [0.084, -0.035, 0.075], r: 0.0355 },
-      ], shell);
+      const sim = new DriveSim(
+        robot,
+        robotMass(robot),
+        { x: 0, y: 0, heading: 0 },
+        [],
+        [{ kind: 'pollen', color: 'yellow', p: [0.084, -0.035, 0.075], r: 0.0355 }],
+        shell,
+      );
       sim.setVelocity('launcher', target, { p: 40, i: 0, d: 0, f: 12.5 });
       for (let i = 0; i < 240; i++) sim.step();
       sim.setPowers({ windmill: 1 });
@@ -117,6 +122,36 @@ describe('goBILDA Starter Bot mechanisms', () => {
     expect(slow).toBeGreaterThan(3);
     expect(fast).toBeGreaterThan(slow + 2); // ~3.7 → ~7 m/s
     expect(fast).toBeLessThan(9);
+  }, 60_000);
+
+  it('backing into a POLLEN on the wall never forces it into the frame or kicks the robot away', () => {
+    // full speed, ball at a channel end, off centre and in the middle: it used to pop through and push the robot
+    const r = 0.0355;
+    const sim = new DriveSim(
+      robot,
+      robotMass(robot),
+      { x: 0, y: 0, heading: 0 },
+      [],
+      [{ kind: 'pollen', color: 'yellow', p: [1, 1, r], r }],
+      shell,
+    );
+    for (const off of [-0.15, -0.05, 0, 0.15]) {
+      sim.reset(-0.9, 0, 0);
+      sim.placePiece(0, [r - WALL_INNER, off, r]);
+      sim.setPowers({ frontLeft: -1, frontRight: -1, backLeft: -1, backRight: -1 });
+      let kick = 0;
+      for (let i = 0; i < 240 * 2.2; i++) {
+        if (i === 360) sim.setPowers({});
+        sim.step();
+        kick = Math.max(kick, sim.state().v[0]);
+      }
+      expect(kick).toBeLessThan(0.5);
+      const s = sim.state();
+      expect(s.p[0]).toBeLessThan(-1.4); // it did reach the wall
+      const [x, y] = [s.pieces[0]! - s.p[0], s.pieces[1]! - s.p[1]];
+      expect(x < -0.2 || Math.abs(y) > 0.2, `ball at ${x.toFixed(3)}, ${y.toFixed(3)}`).toBe(true);
+      expect(sim.robotSpeed()).toBeLessThan(0.001);
+    }
   }, 60_000);
 
   it('the launcher reports encoder velocity near its 1250 ticks/s target', () => {

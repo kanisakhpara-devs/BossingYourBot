@@ -7,7 +7,7 @@ import {
   parseClientMessage,
   type HealthResponse,
   type ServerMessage,
-} from '@simbot/protocol';
+} from '@bossingyourbot/protocol';
 
 export const VERSION = '0.1.0';
 
@@ -35,7 +35,7 @@ const MIME: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
-const HOST = '127.0.0.1'; // never listen on the network: SimBot is local only
+const HOST = '127.0.0.1'; // never listen on the network: BossingYourBot is local only
 
 export async function startServer(opts: ServerOptions): Promise<RunningServer> {
   const startedAt = Date.now();
@@ -53,7 +53,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     if (url.pathname === '/api/health') {
       const body: HealthResponse = {
         ok: true,
-        app: 'simbot',
+        app: 'bossingyourbot',
         version: VERSION,
         protocol: PROTOCOL_VERSION,
         uptimeS: (Date.now() - startedAt) / 1000,

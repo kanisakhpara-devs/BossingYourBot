@@ -1,7 +1,8 @@
-import { Suspense, type ReactNode } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useEffect, type ReactNode } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Grid, useGLTF } from '@react-three/drei';
 import type { Theme } from './theme/themes';
+import type { Graphics } from './settings';
 
 // BIOBUZZ manual §9.2: 144 in × 144 in field of 36 tiles, each 24 in. Stored in metres (SI everywhere).
 const IN = 0.0254;
@@ -22,21 +23,28 @@ export function ZUp({ children }: { children: ReactNode }) {
 
 export function FieldScene({
   theme,
+  graphics,
   fieldUrl,
   children,
 }: {
   theme: Theme;
+  graphics: Graphics;
   /** Official field model (build-field.ts). Without it a plain tile field is drawn. */
   fieldUrl?: string;
   children?: ReactNode;
 }) {
   const s = theme.scene;
+  const low = graphics === 'low';
   return (
     <Canvas
+      key={graphics} // antialiasing can only be chosen when the canvas is made
       camera={{ position: [3.2, 3.0, 3.2], fov: 45, near: 0.01, far: 100 }}
-      dpr={[1, 2]}
+      dpr={low ? 0.75 : [1, 2]}
+      gl={{ antialias: !low }}
+      frameloop={low ? 'demand' : 'always'}
       aria-label="3D view of the FTC field and robot"
     >
+      {low && <SlowClock fps={30} />}
       <color attach="background" args={[s.background]} />
       <fog attach="fog" args={[s.background, 7, 16]} />
       <hemisphereLight args={['#ffffff', s.background, 0.9]} />
@@ -73,6 +81,16 @@ export function FieldScene({
       )}
     </Canvas>
   );
+}
+
+/** Draws at a fixed, low rate instead of on every screen refresh. */
+function SlowClock({ fps }: { fps: number }) {
+  const invalidate = useThree((t) => t.invalidate);
+  useEffect(() => {
+    const id = setInterval(() => invalidate(), 1000 / fps);
+    return () => clearInterval(id);
+  }, [fps, invalidate]);
+  return null;
 }
 
 /** The BIOBUZZ field from its official CAD: already Z-up, metres, centred, red alliance at −x. */

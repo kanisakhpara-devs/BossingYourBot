@@ -1,5 +1,5 @@
 {
-  "name": "@simbot/physics",
+  "name": "@bossingyourbot/physics",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     }
   },
   "dependencies": {
-    "@simbot/protocol": "*",
-    "@simbot/parts-library": "*"
+    "@bossingyourbot/protocol": "*",
+    "@bossingyourbot/parts-library": "*"
   }
 }

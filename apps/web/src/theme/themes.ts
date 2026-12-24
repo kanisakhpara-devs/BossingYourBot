@@ -1,5 +1,5 @@
 // Design tokens. Every screen reads CSS variables made from `ui`; the 3D view reads `scene`.
-// Milestone 1 ships one theme; the other five from PLAN.md §6 arrive in the themes milestone.
+// Accents are never red or blue: those two only mean the alliances.
 
 export interface Theme {
   id: string;
@@ -17,6 +17,10 @@ export interface Theme {
     /** Text drawn on top of an accent-coloured button. */
     onAccent: string;
     danger: string;
+    /** Alliance colours, only ever for the alliances themselves. */
+    red: string;
+    blue: string;
+    onAlliance: string;
   };
   scene: {
     background: string;
@@ -31,11 +35,23 @@ export interface Theme {
   };
 }
 
+/** The same in every theme, like the real field. */
+const ALLIANCE = { red: '#B3262E', blue: '#1F55C0', onAlliance: '#FFFFFF' };
+const FIELD = {
+  floor: '#2B2F2C', // grey foam tiles
+  grid: '#46524A', // tile seams, must read against the grey floor
+  gridMajor: '#4F8A5C', // every 3 tiles: red half / blue half
+  highlight: '#E3B341',
+  allianceRed: '#D9363E',
+  allianceBlue: '#2F6FDE',
+};
+
 export const bossbotix: Theme = {
   id: 'bossbotix',
   name: 'BossBotix',
   mode: 'dark',
   ui: {
+    ...ALLIANCE,
     bg: '#143C2A',
     surface: '#0D2B1E',
     border: '#2A5A43',
@@ -46,19 +62,105 @@ export const bossbotix: Theme = {
     onAccent: '#08170F',
     danger: '#FF8A80',
   },
-  scene: {
-    background: '#1D4634',
-    surround: '#123325',
-    floor: '#2B2F2C', // grey foam tiles
-    grid: '#46524A', // tile seams, must read against the grey floor
-    gridMajor: '#4F8A5C', // every 3 tiles: red half / blue half
-    highlight: '#E3B341',
-    allianceRed: '#D9363E',
-    allianceBlue: '#2F6FDE',
-  },
+  scene: { ...FIELD, background: '#1D4634', surround: '#123325' },
 };
 
-export const themes: readonly Theme[] = [bossbotix];
+export const graphite: Theme = {
+  id: 'graphite',
+  name: 'Graphite',
+  mode: 'dark',
+  ui: {
+    ...ALLIANCE,
+    bg: '#23272D',
+    surface: '#2D3239',
+    border: '#474E58',
+    text: '#F0F2F4',
+    textMuted: '#B4BBC4',
+    accent: '#D3D9E0',
+    accent2: '#FFB547',
+    onAccent: '#15181C',
+    danger: '#FF9A90',
+  },
+  scene: { ...FIELD, background: '#3A4049', surround: '#262A30' },
+};
+
+export const midnight: Theme = {
+  id: 'midnight',
+  name: 'Midnight',
+  mode: 'dark',
+  ui: {
+    ...ALLIANCE,
+    bg: '#0F1838',
+    surface: '#18224A',
+    border: '#36437A',
+    text: '#EDF0FB',
+    textMuted: '#AEB9DC',
+    accent: '#A79BFF',
+    accent2: '#FFC44D',
+    onAccent: '#0D1230',
+    danger: '#FF9C9C',
+  },
+  scene: { ...FIELD, background: '#1D2A5C', surround: '#111A3E' },
+};
+
+export const nightShift: Theme = {
+  id: 'nightShift',
+  name: 'Night shift',
+  mode: 'dark',
+  ui: {
+    ...ALLIANCE,
+    bg: '#2A1F19',
+    surface: '#362921',
+    border: '#5A463A',
+    text: '#F3E6D6',
+    textMuted: '#CBB49F',
+    accent: '#EF9550',
+    accent2: '#A9D77F',
+    onAccent: '#1D120B',
+    danger: '#FF9F8F',
+  },
+  scene: { ...FIELD, background: '#3F3027', surround: '#2A1F19' },
+};
+
+export const classroom: Theme = {
+  id: 'classroom',
+  name: 'Classroom',
+  mode: 'light',
+  ui: {
+    ...ALLIANCE,
+    bg: '#E3E8EE',
+    surface: '#FFFFFF',
+    border: '#D3DAE3',
+    text: '#101820',
+    textMuted: '#4A5663',
+    accent: '#0B6E69',
+    accent2: '#A84300',
+    onAccent: '#FFFFFF',
+    danger: '#B3201A',
+  },
+  scene: { ...FIELD, background: '#DCE5EE', surround: '#C3CFDB' },
+};
+
+export const paper: Theme = {
+  id: 'paper',
+  name: 'Paper',
+  mode: 'light',
+  ui: {
+    ...ALLIANCE,
+    bg: '#E6DCC6',
+    surface: '#F7F0E0',
+    border: '#DACDB0',
+    text: '#241D12',
+    textMuted: '#574B38',
+    accent: '#1F6B3A',
+    accent2: '#8A5200',
+    onAccent: '#FFFFFF',
+    danger: '#A62A1C',
+  },
+  scene: { ...FIELD, background: '#E9DDC2', surround: '#D2C3A2' },
+};
+
+export const themes: readonly Theme[] = [bossbotix, graphite, midnight, nightShift, classroom, paper];
 export const defaultTheme = bossbotix;
 
 /** Writes a theme's UI tokens as CSS variables (--sb-bg, --sb-text, ...). */

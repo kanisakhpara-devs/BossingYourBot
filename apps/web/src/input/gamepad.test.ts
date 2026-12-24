@@ -32,6 +32,10 @@ describe('gamepad mapping', () => {
     const g = fromKeyboard(new Set(['KeyW', 'KeyA', 'KeyE']));
     expect(driveCommand(g)).toEqual({ forward: 1, left: 1, turn: -1 });
   });
+  it('either Shift key drives slowly', () => {
+    for (const shift of ['ShiftLeft', 'ShiftRight'])
+      expect(driveCommand(fromKeyboard(new Set(['KeyW', shift]))).forward).toBeCloseTo(0.4);
+  });
   it('merge takes the larger stick and ORs buttons', () => {
     const m = merge({ ...NEUTRAL, left_stick_x: 0.2, a: true }, { ...NEUTRAL, left_stick_x: -0.9 });
     expect(m.left_stick_x).toBe(-0.9);

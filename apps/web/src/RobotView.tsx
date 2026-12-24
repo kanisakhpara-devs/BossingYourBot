@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import type { Drivetrain, Robot } from '@simbot/protocol';
-import type { MassSummary } from '@simbot/physics';
+import type { Drivetrain, Robot } from '@bossingyourbot/protocol';
+import type { MassSummary } from '@bossingyourbot/physics';
 import { interpolate, type Snaps } from './sim/useSim';
 
 export interface Pose2 {
@@ -139,6 +139,9 @@ function RobotModel({
 }
 
 /** Keys 1–4. Chase/top/driver are scripted each frame; orbit hands the camera to the mouse. */
+const SKY = new THREE.Vector3(0, 1, 0);
+const FAR_SIDE = new THREE.Vector3(0, 0, -1);
+
 export function CameraRig({ mode, poseRef }: { mode: CameraMode; poseRef: MutableRefObject<Pose2> }) {
   const three = useThree();
   const { camera } = three;
@@ -147,6 +150,8 @@ export function CameraRig({ mode, poseRef }: { mode: CameraMode; poseRef: Mutabl
     if (import.meta.env.DEV) (globalThis as { __three?: unknown }).__three = three;
   }, [three]);
   const smoothed = useRef(new THREE.Vector3(3.2, 3, 3.2));
+  const up = useRef(new THREE.Vector3(0, 1, 0));
+  const look = useRef(new THREE.Matrix4());
   useFrame((_, dt) => {
     const p = poseRef.current;
     const target = toThree(p.x, p.y, 0.15);
@@ -164,9 +169,13 @@ export function CameraRig({ mode, poseRef }: { mode: CameraMode; poseRef: Mutabl
       eye = toThree(-2.6, 0, 1.6);
       target.set(0, 0, 0);
     } else return;
-    smoothed.current.lerp(eye, 1 - Math.exp(-dt * 8));
+    const k = 1 - Math.exp(-dt * 8);
+    smoothed.current.lerp(eye, k);
     camera.position.copy(smoothed.current);
-    camera.lookAt(target);
+    // Straight down, "up" must be a direction on the field, or the view twists on the way in. Not camera.up: the orbit
+    // controls read that one.
+    up.current.lerp(mode === 'top' ? FAR_SIDE : SKY, k);
+    camera.quaternion.setFromRotationMatrix(look.current.lookAt(camera.position, target, up.current));
   });
   // Start every switch from where the camera is, so the move is smooth.
   useEffect(() => void smoothed.current.copy(camera.position), [mode, camera]);

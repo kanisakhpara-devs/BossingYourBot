@@ -1,5 +1,5 @@
 // A plain 4-wheel mecanum robot for tests (geometry close to the goBILDA Starter Bot, values not sourced).
-import type { Robot } from '@simbot/protocol';
+import type { Robot } from '@bossingyourbot/protocol';
 
 const est = <T>(value: T) => ({ value, origin: 'estimated' as const });
 

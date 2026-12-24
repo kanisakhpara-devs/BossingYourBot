@@ -1,18 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import { migrateRobot, type Robot } from '@simbot/protocol';
+import { migrateRobot, type Robot } from '@bossingyourbot/protocol';
 import {
   robotMass,
+  snapToWall,
+  overlapProblems,
+  startProblems,
+  turnAtWall,
   type MassSummary,
   type PieceDef,
+  type Pose,
   type RobotShell,
   type StaticMesh,
-} from '@simbot/physics';
+} from '@bossingyourbot/physics';
 import { FieldScene } from './FieldScene';
 import { CameraRig, RobotView, type CameraMode, type Pose2 } from './RobotView';
 import { PiecesView } from './PiecesView';
 import { HivesView } from './HivesView';
 import { ControlDeck } from './ControlDeck';
-import { defaultTheme } from './theme/themes';
+import { Scoreboard } from './Scoreboard';
+import { PlacementView } from './PlacementView';
+import { NEUTRAL } from './input/gamepad';
+import { useMatchSounds } from './useMatchSounds';
+import { applyTheme } from './theme/themes';
+import { loadSettings, saveSettings } from './settings';
+import { DisplayMenu } from './DisplayMenu';
+import { useSlowComputer } from './useSlowComputer';
 import { useBackend } from './useBackend';
 import { START, useSim } from './sim/useSim';
 import { useDriverInput } from './input/useDriverInput';
@@ -31,16 +43,7 @@ const PRELOAD: [number, number, number][] = [
   [0.089, 0.013, 0.078],
 ];
 const preloads = (): PieceDef[] =>
-  PRELOAD.map(([x, y, z]) => ({
-    kind: 'pollen',
-    color: 'yellow',
-    r: 0.0355,
-    p: [
-      START.x + x * Math.cos(START.heading) - y * Math.sin(START.heading),
-      START.y + x * Math.sin(START.heading) + y * Math.cos(START.heading),
-      z,
-    ],
-  }));
+  PRELOAD.map((p) => ({ kind: 'pollen', color: 'yellow', r: 0.0355, p, onRobot: true }));
 const CAMERAS: Record<string, CameraMode> = {
   Digit1: 'chase',
   Digit2: 'top',
@@ -50,7 +53,11 @@ const CAMERAS: Record<string, CameraMode> = {
 
 export function App() {
   const backend = useBackend();
-  const theme = defaultTheme;
+  const [settings, setSettings] = useState(loadSettings);
+  useEffect(() => {
+    applyTheme(settings.theme);
+    saveSettings(settings);
+  }, [settings]);
   const [robot, setRobot] = useState<{ robot: Robot; mass: MassSummary; glb?: string; shell?: RobotShell }>();
   const [field, setField] = useState<{ meshes: StaticMesh[]; pieces: PieceDef[]; glb?: string }>();
   const [loadError, setLoadError] = useState<string>();
@@ -65,13 +72,22 @@ export function App() {
   // Dev only: lets automated checks read the physics state without relying on screenshots.
   const snapsRef = sim.snaps;
   useEffect(() => {
-    if (import.meta.env.DEV) (globalThis as { __simbot?: unknown }).__simbot = snapsRef;
+    if (import.meta.env.DEV) (globalThis as { __bossingyourbot?: unknown }).__bossingyourbot = snapsRef;
   }, [snapsRef]);
   const fc = useRef(fieldCentric);
   useEffect(() => {
     fc.current = fieldCentric;
   }, [fieldCentric]);
-  const input = useDriverInput((cmd, pad) => sim.send({ type: 'drive', cmd, pad, fieldCentric: fc.current }));
+  /** Where the robot starts, and the camera to go back to while the driver is choosing that spot. */
+  const [start, setStart] = useState<Pose>(START);
+  const [placing, setPlacing] = useState<CameraMode>();
+  const input = useDriverInput((cmd, pad) =>
+    sim.send(
+      placing
+        ? { type: 'drive', cmd: { forward: 0, left: 0, turn: 0 }, pad: NEUTRAL, fieldCentric: false }
+        : { type: 'drive', cmd, pad, fieldCentric: fc.current },
+    ),
+  );
 
   useEffect(() => {
     (async () => {
@@ -84,7 +100,7 @@ export function App() {
       const shell = isJson(sh) ? ((await sh.json()) as RobotShell) : undefined;
       setRobot({ robot: r, mass: robotMass(r), glb: isGlb(glb) ? `${SAMPLE}robot.glb` : undefined, shell });
     })().catch((e: unknown) => setLoadError(e instanceof Error ? e.message : String(e)));
-    // The CAD field is optional: without it SimBot draws a plain field and keeps only the perimeter walls.
+    // The CAD field is optional: without it BossingYourBot draws a plain field and keeps only the perimeter walls.
     (async () => {
       const col = await fetch(`${FIELD_DIR}collision.json`);
       const meshes = isJson(col) ? ((await col.json()) as { meshes: StaticMesh[] }).meshes : [];
@@ -99,7 +115,37 @@ export function App() {
     })().catch(() => setField({ meshes: [], pieces: preloads() }));
   }, []);
 
-  const reset = () => sim.send({ type: 'reset', start: START });
+  const slow = useSlowComputer(sim.status.ready && !settings.graphics);
+  const graphics = settings.graphics ?? (slow ? 'low' : 'normal');
+
+  const match = sim.status.match;
+  useMatchSounds(match);
+  const problems = robot ? startProblems(robot.robot.collider, start, 'red', field?.pieces) : [];
+  // practice can start anywhere the robot fits
+  const stuck = robot ? overlapProblems(robot.robot.collider, start, field?.pieces).length > 0 : false;
+  const reset = () => sim.send({ type: 'reset', start });
+  const place = (p: Pose) => {
+    setStart(p);
+    sim.send({ type: 'reset', start: p });
+  };
+  const moveTo = (x: number, y: number) =>
+    robot && place(snapToWall(robot.robot.collider, { ...start, x, y }));
+  const beginPlacing = () => {
+    setPlacing(camera);
+    setCamera('top');
+    reset();
+    sim.send({ type: 'pause', paused: true }); // so nothing is flung while the robot is dragged over it
+  };
+  const endPlacing = () => {
+    if (placing) setCamera(placing);
+    setPlacing(undefined);
+    sim.send({ type: 'pause', paused: false });
+  };
+  const startMatch = () => {
+    if (problems.length) return;
+    endPlacing();
+    sim.send({ type: 'startMatch', start });
+  };
   const stepTarget = (direction: 1 | -1) => {
     // goBILDA's 6000 RPM launcher motor tops out near 2800 ticks/s unloaded
     const t = Math.min(Math.max(target.current + direction * 50, 500), 2600);
@@ -111,12 +157,18 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || (e.target instanceof HTMLElement && e.target.closest('input,textarea,select'))) return;
+      const turn = { KeyQ: 1, KeyE: -1 }[e.code];
+      const nudge = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
+      if (placing && turn && robot)
+        return place(turnAtWall(robot.robot.collider, start, (turn * Math.PI) / 4));
+      if (placing && nudge) return moveTo(start.x + nudge[0]! * 0.1, start.y + nudge[1]! * 0.1);
       const cam = CAMERAS[e.code];
       if (cam) setCamera(cam);
       else if (e.code === 'KeyO') setOverlays((v) => !v);
       else if (e.code === 'KeyG') setFieldCentric((v) => !v);
       else if (e.code === 'KeyH') setDeck((v) => !v);
       else if (e.code === 'KeyR') reset();
+      else if (e.code === 'KeyM') (match && match.period !== 'final' ? reset : startMatch)();
       else if (e.code === 'BracketLeft') stepTarget(-1);
       else if (e.code === 'BracketRight') stepTarget(1);
     };
@@ -127,7 +179,7 @@ export function App() {
   return (
     <div className="app">
       <main className="viewport">
-        <FieldScene theme={theme} fieldUrl={field?.glb}>
+        <FieldScene theme={settings.theme} graphics={graphics} fieldUrl={field?.glb}>
           {robot && (
             <RobotView
               robot={robot.robot}
@@ -138,14 +190,22 @@ export function App() {
               overlays={overlays}
             />
           )}
-          {field && <PiecesView pieces={field.pieces} snapsRef={sim.snaps} />}
+          {field && (
+            <PiecesView
+              pieces={field.pieces}
+              snapsRef={sim.snaps}
+              url={field.glb && `${FIELD_DIR}balls.glb`}
+            />
+          )}
           {field?.glb && <HivesView dir={FIELD_DIR} meshes={field.meshes} snapsRef={sim.snaps} />}
+          {placing && <PlacementView onMove={moveTo} />}
           {/* Camera work is in Three's world frame, so being inside <ZUp> does not affect it. */}
           <CameraRig mode={camera} poseRef={pose} />
         </FieldScene>
         <div className="brand">
-          <h1>SimBot</h1>
+          <h1>BossingYourBot</h1>
           <p>BossBotix, FTC 33829</p>
+          <DisplayMenu settings={settings} graphics={graphics} onChange={setSettings} />
         </div>
         {!sim.status.ready && !loadError && !sim.status.error && (
           <div className="loading" role="status">
@@ -153,6 +213,18 @@ export function App() {
           </div>
         )}
         <div className="notices">
+          {sim.status.ready && (
+            <Scoreboard
+              match={match}
+              problems={problems}
+              placing={placing !== undefined}
+              stuck={stuck}
+              onStart={startMatch}
+              onLeave={reset}
+              onPlace={beginPlacing}
+              onPlaced={endPlacing}
+            />
+          )}
           {loadError && (
             <div className="notice notice-problem" role="alert">
               The robot could not be loaded ({loadError}). Check that the window where you ran npm start is
@@ -166,8 +238,14 @@ export function App() {
           )}
           {backend.state === 'offline' && (
             <div className="notice notice-problem" role="alert">
-              The SimBot server has stopped. You can keep driving, but this page will not reload until you
-              start it again.
+              The BossingYourBot server has stopped. You can keep driving, but this page will not reload until
+              you start it again.
+            </div>
+          )}
+          {slow && !settings.graphics && (
+            <div className="notice">
+              BossingYourBot was running slowly, so it switched to low graphics. You can change this under
+              Display.
             </div>
           )}
           {overlays && robot && (

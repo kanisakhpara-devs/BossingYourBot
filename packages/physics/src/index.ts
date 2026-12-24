@@ -7,3 +7,4 @@ export * from './robotMass.js';
 export * from './rollers.js';
 export * from './softShell.js';
 export * from './hive.js';
+export * from './match.js';

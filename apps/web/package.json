@@ -1,5 +1,5 @@
 {
-  "name": "@simbot/web",
+  "name": "@bossingyourbot/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -19,9 +19,9 @@
     "@fontsource-variable/archivo": "^5.3.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "@simbot/parts-library": "*",
-    "@simbot/physics": "*",
-    "@simbot/protocol": "*",
+    "@bossingyourbot/parts-library": "*",
+    "@bossingyourbot/physics": "*",
+    "@bossingyourbot/protocol": "*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0"

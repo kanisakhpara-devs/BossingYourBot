@@ -1,6 +1,6 @@
 // FTC parts library. RULE: every number has a source. A value we could not confirm is marked UNVERIFIED and
 // listed in docs/PHYSICS_MODEL.md for Kanishq to check. Never invent a spec.
-import { kgcmToNm, rpmToRadS } from '@simbot/protocol';
+import { kgcmToNm, rpmToRadS } from '@bossingyourbot/protocol';
 
 export interface Spec<T = number> {
   value: T;

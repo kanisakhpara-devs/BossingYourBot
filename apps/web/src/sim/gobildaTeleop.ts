@@ -1,5 +1,5 @@
 // goBILDA's example TeleOp for the BioBuzz Starter Bot (BioBuzzStarterbotTeleopMecanum.java), mechanism half, ported
-// line for line. Driving stays SimBot's built-in mecanum mapping. Keys are the code's hardwareMap names.
+// line for line. Driving stays BossingYourBot's built-in mecanum mapping. Keys are the code's hardwareMap names.
 import type { FtcGamepad } from '../input/gamepad';
 
 export const LAUNCHER_TARGET_VELOCITY = 1250; // ticks/s, "2678 RPM" in goBILDA's comment
@@ -18,7 +18,7 @@ export interface MechanismOutput {
 
 /**
  * One loop() of the example code. `launcherVelocity` is launcher.getVelocity() right now; `targetVelocity` is the
- * code's LAUNCHER_TARGET_VELOCITY, which teams tune (the driver can change it in SimBot with [ and ]).
+ * code's LAUNCHER_TARGET_VELOCITY, which teams tune (the driver can change it in BossingYourBot with [ and ]).
  */
 export function gobildaTeleop(
   g: FtcGamepad,

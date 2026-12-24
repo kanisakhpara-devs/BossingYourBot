@@ -5,10 +5,11 @@ import {
   drivePowers,
   fieldToRobot,
   initPhysics,
+  Match,
   PHYSICS_HZ,
   type DriveCommand,
-} from '@simbot/physics';
-import type { Drivetrain } from '@simbot/protocol';
+} from '@bossingyourbot/physics';
+import type { Drivetrain } from '@bossingyourbot/protocol';
 import type { FromWorker, ToWorker } from './messages';
 import { NEUTRAL, type FtcGamepad } from '../input/gamepad';
 import { gobildaTeleop, LAUNCHER_PIDF, LAUNCHER_TARGET_VELOCITY } from './gobildaTeleop';
@@ -18,7 +19,10 @@ const DT = 1 / PHYSICS_HZ;
 const MAX_CATCHUP = 0.1; // s; after a long stall (tab hidden) drop time instead of fast-forwarding
 
 let sim: DriveSim | undefined;
-let cmd: DriveCommand = { forward: 0, left: 0, turn: 0 };
+/** Undefined while practising. */
+let match: Match | undefined;
+const STOP: DriveCommand = { forward: 0, left: 0, turn: 0 };
+let cmd = STOP;
 let pad: FtcGamepad = NEUTRAL;
 let fieldCentric = false;
 let launcherTarget = LAUNCHER_TARGET_VELOCITY;
@@ -36,9 +40,9 @@ let lastPost = 0;
  * Runs goBILDA's TeleOp mechanism code every physics step (so its "feed once the launcher is at speed" check sees
  * the encoder as the robot would). Robots without goBILDA's hardware names just get nothing here.
  */
-function mechanismPowers(s: DriveSim) {
+function mechanismPowers(s: DriveSim, gamepad1: FtcGamepad) {
   const launcher = hw.launcher;
-  const out = gobildaTeleop(pad, launcher ? s.getVelocity(launcher) : 0, launcherTarget);
+  const out = gobildaTeleop(gamepad1, launcher ? s.getVelocity(launcher) : 0, launcherTarget);
   if (launcher) s.setVelocity(launcher, out.launcherVelocity, LAUNCHER_PIDF);
   const powers: Record<string, number> = {};
   for (const [name, p] of Object.entries(out.powers)) {
@@ -52,12 +56,19 @@ function tick() {
   const now = performance.now();
   acc = Math.min(acc + (now - last) / 1000, MAX_CATCHUP);
   last = now;
-  if (!sim || paused) return void (acc = 0);
+  if (!sim) return void (acc = 0);
+  if (paused) acc = 0; // hold still, but keep showing where a reset puts the robot
   const dt = sim.robot.mechanisms.find((m): m is Drivetrain => m.type === 'drivetrain')!;
   while (acc >= DT) {
-    const c = fieldCentric ? fieldToRobot(cmd, sim.state().heading) : cmd;
-    sim.setPowers({ ...drivePowers(dt, sim.robot.actuators, c), ...mechanismPowers(sim) });
+    const enabled = match?.robotEnabled ?? true;
+    const wanted = enabled ? cmd : STOP;
+    const c = fieldCentric ? fieldToRobot(wanted, sim.state().heading) : wanted;
+    sim.setPowers({
+      ...drivePowers(dt, sim.robot.actuators, c),
+      ...mechanismPowers(sim, enabled ? pad : NEUTRAL),
+    });
     sim.step();
+    match?.update();
     acc -= DT;
     steps++;
   }
@@ -68,7 +79,7 @@ function tick() {
   }
   if (now - lastPost < 1000 / 60) return; // physics at 240 Hz, snapshots at ~60 Hz
   lastPost = now;
-  post({ type: 'state', state: sim.state(), stepsPerSecond });
+  post({ type: 'state', state: sim.state(), stepsPerSecond, match: match?.state() });
 }
 
 onmessage = async (e: MessageEvent<ToWorker>) => {
@@ -78,6 +89,7 @@ onmessage = async (e: MessageEvent<ToWorker>) => {
       case 'load':
         await initPhysics();
         sim?.free();
+        match = undefined;
         sim = new DriveSim(m.robot, m.mass, m.start, m.field, m.pieces, m.shell);
         hw = Object.fromEntries(m.robot.actuators.map((a) => [a.hwName, a.id]));
         post({ type: 'ready' });
@@ -88,8 +100,10 @@ onmessage = async (e: MessageEvent<ToWorker>) => {
         fieldCentric = m.fieldCentric;
         break;
       case 'reset':
+      case 'startMatch':
         sim?.reset(m.start.x, m.start.y, m.start.heading);
         sim?.resetPieces();
+        match = sim && m.type === 'startMatch' ? new Match(sim, 'red') : undefined;
         break;
       case 'pause':
         paused = m.paused;

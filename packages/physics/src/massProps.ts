@@ -1,5 +1,5 @@
 // Combining part mass properties into one rigid body (parallel axis theorem).
-import type { Inertia, Vec3 } from '@simbot/protocol';
+import type { Inertia, Vec3 } from '@bossingyourbot/protocol';
 
 export interface MassProps {
   mass: number;

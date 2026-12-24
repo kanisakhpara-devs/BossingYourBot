@@ -1,4 +1,4 @@
-import type { Robot } from '@simbot/protocol';
+import type { Robot } from '@bossingyourbot/protocol';
 import { combineMassProps } from './massProps.js';
 import type { MassSummary } from './sim.js';
 

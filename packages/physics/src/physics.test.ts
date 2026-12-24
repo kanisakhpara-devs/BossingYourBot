@@ -1,12 +1,12 @@
 import { describe, expect, it, beforeAll } from 'vitest';
-import { findMotor } from '@simbot/parts-library';
+import { findMotor } from '@bossingyourbot/parts-library';
 import { motorOutput } from './motor.js';
 import { wheelForce } from './wheel.js';
 import { combineMassProps, boxInertia } from './massProps.js';
 import { drivePowers, fieldToRobot } from './drive.js';
-import { DriveSim, initPhysics, PHYSICS_HZ, WALL_INNER } from './sim.js';
+import { DriveSim, initPhysics, PHYSICS_HZ, PIECE, rotate, WALL_INNER } from './sim.js';
 import { testMecanum } from './testRobot.js';
-import type { Drivetrain } from '@simbot/protocol';
+import type { Drivetrain } from '@bossingyourbot/protocol';
 
 const m312 = findMotor('gobilda-5203-2402-0019');
 const mass = {
@@ -180,6 +180,52 @@ describe('game pieces', () => {
     sim.free();
   });
 
+  it('bounces back to restitution² of the height it fell', () => {
+    const sim = new DriveSim(testMecanum(), mass, { x: -1.5, y: 0, heading: 0 }, [], [pollen(1, 1, 1.0355)]);
+    let [low, top] = [false, 0];
+    for (let i = 0; i < PHYSICS_HZ; i++) {
+      sim.step();
+      const z = sim.state().pieces[2]! - 0.0355;
+      low ||= z < 0.02;
+      if (low) top = Math.max(top, z);
+    }
+    expect(top).toBeGreaterThan(PIECE.restitution ** 2 * 0.8); // a little less than ideal: air drag
+    expect(top).toBeLessThan(PIECE.restitution ** 2 * 1.05);
+    sim.free();
+  });
+
+  it('a ball shot over the wall lands outside and stops, instead of falling forever', () => {
+    const sim = new DriveSim(testMecanum(), mass, { x: -1.5, y: 0, heading: 0 }, [], [pollen(1.5, 0, 1)]);
+    sim.world.bodies
+      .getAll()
+      .find((b) => Math.abs(b.translation().x - 1.5) < 1e-6)!
+      .setLinvel({ x: 4, y: 0, z: 2 }, true);
+    for (let i = 0; i < 15 * PHYSICS_HZ; i++) sim.step();
+    const [x, , z] = sim.state().pieces;
+    expect(x).toBeGreaterThan(3);
+    expect(z).toBeCloseTo(0.0355, 2);
+    expect(sim.pieceSpeed(0)).toBeLessThan(0.01);
+    sim.free();
+  });
+
+  it('a rolling ball turns by distance ÷ radius, slows down and stops', () => {
+    const sim = new DriveSim(testMecanum(), mass, { x: -1.5, y: 1, heading: 0 }, [], [pollen(-1, 0, 0)]);
+    const ball = sim.world.bodies.getAll().find((b) => Math.abs(b.translation().x + 1) < 1e-6)!;
+    ball.setLinvel({ x: 0.5, y: 0, z: 0 }, true);
+    ball.setAngvel({ x: 0, y: 0.5 / 0.0355, z: 0 }, true);
+    for (let i = 0; i < PHYSICS_HZ / 10; i++) sim.step();
+    const { pieces, pieceTurns } = sim.state();
+    const [x, y, z, w] = pieceTurns as [number, number, number, number];
+    const mark = rotate({ x, y, z, w }, [0, 0, 1]); // was on top; rolling along +x carries it over the front
+    expect(Math.atan2(mark[0], mark[2])).toBeCloseTo((pieces[0]! + 1) / 0.0355, 1);
+    for (let i = 0; i < 5 * PHYSICS_HZ; i++) sim.step();
+    expect(sim.pieceSpeed(0)).toBeLessThan(0.001);
+    const rolled = sim.state().pieces[0]! + 1;
+    expect(rolled).toBeGreaterThan(0.2);
+    expect(rolled).toBeLessThan(0.8);
+    sim.free();
+  });
+
   it('the robot pushes a ball it drives into', () => {
     const robot = testMecanum();
     const dt = robot.mechanisms.find((m): m is Drivetrain => m.type === 'drivetrain')!;
@@ -187,7 +233,7 @@ describe('game pieces', () => {
     sim.setPowers(drivePowers(dt, robot.actuators, { forward: 0.5, left: 0, turn: 0 }));
     for (let i = 0; i < 1.5 * PHYSICS_HZ; i++) sim.step();
     expect(sim.state().pieces[0]).toBeGreaterThan(-0.3);
-    expect(sim.state().p[0]).toBeGreaterThan(-0.5); // the 50 g ball barely slows a 10 kg robot
+    expect(sim.state().p[0]).toBeGreaterThan(-0.5); // the ball barely slows a 10 kg robot
     sim.free();
   });
 });

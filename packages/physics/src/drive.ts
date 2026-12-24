@@ -1,6 +1,6 @@
 // Built-in drive: no team code needed. Turns a drive command into motor powers for any drivetrain
 // (mecanum, omni/X, traction) using the wheel geometry from the robot model.
-import type { Actuator, Drivetrain } from '@simbot/protocol';
+import type { Actuator, Drivetrain } from '@bossingyourbot/protocol';
 import { wheelOmega, type V2 } from './wheel.js';
 
 export interface DriveCommand {

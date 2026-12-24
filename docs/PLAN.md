@@ -1,4 +1,4 @@
-# SimBot plan
+# BossingYourBot plan
 
 Status: approved with changes, 2026-12-05 (answers in `docs/QUESTIONS.md`, which wins where it differs from this file: goBILDA Starter Bot as sample robot, no start presets, automatic NECTAR, BossBotix default theme). Nothing is built yet. Section numbers like "§7.1" point at the project brief.
 
@@ -97,6 +97,16 @@ Built as listed below, with two changes: the sample robot is the real goBILDA St
 - `sim-sdk` Java project: OpMode lifecycle, HardwareMap, DcMotor(Ex), Servo, CRServo, IMU, Gamepad, Telemetry, ElapsedTime, Range, VoltageSensor, LynxModule, Pinpoint, android.util.Log stub. JUnit tests per brief §20.
 - Compile service: find sources, `javac` with bundled JDK, parse errors, scan annotations, scan hardware names.
 - JVM runner with STOP + hard-kill timeout. TCP bridge. Driver Station panel. File watcher + debounce.
+
+**Done 2026-12-24.** Not from this list: rolling friction is still a guess, and a season is not yet a data folder (that comes
+with the DECODE field, M16).
+
+### M9 Match mode (DONE 2026-12-24, except the path trail)
+Timer, periods, scoring, automatic NECTAR, sounds and results. See PHYSICS_MODEL.md § Match and scoring.
+
+### M15 Themes and low graphics, M17 Installer (DONE 2026-12-24)
+Six themes (final colours in `themes.ts`; section 6 below has the first proposal), low graphics with an automatic speed check, and a one-click
+Windows installer without Node. Not done: metric/inch units, code signing, automatic updates.
 
 ### M7–M17
 Broken into tasks when we reach them; the brief already lists their contents well. I will not plan them in detail now because M2–M6 will change them.

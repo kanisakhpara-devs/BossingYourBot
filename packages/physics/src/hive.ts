@@ -15,7 +15,7 @@ export const HIVE = {
    * Centre of mass above the pivot in the HIVE's own level frame, m. UNVERIFIED: tuned so Kanishq's table holds
    * (8 POLLEN tip, 7 stay; 3 NECTAR + 3 POLLEN tip, 3 + 2 stay). See hive.test.ts.
    */
-  comHeight: 0.065,
+  comHeight: 0.0238,
   /** Blumotion dampers as rotational damping, N·m·s/rad (UNVERIFIED: tune to a video of a tip). */
   damping: 1.5,
 };

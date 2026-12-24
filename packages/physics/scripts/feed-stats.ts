@@ -2,7 +2,7 @@
 // goBILDA's code does), then runs the windmill on one POLLEN placed in the hopper with a few mm of jitter.
 // Usage: tsx --conditions=source scripts/feed-stats.ts [runs=20] [ticksPerSecond=1750]
 import { readFileSync } from 'node:fs';
-import { migrateRobot } from '@simbot/protocol';
+import { migrateRobot } from '@bossingyourbot/protocol';
 import { DriveSim, initPhysics, PIECE, robotMass, SQUASH } from '../src/index.js';
 
 const dir = '../../apps/web/public/samples/gobilda-mecanum-starterbot/';

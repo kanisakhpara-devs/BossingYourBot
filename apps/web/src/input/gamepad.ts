@@ -95,7 +95,7 @@ export const KEYMAP = {
   right: 'KeyD',
   turnLeft: 'KeyQ',
   turnRight: 'KeyE',
-  slow: 'ShiftLeft',
+  slow: ['ShiftLeft', 'ShiftRight'],
   /** right trigger: intake (goBILDA TeleOp) */
   intake: 'KeyJ',
   /** left trigger: outtake */
@@ -106,7 +106,7 @@ export const KEYMAP = {
 
 export function fromKeyboard(keys: ReadonlySet<string>): FtcGamepad {
   const k = (c: string) => (keys.has(c) ? 1 : 0);
-  const scale = keys.has(KEYMAP.slow) ? 0.4 : 1;
+  const scale = KEYMAP.slow.some((c) => keys.has(c)) ? 0.4 : 1;
   return {
     ...NEUTRAL,
     left_stick_x: (k(KEYMAP.right) - k(KEYMAP.left)) * scale,

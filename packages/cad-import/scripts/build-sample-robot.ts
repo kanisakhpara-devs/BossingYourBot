@@ -14,7 +14,7 @@ import { join as joinPath } from 'node:path';
 import { NodeIO, getBounds, type Document, type Node, type mat4 } from '@gltf-transform/core';
 import { dedup, join, prune, quantize, weld } from '@gltf-transform/functions';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { migrateRobot, type Robot } from '@simbot/protocol';
+import { migrateRobot, type Robot } from '@bossingyourbot/protocol';
 import { simplifyAbsolute, stripNormals } from '../src/mesh.js';
 
 const [input, outDir] = process.argv.slice(2);
@@ -34,6 +34,14 @@ const SHELL_MIN_SIZE = 0.02;
  */
 const SHELL_FINE = /_G[)]$/;
 const SHELL_FINE_ERROR = 0.0005;
+/**
+ * Flat caps over the open back ends of the two side channels (body frame: x, y from-to, z from-to). The opening is
+ * 43 mm wide, so a 71 mm POLLEN cannot go in, but a squashy simulated one wedged itself there.
+ */
+const SHELL_CAPS = [
+  { x: -0.2035, y: [0.132, 0.182], z: [0.025, 0.076] },
+  { x: -0.2035, y: [-0.182, -0.132], z: [0.025, 0.076] },
+] as const;
 
 /**
  * The ball-handling rollers, found by where they sit in the CAD (measured from the goBILDA STEP, CAD frame):
@@ -249,6 +257,11 @@ const shellIndices: number[] = [];
         shellPositions.push(...apply(world, pos.getElement(i, v)).map(round));
       for (let i = 0; i < idx.getCount(); i++) shellIndices.push(base + idx.getScalar(i));
     }
+  for (const { x, y, z } of SHELL_CAPS) {
+    const base = shellPositions.length / 3;
+    shellPositions.push(x, y[0], z[0], x, y[1], z[0], x, y[1], z[1], x, y[0], z[1]);
+    shellIndices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
   await mkdir(outDir, { recursive: true });
   const json = JSON.stringify({
     source: 'goBILDA 3200-2627-0004 STEP, see docs/samples/README.md',
