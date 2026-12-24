@@ -43,6 +43,9 @@ steps 6 and 7.
 
 ## Controls
 
+The panel along the bottom shows these too: keys light up while you hold them, and it switches to sticks when you plug
+in a gamepad. The camera, driving mode, launcher target and reset can also be clicked.
+
 | Input                | Does                                                           |
 | -------------------- | -------------------------------------------------------------- |
 | Left stick / W A S D | Drive and strafe                                               |
@@ -54,7 +57,7 @@ steps 6 and 7.
 | [ ]                  | Launcher target −/+ 50 ticks/s (goBILDA ships 1250; ~1750 lobs into the blue up CELL from ~1.5 m off its +y side) |
 | G                    | Robot-centric / field-centric                                  |
 | 1 2 3 4              | Chase, top, driver, orbit camera                               |
-| O                    | Debug overlays (collider, centre of mass, wheel forces)        |
+| O                    | Forces view (collider, centre of mass, wheel forces)           |
 | R                    | Reset robot and game pieces                                    |
 | H                    | Show / hide the controls panel                                 |
 

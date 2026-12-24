@@ -119,7 +119,7 @@ Hex values are my proposals; WCAG AA contrast is checked by a script in M1 (a th
 
 | Name | Mode | Background | Surface | Text | Accent | Accent 2 | 3D bg / grid |
 |---|---|---|---|---|---|---|---|
-| **BossBotix** | dark | #0E1510 | #17221A | #E8F0E6 | #2FA84F (green) | #E3B341 (gold) | #0B110D / #1F3A26 |
+| **BossBotix** (recoloured 2026-12-24) | dark | #143C2A | #0D2B1E | #F4F1E3 | #4DB872 (green) | #F5B82E (gold) | #1D4634 / #46524A |
 | Graphite | dark | #121417 | #1C1F24 | #E6E8EB | #4C9AFF | #FFB547 | #0F1114 / #2A2F36 |
 | Midnight Field | dark | #0B1020 | #141B30 | #E4E9F5 | #E5484D (red alliance) | #3E8BFF (blue alliance) | #080C18 / #1E2846 |
 | Night Shift | dark, low-glare | #161311 | #211C19 | #EDE3D6 | #F08A3C | #8FBF6A | #120F0D / #33291F |

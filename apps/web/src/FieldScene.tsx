@@ -38,10 +38,15 @@ export function FieldScene({
       aria-label="3D view of the FTC field and robot"
     >
       <color attach="background" args={[s.background]} />
+      <fog attach="fog" args={[s.background, 7, 16]} />
       <hemisphereLight args={['#ffffff', s.background, 0.9]} />
       <directionalLight position={[3, 6, 2]} intensity={1.2} />
 
       <ZUp>
+        <mesh position={[0, 0, -TILE_THICK - 0.005]}>
+          <circleGeometry args={[20, 48]} />
+          <meshBasicMaterial color={s.surround} toneMapped={false} />
+        </mesh>
         {fieldUrl ? (
           <Suspense fallback={<PlainField theme={theme} />}>
             <FieldModel url={fieldUrl} />

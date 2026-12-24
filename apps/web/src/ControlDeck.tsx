@@ -1,0 +1,221 @@
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { NEUTRAL, type FtcGamepad } from './input/gamepad';
+import { minVelocity } from './sim/gobildaTeleop';
+import type { CameraMode } from './RobotView';
+
+const CAMERAS: CameraMode[] = ['chase', 'top', 'driver', 'orbit'];
+/** Full scale of the launcher gauge: about the motor's unloaded top speed, ticks/s. */
+const GAUGE_MAX = 2800;
+const gauge = (v: number) => Math.min(Math.max(v / GAUGE_MAX, 0), 1);
+
+/** gamepad1 as state, so the deck can light up. Only the component that uses this re-renders, not the 3D view. */
+function useLivePad(ref: RefObject<FtcGamepad>): FtcGamepad {
+  const [pad, setPad] = useState(NEUTRAL);
+  useEffect(() => {
+    let id = 0;
+    const tick = () => {
+      const next = ref.current;
+      setPad((old) =>
+        (Object.keys(next) as (keyof FtcGamepad)[]).some((k) => next[k] !== old[k]) ? next : old,
+      );
+      id = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(id);
+  }, [ref]);
+  return pad;
+}
+
+function Key({ on, wide, children }: { on?: boolean; wide?: boolean; children: ReactNode }) {
+  return <kbd className={`key${on ? ' key-on' : ''}${wide ? ' key-wide' : ''}`}>{children}</kbd>;
+}
+
+function Stick({ x, y, label }: { x: number; y: number; label: string }) {
+  return (
+    <div className="stick">
+      <div className="stick-well">
+        <div
+          className={`stick-cap${x || y ? ' stick-on' : ''}`}
+          style={{ transform: `translate(${x * 14}px, ${y * 14}px)` }}
+        />
+      </div>
+      {label}
+    </div>
+  );
+}
+
+/** What the driver is pressing right now: the keyboard, or the sticks once a gamepad is plugged in. */
+function DriverInput({ padRef, gamepad }: { padRef: RefObject<FtcGamepad>; gamepad: boolean }) {
+  const p = useLivePad(padRef);
+  return (
+    <>
+      <section className="drive" aria-label="Driving controls">
+        {gamepad ? (
+          <div className="sticks">
+            <Stick x={p.left_stick_x} y={p.left_stick_y} label="Drive" />
+            <Stick x={p.right_stick_x} y={p.right_stick_y} label="Turn" />
+          </div>
+        ) : (
+          <>
+            <div className="cluster">
+              <Key on={p.right_stick_x < 0}>Q</Key>
+              <Key on={p.left_stick_y < 0}>W</Key>
+              <Key on={p.right_stick_x > 0}>E</Key>
+              <Key on={p.left_stick_x < 0}>A</Key>
+              <Key on={p.left_stick_y > 0}>S</Key>
+              <Key on={p.left_stick_x > 0}>D</Key>
+            </div>
+            <p className="hint">
+              WASD to drive
+              <br />Q and E to turn
+              <br />
+              Shift to go slow
+            </p>
+          </>
+        )}
+      </section>
+      <section className="actions" aria-label="Mechanism controls">
+        <div className={p.right_trigger ? 'action live' : 'action'}>
+          <Key on={p.right_trigger > 0}>{gamepad ? 'RT' : 'J'}</Key> Intake
+        </div>
+        <div className={p.left_trigger ? 'action live' : 'action'}>
+          <Key on={p.left_trigger > 0}>{gamepad ? 'LT' : 'K'}</Key> Outtake
+        </div>
+        <div className={p.right_bumper ? 'action live' : 'action'}>
+          <Key on={p.right_bumper} wide={!gamepad}>
+            {gamepad ? 'RB' : 'Space'}
+          </Key>
+          Hold to shoot
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Launcher({
+  velocity,
+  target,
+  onStep,
+}: {
+  velocity: number;
+  target: number;
+  onStep: (direction: 1 | -1) => void;
+}) {
+  const v = Math.max(0, Math.round(velocity));
+  const feeding = v > minVelocity(target);
+  const state = feeding
+    ? 'At speed, feeding'
+    : v > 50
+      ? 'Spinning'
+      : target < 1700
+        ? 'Set about 1750 to reach the HIVE'
+        : 'Ready';
+  return (
+    <section className={feeding ? 'launcher live' : 'launcher'} aria-label="Launcher">
+      <div className="launcher-head">
+        <h2>Launcher</h2>
+        <span className="launcher-state" role="status">
+          {state}
+        </span>
+      </div>
+      <div className="launcher-row">
+        <span>
+          <output className="speed" aria-live="off">
+            {v}
+          </output>{' '}
+          <span className="hint">ticks per second</span>
+        </span>
+        <div className="target">
+          <button
+            type="button"
+            onClick={() => onStep(-1)}
+            aria-label="Lower launcher target"
+            title="Lower target ( [ )"
+          >
+            −
+          </button>
+          <span>
+            <b>{target}</b> target
+          </span>
+          <button
+            type="button"
+            onClick={() => onStep(1)}
+            aria-label="Raise launcher target"
+            title="Raise target ( ] )"
+          >
+            +
+          </button>
+        </div>
+      </div>
+      <div className="gauge" aria-hidden>
+        <div className="gauge-fill" style={{ transform: `scaleX(${gauge(v)})` }} />
+        <div className="gauge-target" style={{ left: `${gauge(target) * 100}%` }} />
+      </div>
+    </section>
+  );
+}
+
+export function ControlDeck(props: {
+  padRef: RefObject<FtcGamepad>;
+  gamepad: boolean;
+  launcher?: { velocity: number; target: number; onStep: (direction: 1 | -1) => void };
+  camera: CameraMode;
+  onCamera: (mode: CameraMode) => void;
+  fieldCentric: boolean;
+  onFieldCentric: (on: boolean) => void;
+  overlays: boolean;
+  onOverlays: () => void;
+  onReset: () => void;
+  onHide: () => void;
+}) {
+  return (
+    <footer className="deck">
+      <DriverInput padRef={props.padRef} gamepad={props.gamepad} />
+      {props.launcher && <Launcher {...props.launcher} />}
+      <section className="settings" aria-label="View and robot settings">
+        <div className="choice" role="group" aria-label="Camera">
+          {CAMERAS.map((mode, i) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={props.camera === mode}
+              onClick={() => props.onCamera(mode)}
+              title={`${mode[0]!.toUpperCase()}${mode.slice(1)} camera (${i + 1})`}
+            >
+              {mode[0]!.toUpperCase() + mode.slice(1)}
+            </button>
+          ))}
+        </div>
+        <div className="choice" role="group" aria-label="Forward means">
+          <button
+            type="button"
+            aria-pressed={!props.fieldCentric}
+            onClick={() => props.onFieldCentric(false)}
+            title="Forward is the way the robot faces (G)"
+          >
+            Robot-centric
+          </button>
+          <button
+            type="button"
+            aria-pressed={props.fieldCentric}
+            onClick={() => props.onFieldCentric(true)}
+            title="Forward is always the same way on the field (G)"
+          >
+            Field-centric
+          </button>
+        </div>
+        <div className="commands">
+          <button type="button" onClick={props.onReset}>
+            Reset <Key>R</Key>
+          </button>
+          <button type="button" aria-pressed={props.overlays} onClick={props.onOverlays}>
+            Forces <Key>O</Key>
+          </button>
+          <button type="button" onClick={props.onHide}>
+            Hide <Key>H</Key>
+          </button>
+        </div>
+      </section>
+    </footer>
+  );
+}
