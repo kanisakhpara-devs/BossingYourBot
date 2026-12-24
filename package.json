@@ -9,6 +9,7 @@
     "apps/*"
   ],
   "scripts": {
+    "start": "npm run build:packages && npm run build -w @simbot/web && cross-env SIMBOT_PORT=8000 SIMBOT_STATIC_DIR=apps/web/dist node packages/backend/dist/index.js",
     "dev": "npm run build:packages && concurrently -k -n backend,web -c green,cyan \"npm run dev -w @simbot/backend\" \"npm run dev -w @simbot/web\"",
     "dev:desktop": "npm run build:packages && concurrently -k -n web,desktop -c cyan,yellow \"npm run dev -w @simbot/web\" \"wait-on tcp:127.0.0.1:5173 && npm run start -w @simbot/desktop\"",
     "build:packages": "tsc -b packages/protocol packages/parts-library packages/physics packages/backend",
