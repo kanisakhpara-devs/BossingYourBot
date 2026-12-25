@@ -8,9 +8,9 @@ the timer, sounds and live score. No team code yet, so you drive in AUTO too.
 
 ## Try it (no coding needed)
 
-**With the installer (Windows):** if someone sent you `BossingYourBot-Setup-0.1.0.exe`, double-click it. BossingYourBot installs itself,
-opens, and puts an icon on your desktop. Windows may say it protected your PC, because BossingYourBot is not signed: if you trust
-whoever sent it, click **More info**, then **Run anyway**. To update, run the newer installer.
+**With the installer (Windows):** download it from https://bossingyourbot.bossbotix.org and double-click `BossingYourBot-Setup.exe`. It installs itself,
+opens, and puts an icon on your desktop. Windows may say it protected your PC, because BossingYourBot is not signed:
+click **More info**, then **Run anyway**. To update, run the newer installer.
 
 **From GitHub:**
 
@@ -63,21 +63,21 @@ it 45°). BossingYourBot tells you if the spot breaks rule G304, and a match onl
 The panel along the bottom shows these too: keys light up while you hold them, and it switches to sticks when you plug
 in a gamepad. The camera, driving mode, launcher target and reset can also be clicked.
 
-| Input                | Does                                                           |
-| -------------------- | -------------------------------------------------------------- |
-| Left stick / W A S D | Drive and strafe                                               |
-| Right stick / Q E    | Turn                                                           |
-| Shift                | Slow (keyboard)                                                |
-| Right trigger / J    | Intake                                                         |
-| Left trigger / K     | Outtake (intake in reverse)                                    |
-| Right bumper / Space | Hold: spin up the launcher; the windmill feeds within 50 ticks/s of the target |
+| Input                | Does                                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Left stick / W A S D | Drive and strafe                                                                                                  |
+| Right stick / Q E    | Turn                                                                                                              |
+| Shift                | Slow (keyboard)                                                                                                   |
+| Right trigger / J    | Intake                                                                                                            |
+| Left trigger / K     | Outtake (intake in reverse)                                                                                       |
+| Right bumper / Space | Hold: spin up the launcher; the windmill feeds within 50 ticks/s of the target                                    |
 | [ ]                  | Launcher target −/+ 50 ticks/s (goBILDA ships 1250; ~1750 lobs into the blue up CELL from ~1.5 m off its +y side) |
-| G                    | Robot-centric / field-centric                                  |
-| 1 2 3 4              | Chase, top, driver, orbit camera                               |
-| O                    | Forces view (collider, centre of mass, wheel forces)           |
-| M                    | Start or stop a match                                          |
-| R                    | Reset robot and game pieces (this also stops a match)          |
-| H                    | Show / hide the controls panel                                 |
+| G                    | Robot-centric / field-centric                                                                                     |
+| 1 2 3 4              | Chase, top, driver, orbit camera                                                                                  |
+| O                    | Forces view (collider, centre of mass, wheel forces)                                                              |
+| M                    | Start or stop a match                                                                                             |
+| R                    | Reset robot and game pieces (this also stops a match)                                                             |
+| H                    | Show / hide the controls panel                                                                                    |
 
 How the physics works and which numbers are guesses: `docs/PHYSICS_MODEL.md`. How the robot and field models are
 built from CAD: `docs/samples/README.md`.
@@ -92,14 +92,14 @@ Needs Node.js (v22.13 or newer). From the project folder in a terminal:
 npm install
 ```
 
-| What                              | Command                                         | Then                                             |
-| --------------------------------- | ----------------------------------------------- | ------------------------------------------------ |
-| Browser (fastest for development) | `npm run dev`                                   | open http://127.0.0.1:5173                       |
-| Desktop app, live reload          | `npm run dev:desktop`                           | a BossingYourBot window opens                            |
-| Desktop app, like the real thing  | `npm run start:desktop`                         | builds everything, opens the window              |
-| Windows installer                 | `npm run installer`                             | makes `apps/desktop/build/installer/BossingYourBot-Setup-<version>.exe` |
-| Checks                            | `npm run typecheck`, `npm run lint`, `npm test` | all must pass                                    |
-| Desktop smoke test                | `npm run smoke:desktop`                         | saves `apps/desktop/smoke-desktop.png` and quits |
+| What                              | Command                                         | Then                                                          |
+| --------------------------------- | ----------------------------------------------- | ------------------------------------------------------------- |
+| Browser (fastest for development) | `npm run dev`                                   | open http://127.0.0.1:5173                                    |
+| Desktop app, live reload          | `npm run dev:desktop`                           | a BossingYourBot window opens                                 |
+| Desktop app, like the real thing  | `npm run start:desktop`                         | builds everything, opens the window                           |
+| Windows installer                 | `npm run installer`                             | makes `apps/desktop/build/installer/BossingYourBot-Setup.exe` |
+| Checks                            | `npm run typecheck`, `npm run lint`, `npm test` | all must pass                                                 |
+| Desktop smoke test                | `npm run smoke:desktop`                         | saves `apps/desktop/smoke-desktop.png` and quits              |
 
 Do not run `npm run dev` and `npm run dev:desktop` at the same time: both use backend port 47820.
 

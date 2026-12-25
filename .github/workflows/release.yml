@@ -1,0 +1,25 @@
+# Push a tag like v0.1.0 and GitHub tests the code, builds the Windows installer and publishes it as a release.
+# bossingyourbot.bossbotix.org always links to the newest one.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # npm no longer downloads Electron itself on install
+      - run: node node_modules/electron/install.js
+      - run: npm test
+      - run: npm run installer
+      - run: gh release create ${{ github.ref_name }} apps/desktop/build/installer/BossingYourBot-Setup.exe --title "BossingYourBot ${{ github.ref_name }}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

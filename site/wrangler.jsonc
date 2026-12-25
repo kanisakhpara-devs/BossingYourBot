@@ -1,0 +1,8 @@
+// The download page at bossingyourbot.bossbotix.org: static files only, on Cloudflare Workers like bossbotix.org.
+// Cloudflare builds it from this folder on every push; the installer itself is on GitHub Releases (25 MB limit here).
+{
+  "name": "bossingyourbot-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "bossingyourbot.bossbotix.org", "custom_domain": true }],
+}

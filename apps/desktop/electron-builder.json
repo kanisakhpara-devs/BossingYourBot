@@ -9,5 +9,5 @@
   "npmRebuild": false,
   "publish": null,
   "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "icon/icon.png" },
-  "nsis": { "oneClick": true, "perMachine": false, "artifactName": "BossingYourBot-Setup-${version}.${ext}" }
+  "nsis": { "oneClick": true, "perMachine": false, "artifactName": "BossingYourBot-Setup.${ext}" }
 }
