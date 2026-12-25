@@ -64,15 +64,37 @@ button {
   color: var(--sb-text-muted);
 }
 .brand button,
+.robot-picker,
 .display {
   pointer-events: auto;
+}
+.robot-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  margin-top: 12px;
+}
+.robot-picker select {
+  padding: 6px 8px;
+  border: 1px solid var(--sb-border);
+  border-radius: 5px;
+  background: var(--sb-surface);
+  color: var(--sb-text);
+  font: inherit;
+}
+.drive-only {
+  max-width: 26ch;
+}
+.actions[hidden] {
+  display: none;
 }
 .display-button {
   margin: 8px 0 0 -10px;
 }
 .display {
   position: fixed;
-  inset: 116px auto auto 24px;
+  inset: 162px auto auto 24px;
   width: 300px;
   margin: 0;
   padding: 16px;

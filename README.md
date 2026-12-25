@@ -48,6 +48,14 @@ steps 6 and 7.
 - `EADDRINUSE`: port 8000 is already in use. BossingYourBot may already be running in another window.
 - The page does not load: check that the black window is still open and shows the "listening" line.
 
+## Choosing a robot
+
+Pick one under **Robot**, at the top left. Changing it resets the field.
+
+- **goBILDA Starter Bot**: drives, picks up POLLEN and shoots.
+- **Concept Bot 1**: an example robot designed by an AI, never built or tested. You can only drive it for now: its intake,
+  carousel, turret and lift do not work yet, it carries no pre-loaded POLLEN, and it pushes balls around instead.
+
 ## Themes and slower computers
 
 **Display**, at the top left, has six themes and a low graphics mode. BossingYourBot turns low graphics on by itself when a

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { migrateRobot, type Robot } from '@bossingyourbot/protocol';
 import {
   robotMass,
@@ -26,24 +26,12 @@ import { loadSettings, saveSettings } from './settings';
 import { DisplayMenu } from './DisplayMenu';
 import { useSlowComputer } from './useSlowComputer';
 import { useBackend } from './useBackend';
-import { START, useSim } from './sim/useSim';
+import { robots } from './robots';
+import { START, startFor, useSim } from './sim/useSim';
 import { useDriverInput } from './input/useDriverInput';
 import { LAUNCHER_TARGET_VELOCITY } from './sim/gobildaTeleop';
 
-const SAMPLE = 'samples/gobilda-mecanum-starterbot/';
 const FIELD_DIR = 'fields/biobuzz/';
-/**
- * G304: a robot starts touching exactly 4 pre-load POLLEN. Where the Starter Bot's hopper holds them (body frame),
- * from where four balls settle in the sim; R puts them back.
- */
-const PRELOAD: [number, number, number][] = [
-  [0.083, -0.056, 0.071],
-  [-0.008, -0.011, 0.074],
-  [0.029, 0.049, 0.081],
-  [0.089, 0.013, 0.078],
-];
-const preloads = (): PieceDef[] =>
-  PRELOAD.map((p) => ({ kind: 'pollen', color: 'yellow', r: 0.0355, p, onRobot: true }));
 const CAMERAS: Record<string, CameraMode> = {
   Digit1: 'chase',
   Digit2: 'top',
@@ -59,7 +47,25 @@ export function App() {
     saveSettings(settings);
   }, [settings]);
   const [robot, setRobot] = useState<{ robot: Robot; mass: MassSummary; glb?: string; shell?: RobotShell }>();
-  const [field, setField] = useState<{ meshes: StaticMesh[]; pieces: PieceDef[]; glb?: string }>();
+  const [cadField, setField] = useState<{ meshes: StaticMesh[]; pieces: PieceDef[]; glb?: string }>();
+  const sample = robots.find((r) => r.id === settings.robot) ?? robots[0];
+  const field = useMemo(
+    () =>
+      cadField && {
+        ...cadField,
+        pieces: [
+          ...cadField.pieces,
+          ...sample.preload.map((p): PieceDef => ({
+            kind: 'pollen',
+            color: 'yellow',
+            r: 0.0355,
+            p,
+            onRobot: true,
+          })),
+        ],
+      },
+    [cadField, sample],
+  );
   const [loadError, setLoadError] = useState<string>();
   const [camera, setCamera] = useState<CameraMode>('chase');
   const [overlays, setOverlays] = useState(false);
@@ -90,16 +96,31 @@ export function App() {
   );
 
   useEffect(() => {
+    let current = true; // false once the driver has picked another robot
     (async () => {
-      const res = await fetch(`${SAMPLE}robot.json`);
+      const res = await fetch(`${sample.dir}robot.json`);
       if (!res.ok) throw new Error(`robot.json: HTTP ${res.status}`);
       const r = migrateRobot(await res.json());
-      const glb = await fetch(`${SAMPLE}robot.glb`, { method: 'HEAD' });
+      const glb = await fetch(`${sample.dir}robot.glb`, { method: 'HEAD' });
       // optional: without a shell, game pieces meet the robot's collision box instead
-      const sh = await fetch(`${SAMPLE}shell.json`);
+      const sh = await fetch(`${sample.dir}shell.json`);
       const shell = isJson(sh) ? ((await sh.json()) as RobotShell) : undefined;
-      setRobot({ robot: r, mass: robotMass(r), glb: isGlb(glb) ? `${SAMPLE}robot.glb` : undefined, shell });
-    })().catch((e: unknown) => setLoadError(e instanceof Error ? e.message : String(e)));
+      if (!current) return;
+      setRobot({
+        robot: r,
+        mass: robotMass(r),
+        glb: isGlb(glb) ? `${sample.dir}robot.glb` : undefined,
+        shell,
+      });
+      setStart(startFor(r));
+    })().catch((e: unknown) => {
+      if (current) setLoadError(e instanceof Error ? e.message : String(e));
+    });
+    return () => {
+      current = false;
+    };
+  }, [sample]);
+  useEffect(() => {
     // The CAD field is optional: without it BossingYourBot draws a plain field and keeps only the perimeter walls.
     (async () => {
       const col = await fetch(`${FIELD_DIR}collision.json`);
@@ -107,12 +128,8 @@ export function App() {
       const pc = await fetch(`${FIELD_DIR}pieces.json`);
       const pieces = isJson(pc) ? ((await pc.json()) as { pieces: PieceDef[] }).pieces : [];
       const glb = await fetch(`${FIELD_DIR}field.glb`, { method: 'HEAD' });
-      setField({
-        meshes,
-        pieces: [...pieces, ...preloads()],
-        glb: isGlb(glb) ? `${FIELD_DIR}field.glb` : undefined,
-      });
-    })().catch(() => setField({ meshes: [], pieces: preloads() }));
+      setField({ meshes, pieces, glb: isGlb(glb) ? `${FIELD_DIR}field.glb` : undefined });
+    })().catch(() => setField({ meshes: [], pieces: [] }));
   }, []);
 
   const slow = useSlowComputer(sim.status.ready && !settings.graphics);
@@ -124,6 +141,16 @@ export function App() {
   // practice can start anywhere the robot fits
   const stuck = robot ? overlapProblems(robot.robot.collider, start, field?.pieces).length > 0 : false;
   const reset = () => sim.send({ type: 'reset', start });
+  /** Every robot gets a fresh field and goBILDA's launcher target. */
+  const chooseRobot = (id: string) => {
+    if (placing) setCamera(placing);
+    setPlacing(undefined);
+    setRobot(undefined);
+    setLoadError(undefined);
+    target.current = LAUNCHER_TARGET_VELOCITY;
+    setLauncherTarget(LAUNCHER_TARGET_VELOCITY);
+    setSettings((s) => ({ ...s, robot: id }));
+  };
   const place = (p: Pose) => {
     setStart(p);
     sim.send({ type: 'reset', start: p });
@@ -182,6 +209,7 @@ export function App() {
         <FieldScene theme={settings.theme} graphics={graphics} fieldUrl={field?.glb}>
           {robot && (
             <RobotView
+              key={robot.robot.id}
               robot={robot.robot}
               mass={robot.mass}
               glbUrl={robot.glb}
@@ -205,6 +233,22 @@ export function App() {
         <div className="brand">
           <h1>BossingYourBot</h1>
           <p>BossBotix, FTC 33829</p>
+          <label className="robot-picker">
+            Robot
+            <select
+              value={sample.id}
+              onChange={(e) => {
+                e.target.blur(); // or the driving keys would pick robots
+                chooseRobot(e.target.value);
+              }}
+            >
+              {robots.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <DisplayMenu settings={settings} graphics={graphics} onChange={setSettings} />
         </div>
         {!sim.status.ready && !loadError && !sim.status.error && (
@@ -265,6 +309,7 @@ export function App() {
         <ControlDeck
           padRef={input.pad}
           gamepad={input.padName !== undefined}
+          mechanisms={!robot || robot.robot.rollers.length > 0}
           launcher={
             robot?.robot.actuators.some((x) => x.hwName === 'launcher')
               ? {

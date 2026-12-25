@@ -45,7 +45,15 @@ function Stick({ x, y, label }: { x: number; y: number; label: string }) {
 }
 
 /** What the driver is pressing right now: the keyboard, or the sticks once a gamepad is plugged in. */
-function DriverInput({ padRef, gamepad }: { padRef: RefObject<FtcGamepad>; gamepad: boolean }) {
+function DriverInput({
+  padRef,
+  gamepad,
+  mechanisms,
+}: {
+  padRef: RefObject<FtcGamepad>;
+  gamepad: boolean;
+  mechanisms: boolean;
+}) {
   const p = useLivePad(padRef);
   return (
     <>
@@ -74,7 +82,12 @@ function DriverInput({ padRef, gamepad }: { padRef: RefObject<FtcGamepad>; gamep
           </>
         )}
       </section>
-      <section className="actions" aria-label="Mechanism controls">
+      {!mechanisms && (
+        <p className="hint drive-only">
+          You can only drive this robot. Its intake and launcher do not work yet.
+        </p>
+      )}
+      <section className="actions" aria-label="Mechanism controls" hidden={!mechanisms}>
         <div className={p.right_trigger ? 'action live' : 'action'}>
           <Key on={p.right_trigger > 0}>{gamepad ? 'RT' : 'J'}</Key> Intake
         </div>
@@ -158,6 +171,8 @@ function Launcher({
 export function ControlDeck(props: {
   padRef: RefObject<FtcGamepad>;
   gamepad: boolean;
+  /** False for a robot whose intake and launcher are not simulated. */
+  mechanisms: boolean;
   launcher?: { velocity: number; target: number; onStep: (direction: 1 | -1) => void };
   camera: CameraMode;
   onCamera: (mode: CameraMode) => void;
@@ -170,7 +185,7 @@ export function ControlDeck(props: {
 }) {
   return (
     <footer className="deck">
-      <DriverInput padRef={props.padRef} gamepad={props.gamepad} />
+      <DriverInput padRef={props.padRef} gamepad={props.gamepad} mechanisms={props.mechanisms} />
       {props.launcher && <Launcher {...props.launcher} />}
       <section className="settings" aria-label="View and robot settings">
         <div className="choice" role="group" aria-label="Camera">

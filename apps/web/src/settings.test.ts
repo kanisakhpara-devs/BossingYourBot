@@ -11,3 +11,8 @@ it.each([
   const s = parseSettings(text);
   expect([s.theme.id, s.graphics]).toEqual([theme, graphics]);
 });
+
+it('remembers the robot, and ignores a damaged one', () => {
+  expect(parseSettings('{"robot":"concept-bot-1"}').robot).toBe('concept-bot-1');
+  expect(parseSettings('{"robot":7}').robot).toBeUndefined();
+});

@@ -6,12 +6,14 @@ export interface Settings {
   theme: Theme;
   /** Undefined until the driver, or the speed check on a slow computer, picks one. */
   graphics?: Graphics;
+  /** Id of the robot to drive (robots.ts); undefined or unknown means the first one. */
+  robot?: string;
 }
 
 const KEY = 'bossingyourbot.display';
 
 export function parseSettings(text: string | null): Settings {
-  let saved: { theme?: unknown; graphics?: unknown } | null | undefined;
+  let saved: { theme?: unknown; graphics?: unknown; robot?: unknown } | null | undefined;
   try {
     saved = JSON.parse(text ?? 'null') as typeof saved;
   } catch {
@@ -21,6 +23,7 @@ export function parseSettings(text: string | null): Settings {
   return {
     theme: themes.find((t) => t.id === saved?.theme) ?? defaultTheme,
     graphics: graphics === 'low' || graphics === 'normal' ? graphics : undefined,
+    robot: typeof saved?.robot === 'string' ? saved.robot : undefined,
   };
 }
 
@@ -33,9 +36,9 @@ export function loadSettings(): Settings {
   }
 }
 
-export function saveSettings({ theme, graphics }: Settings) {
+export function saveSettings({ theme, graphics, robot }: Settings) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ theme: theme.id, graphics }));
+    localStorage.setItem(KEY, JSON.stringify({ theme: theme.id, graphics, robot }));
   } catch {
     // see above
   }

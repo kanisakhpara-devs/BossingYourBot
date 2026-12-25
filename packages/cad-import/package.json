@@ -12,9 +12,11 @@
   },
   "scripts": {
     "step-to-glb": "tsx --conditions=source scripts/step-to-glb.ts",
-    "build-sample": "tsx --conditions=source scripts/build-sample-robot.ts"
+    "build-sample": "tsx --conditions=source scripts/build-sample-robot.ts",
+    "build-concept-bot": "tsx --conditions=source scripts/build-concept-bot.ts"
   },
   "dependencies": {
+    "@bossingyourbot/parts-library": "*",
     "@bossingyourbot/protocol": "*"
   }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Robot } from '@bossingyourbot/protocol';
+import { snapToWall } from '@bossingyourbot/physics';
 import type {
   MassSummary,
   MatchState,
@@ -32,6 +33,9 @@ export interface SimStatus {
 
 /** G304: touching the perimeter wall on the red side, clear of the LOADING ZONE and the FLOWERs. */
 export const START = { x: -1.586, y: 0, heading: 0 };
+
+/** START with this robot's own back against the wall. */
+export const startFor = (robot: Robot) => snapToWall(robot.collider, START);
 
 /** Runs the physics worker for one robot. Snapshots go into a ref (read every frame), not React state. */
 export function useSim(
@@ -73,7 +77,7 @@ export function useSim(
       type: 'load',
       robot,
       mass,
-      start: START,
+      start: startFor(robot),
       field: field.meshes,
       pieces: field.pieces,
       shell,

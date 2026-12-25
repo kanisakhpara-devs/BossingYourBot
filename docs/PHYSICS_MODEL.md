@@ -152,6 +152,7 @@ we will tune `rollerFriction` to match.
 | goBILDA GripForce 104 mm mecanum wheel mass | 0.25 kg | Guess; goBILDA lists the set, not one wheel | Weigh one wheel |
 | Robot total mass | 10 kg, as a solid box the size of the robot | Guess | Weigh the robot |
 | Which side of the Starter Bot is the front | CAD −y | Assumption | Look at the real robot |
+| Concept Bot 1 mass | 11.7 kg | CAD volumes + listed motor and servo masses + 1 kg guessed for parts without one | Nothing to weigh: it has not been built |
 | POLLEN / NECTAR mass | 22 g / 37 g | The maker's 5 in ball (71 g, AndyMark listing) scaled by area; CAD plastic volume gives 20 g / 39 g | Weigh one of each |
 | Rolling resistance and air drag | 3% of weight, Cd 0.5 | Guess; a plain sphere's drag | Roll a ball at a known speed and measure how far it goes |
 | Ball bounce (restitution) and friction | 0.4 / 0.5 | Guess | Drop a ball on a tile from 1 m and measure the bounce height (restitution ≈ √(h/1 m)) |

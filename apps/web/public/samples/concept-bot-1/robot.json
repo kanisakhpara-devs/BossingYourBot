@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 1,
+  "id": "concept-bot-1",
+  "name": "Concept Bot 1",
+  "notes": "An example robot designed by an AI, not built or tested. Built by packages/cad-import/scripts/build-concept-bot.ts. Only its drivetrain is simulated.",
+  "source": {
+    "kind": "sample",
+    "ref": "Concept Bot 1 CAD",
+    "importedAt": "2026-12-25"
+  },
+  "parts": [
+    {
+      "id": "robot",
+      "name": "Whole robot",
+      "cadName": "Concept Bot 1",
+      "mass": {
+        "value": 11.6704,
+        "origin": "estimated",
+        "note": "UNVERIFIED: CAD volumes, listed motor and servo masses, and 1 kg for parts without one"
+      },
+      "com": {
+        "value": [
+          -0.001,
+          0,
+          0.1515
+        ],
+        "origin": "estimated",
+        "note": "centre of the bounding box"
+      },
+      "inertia": {
+        "value": [
+          0.2904,
+          0.2827,
+          0.3946,
+          0,
+          0,
+          0
+        ],
+        "origin": "estimated",
+        "note": "solid box the size of the robot"
+      },
+      "material": "aluminium",
+      "groupId": "chassis",
+      "pose": {
+        "p": [
+          0,
+          0,
+          0
+        ],
+        "q": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "chassis",
+      "name": "Chassis",
+      "partIds": [
+        "robot"
+      ]
+    }
+  ],
+  "joints": [],
+  "actuators": [
+    {
+      "id": "frontLeft",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0019",
+      "hwName": "left_front_drive",
+      "direction": "REVERSE",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "frontRight",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0019",
+      "hwName": "right_front_drive",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "backLeft",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0019",
+      "hwName": "left_back_drive",
+      "direction": "REVERSE",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "backRight",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0019",
+      "hwName": "right_back_drive",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    }
+  ],
+  "transmissions": [],
+  "mechanisms": [
+    {
+      "id": "drive",
+      "name": "Drivetrain",
+      "partIds": [],
+      "source": "auto",
+      "type": "drivetrain",
+      "kind": "mecanum",
+      "wheels": [
+        {
+          "id": "frontLeft",
+          "partIds": [],
+          "position": [
+            0.168,
+            0.2085,
+            0
+          ],
+          "forward": [
+            -1,
+            0,
+            0
+          ],
+          "radius": {
+            "value": 0.0519,
+            "origin": "cad"
+          },
+          "rollerAngle": -0.7853981633974483,
+          "actuatorId": "frontLeft"
+        },
+        {
+          "id": "frontRight",
+          "partIds": [],
+          "position": [
+            0.168,
+            -0.2085,
+            0
+          ],
+          "forward": [
+            1,
+            0,
+            0
+          ],
+          "radius": {
+            "value": 0.0519,
+            "origin": "cad"
+          },
+          "rollerAngle": 0.7853981633974483,
+          "actuatorId": "frontRight"
+        },
+        {
+          "id": "backLeft",
+          "partIds": [],
+          "position": [
+            -0.168,
+            0.2085,
+            0
+          ],
+          "forward": [
+            -1,
+            0,
+            0
+          ],
+          "radius": {
+            "value": 0.0519,
+            "origin": "cad"
+          },
+          "rollerAngle": 0.7853981633974483,
+          "actuatorId": "backLeft"
+        },
+        {
+          "id": "backRight",
+          "partIds": [],
+          "position": [
+            -0.168,
+            -0.2085,
+            0
+          ],
+          "forward": [
+            1,
+            0,
+            0
+          ],
+          "radius": {
+            "value": 0.0519,
+            "origin": "cad"
+          },
+          "rollerAngle": -0.7853981633974483,
+          "actuatorId": "backRight"
+        }
+      ],
+      "friction": {
+        "value": 0.9,
+        "origin": "estimated"
+      },
+      "rollerFriction": {
+        "value": 0.02,
+        "origin": "estimated"
+      }
+    }
+  ],
+  "rollers": [],
+  "sensors": [],
+  "collider": {
+    "halfExtents": [
+      0.223,
+      0.2274,
+      0.1515
+    ],
+    "center": [
+      -0.001,
+      0,
+      0.1515
+    ]
+  }
+}
