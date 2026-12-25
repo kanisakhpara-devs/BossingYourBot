@@ -5,6 +5,7 @@ import { writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_BACKEND_PORT, type BackendReadyMessage } from '@bossingyourbot/protocol';
+import { checkForUpdates } from './updater.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The installed app has everything next to this file (scripts/bundle.mjs); in the repo it is spread over the packages.
@@ -86,6 +87,8 @@ async function createWindow(): Promise<void> {
   }
 }
 
+app.setAppUserModelId('com.bossbotix.bossingyourbot'); // Windows shows no notifications without it; same as appId
+
 // a second start brings the open window forward instead
 if (!app.requestSingleInstanceLock()) app.exit(0);
 app.on('second-instance', () => {
@@ -97,6 +100,10 @@ app.on('second-instance', () => {
 app
   .whenReady()
   .then(createWindow)
+  .then(() => {
+    if (installed)
+      void checkForUpdates().catch((e: unknown) => console.error('[desktop] update check failed:', e));
+  })
   .catch((err: unknown) => {
     const hint = isProd
       ? ''

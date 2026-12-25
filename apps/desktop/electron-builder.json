@@ -7,7 +7,12 @@
   "files": ["**/*"],
   "electronLanguages": ["en-US"],
   "npmRebuild": false,
-  "publish": null,
+  "publish": { "provider": "github", "owner": "kanisakhpara-devs", "repo": "BossingYourBot" },
   "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "icon/icon.png" },
-  "nsis": { "oneClick": true, "perMachine": false, "artifactName": "BossingYourBot-Setup.${ext}" }
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "include": "installer.nsh",
+    "artifactName": "BossingYourBot-Setup.${ext}"
+  }
 }

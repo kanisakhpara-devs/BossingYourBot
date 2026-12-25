@@ -15,7 +15,7 @@
     "build:packages": "tsc -b packages/protocol packages/parts-library packages/physics packages/backend",
     "build": "npm run build:packages && npm run build -w @bossingyourbot/web && npm run build -w @bossingyourbot/desktop",
     "start:desktop": "npm run build && cross-env BOSSINGYOURBOT_PROD=1 npm run start -w @bossingyourbot/desktop",
-    "installer": "npm run build && node apps/desktop/scripts/bundle.mjs && electron-builder --projectDir apps/desktop --config electron-builder.json --win",
+    "installer": "npm run build && node apps/desktop/scripts/bundle.mjs && electron-builder --projectDir apps/desktop --config electron-builder.json --win --publish never",
     "smoke:desktop": "npm run build && cross-env BOSSINGYOURBOT_PROD=1 BOSSINGYOURBOT_SMOKE_PNG=smoke-desktop.png npm run start -w @bossingyourbot/desktop",
     "lint": "eslint .",
     "format": "prettier --write .",

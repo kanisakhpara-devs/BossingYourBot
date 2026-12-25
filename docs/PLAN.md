@@ -106,7 +106,7 @@ Timer, periods, scoring, automatic NECTAR, sounds and results. See PHYSICS_MODEL
 
 ### M15 Themes and low graphics, M17 Installer (DONE 2026-12-24)
 Six themes (final colours in `themes.ts`; section 6 below has the first proposal), low graphics with an automatic speed check, and a one-click
-Windows installer without Node. Not done: metric/inch units, code signing, automatic updates.
+Windows installer without Node. Not done: metric/inch units, code signing.
 
 ### M7–M17
 Broken into tasks when we reach them; the brief already lists their contents well. I will not plan them in detail now because M2–M6 will change them.

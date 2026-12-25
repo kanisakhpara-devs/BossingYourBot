@@ -10,7 +10,11 @@ the timer, sounds and live score. No team code yet, so you drive in AUTO too.
 
 **With the installer (Windows):** download it from https://bossingyourbot.bossbotix.org and double-click `BossingYourBot-Setup.exe`. It installs itself,
 opens, and puts an icon on your desktop. Windows may say it protected your PC, because BossingYourBot is not signed:
-click **More info**, then **Run anyway**. To update, run the newer installer.
+click **More info**, then **Run anyway**.
+
+It keeps itself up to date: at every start it checks GitHub for a newer version, downloads only the parts that changed, and
+installs them when you close it. If an update needs the whole app again, it asks first. Version 0.1.0 cannot do this yet:
+install the next version by hand once.
 
 **From GitHub:**
 
@@ -90,7 +94,8 @@ in a gamepad. The camera, driving mode, launcher target and reset can also be cl
 How the physics works and which numbers are guesses: `docs/PHYSICS_MODEL.md`. How the robot and field models are
 built from CAD: `docs/samples/README.md`.
 
-BossingYourBot runs only on your computer: no accounts, no cloud, no telemetry.
+BossingYourBot runs only on your computer: no accounts, no cloud, no telemetry. The installed app contacts only GitHub, to
+check for updates.
 
 ## Development
 
@@ -112,6 +117,12 @@ npm install
 Do not run `npm run dev` and `npm run dev:desktop` at the same time: both use backend port 47820.
 
 The first desktop start downloads Electron (about 100 MB, once).
+
+## Releasing a new version
+
+Push a tag with a higher number, such as `v0.2.0`. GitHub tests the code, builds the installer and publishes it, and
+installed apps pick it up at their next start. The tag sets the version. Every release needs its `.exe`, `.blockmap` and
+`latest.yml`; the updater compares block maps to download only what changed, so keep the old releases too.
 
 ## Layout
 

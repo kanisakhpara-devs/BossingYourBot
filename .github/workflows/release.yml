@@ -1,5 +1,7 @@
 # Push a tag like v0.1.0 and GitHub tests the code, builds the Windows installer and publishes it as a release.
-# bossingyourbot.bossbotix.org always links to the newest one.
+# bossingyourbot.bossbotix.org always links to the newest one, and installed apps update themselves to it.
+# The .blockmap and latest.yml are what they read to download only the parts that changed: never leave them out, and never
+# delete an old release's .blockmap.
 name: Release
 on:
   push:
@@ -19,7 +21,9 @@ jobs:
       # npm no longer downloads Electron itself on install
       - run: node node_modules/electron/install.js
       - run: npm test
+      # the tag is the version: with an older number inside, installed apps would not see the update
+      - run: npm version ($env:GITHUB_REF_NAME.TrimStart('v')) --no-git-tag-version --allow-same-version -w @bossingyourbot/desktop
       - run: npm run installer
-      - run: gh release create ${{ github.ref_name }} apps/desktop/build/installer/BossingYourBot-Setup.exe --title "BossingYourBot ${{ github.ref_name }}" --generate-notes
+      - run: gh release create ${{ github.ref_name }} apps/desktop/build/installer/BossingYourBot-Setup.exe apps/desktop/build/installer/BossingYourBot-Setup.exe.blockmap apps/desktop/build/installer/latest.yml --title "BossingYourBot ${{ github.ref_name }}" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
