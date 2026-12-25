@@ -534,19 +534,38 @@
           landing = false;
         };
 
+        const wait = (on) => {
+          start.disabled = on;
+          word.textContent = on ? 'Loading' : 'Click to start';
+        };
+        // Safari only plays a video it can ask for in pieces, and Cloudflare always sends the whole file.
+        // So when it gives up, download all of it first, then wait for a click (sound needs a fresh one).
+        let whole = false;
+        let fetching = false;
+        const getWhole = async () => {
+          whole = fetching = true;
+          wait(true);
+          try {
+            const r = await fetch('film.mp4');
+            if (!r.ok) throw new Error(r.status);
+            video.src = URL.createObjectURL(await r.blob());
+          } catch {
+            $('.replay').hidden = true;
+            if (root.classList.contains('film-on')) land(700);
+          }
+          fetching = false;
+          wait(false);
+        };
         const play = async () => {
-          start.disabled = true;
-          word.textContent = 'Loading';
+          wait(true);
           video.volume = 1;
           try {
             await video.play();
             root.classList.add('film-rolling');
           } catch {
-            // it was skipped while loading, or cannot play here: either way, on to the page
-            land(700);
+            // skipped, or it needs another click; a film that cannot play fires 'error' below
           }
-          start.disabled = false;
-          word.textContent = 'Click to start';
+          wait(fetching);
         };
         const skip = () => {
           const quiet = setInterval(() => {
@@ -566,6 +585,7 @@
           if (video.currentTime > 18.1) land(1200); // the letters have settled; the last chord rings on over the page
         });
         video.addEventListener('error', () => {
+          if (!whole) return getWhole();
           $('.replay').hidden = true;
           if (root.classList.contains('film-on')) land(700);
         });
