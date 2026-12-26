@@ -234,6 +234,112 @@ button {
   bottom: 18px;
 }
 
+/* Home: the name across the driver's view of the field, and the start panel where the controls will be */
+.home-button {
+  margin: 8px 4px 0 -10px;
+}
+.home-button + .display-button {
+  margin-left: 0;
+}
+.brand-home {
+  z-index: 1;
+  left: 32px;
+  top: 28px;
+}
+.brand-home h1 {
+  font-size: clamp(40px, 9.4vw, 148px);
+}
+.brand-home p {
+  margin-top: 12px;
+  font-size: 18px;
+  color: var(--sb-text);
+}
+/* clear of the name */
+.notices-home {
+  top: auto;
+  bottom: 18px;
+}
+.deck.home {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 24px 48px;
+  padding: 24px 32px 28px;
+}
+.home h2 {
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.home-robots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.home-robots button {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 270px;
+  padding: 14px 16px;
+  border: 2px solid var(--sb-border);
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+}
+.home-robots button:hover {
+  background: var(--sb-bg);
+}
+.home-robots button[aria-pressed='true'] {
+  border-color: var(--sb-accent);
+}
+.home-robots b {
+  font-size: 18px;
+}
+.home-go {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: end;
+  gap: 14px 10px;
+}
+.home-drive,
+.home-match {
+  min-height: 64px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--sb-border);
+  font-size: 20px;
+  font-weight: 700;
+}
+.home-drive {
+  padding: 0 56px;
+  background: var(--sb-accent);
+  color: var(--sb-on-accent);
+}
+.home-match:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.home-go .update {
+  grid-column: 1 / -1;
+}
+.update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.update-now {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--sb-accent2);
+  color: var(--sb-on-accent);
+  font-weight: 650;
+}
+
 /* Match */
 .start-match,
 .quiet {

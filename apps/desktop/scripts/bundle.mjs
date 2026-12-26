@@ -1,5 +1,5 @@
 // Collects everything the installed app needs in apps/desktop/build/app, with no node_modules:
-//   main.js (window), backend.js (local server), web/ (the built UI). electron-builder packs that folder.
+//   main.js (window), preload.cjs (its link to the page), backend.js (local server), web/ (the built UI). electron-builder packs that folder.
 import { build } from 'esbuild';
 import { cp, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +22,7 @@ await build({
   },
   logLevel: 'info',
 });
+await cp(at('../dist/preload.cjs'), out + 'preload.cjs');
 await cp(at('../../web/dist'), out + 'web', { recursive: true });
 await writeFile(
   out + 'package.json',

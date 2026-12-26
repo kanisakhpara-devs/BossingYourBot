@@ -1,8 +1,9 @@
 // Keeps the installed app up to date from its GitHub releases. It checks at every start, downloads only the parts of the
-// installer that changed since the installed version (electron-updater's block maps), and installs when the app closes, so
-// a match is never interrupted.
-import { Notification } from 'electron';
+// installer that changed since the installed version (electron-updater's block maps), and installs when the app closes, or
+// when the driver presses the update button, so a match is never interrupted.
+import { app, Notification } from 'electron';
 import electronUpdater from 'electron-updater';
+import type { UpdateStatus } from '@bossingyourbot/protocol';
 
 class PatchUpdater extends electronUpdater.NsisUpdater {
   allowFullDownload = false;
@@ -18,34 +19,60 @@ class PatchUpdater extends electronUpdater.NsisUpdater {
 }
 class FullDownloadNeeded extends Error {}
 
-const tell = (title: string, body: string, onClick?: () => void) => {
-  const n = new Notification({ title, body });
-  if (onClick) n.on('click', onClick);
-  n.show();
-};
+const tell = (title: string, body: string) => new Notification({ title, body }).show();
 
-export async function checkForUpdates(): Promise<void> {
-  const updater = new PatchUpdater();
-  updater.logger = console;
-  updater.autoDownload = false;
-  updater.on('error', () => {}); // already logged; without a listener it would crash the app
-  updater.on('update-downloaded', ({ version }) =>
-    tell(`BossingYourBot ${version} is ready`, 'It installs by itself when you close the app.'),
-  );
-  // offline, or GitHub is down: the next start tries again
-  const found = await updater.checkForUpdates().catch(() => null);
-  if (!found?.isUpdateAvailable) return;
-  await updater.downloadUpdate().catch((e: unknown) => {
-    if (!(e instanceof FullDownloadNeeded)) return;
+export class Updates {
+  private readonly updater = new PatchUpdater();
+  status: UpdateStatus = { version: app.getVersion(), state: 'checking' };
+
+  constructor(private readonly onChange: (s: UpdateStatus) => void) {
+    this.updater.logger = console;
+    this.updater.autoDownload = false;
+    this.updater.on('error', () => {}); // already logged; without a listener it would crash the app
+    this.updater.on('download-progress', ({ percent }) => this.set({ percent: Math.floor(percent) }));
+    this.updater.on('update-downloaded', ({ version }) => {
+      this.set({ state: 'ready', next: version });
+      tell(
+        `BossingYourBot ${version} is ready`,
+        'It installs when you close the app, or press Restart and update.',
+      );
+    });
+  }
+
+  private set(s: Partial<UpdateStatus>) {
+    this.status = { ...this.status, ...s };
+    this.onChange(this.status);
+  }
+
+  async check(): Promise<void> {
+    this.set({ state: 'checking' });
+    const found = await this.updater.checkForUpdates().catch(() => null);
+    if (!found) return this.set({ state: 'failed' }); // offline, or GitHub is down
+    if (!found.isUpdateAvailable) return this.set({ state: 'newest' });
     const { version, files } = found.updateInfo;
-    const size = files[0]?.size ? ` (${Math.round(files[0].size / 1e6)} MB)` : '';
-    tell(
-      `BossingYourBot ${version} is out`,
-      `This update needs the whole app${size}. Click here to download it.`,
-      () => {
-        updater.allowFullDownload = true;
-        void updater.downloadUpdate().catch(() => {});
-      },
-    );
-  });
+    this.set({ next: version, megabytes: Math.round((files[0]?.size ?? 0) / 1e6) });
+    await this.download();
+  }
+
+  private async download() {
+    this.set({ state: 'downloading', percent: 0 });
+    try {
+      await this.updater.downloadUpdate();
+    } catch (e) {
+      const big = e instanceof FullDownloadNeeded;
+      this.set({ state: big ? 'big' : 'failed' });
+      if (big) tell(`BossingYourBot ${this.status.next} is out`, 'Open the home page to download it.');
+    }
+  }
+
+  /** The update button. */
+  async go(): Promise<void> {
+    const { state } = this.status;
+    if (state === 'ready')
+      this.updater.quitAndInstall(true, true); // no installer window, and open again after
+    else if (state === 'big') {
+      this.updater.allowFullDownload = true;
+      await this.download();
+    } else if (state === 'failed' || state === 'newest') await this.check();
+  }
 }

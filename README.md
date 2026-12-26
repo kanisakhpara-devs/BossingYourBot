@@ -52,9 +52,15 @@ steps 6 and 7.
 - `EADDRINUSE`: port 8000 is already in use. BossingYourBot may already be running in another window.
 - The page does not load: check that the black window is still open and shows the "listening" line.
 
+## The home page
+
+The app opens here. Pick a robot, then **Drive** to practise or **Play a match**. **Home**, at the top left while driving, brings
+you back; a match waits, paused. The installed app also shows its version here. When an update is ready, press **Restart and
+update**, or just close the app and it installs by itself.
+
 ## Choosing a robot
 
-Pick one under **Robot**, at the top left. Changing it resets the field.
+Pick one on the home page, or under **Robot** at the top left while driving. Changing it resets the field.
 
 - **goBILDA Starter Bot**: drives, picks up POLLEN and shoots.
 - **Concept Bot 1**: an example robot designed by an AI, never built or tested. It holds 4 balls.

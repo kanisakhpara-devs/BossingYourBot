@@ -21,6 +21,28 @@ export type ServerMessage =
 /** UI → backend over the /ws WebSocket. */
 export type ClientMessage = { type: 'ping'; t: number };
 
+/** Where the installed app is with its updates, Electron main → UI (apps/desktop/src/preload.cts). */
+export interface UpdateStatus {
+  /** The version that is running. */
+  version: string;
+  /** big: it cannot patch this version, so the driver has to agree to download the whole app. */
+  state: 'checking' | 'newest' | 'failed' | 'downloading' | 'big' | 'ready';
+  /** The newer version, once there is one. */
+  next?: string;
+  percent?: number;
+  /** Size of the whole app. */
+  megabytes?: number;
+}
+
+/** What the desktop window adds to the page as `window.desktop`; a normal browser has none of it. */
+export interface DesktopBridge {
+  /** Undefined when the app is not installed (npm run start:desktop). */
+  updateStatus(): Promise<UpdateStatus | undefined>;
+  onUpdateStatus(listener: (s: UpdateStatus) => void): void;
+  /** Does what the status calls for: check again, download the whole app, or restart into the new version. */
+  update(): Promise<void>;
+}
+
 /** Backend → Electron main, over the utilityProcess parent port. */
 export type BackendReadyMessage = { type: 'ready'; port: number };
 

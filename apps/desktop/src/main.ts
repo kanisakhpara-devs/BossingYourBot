@@ -1,11 +1,11 @@
 // Electron shell. It owns the window and the backend process, nothing else: all app logic lives in
 // the backend (Node) and the web UI, so the browser on localhost and the desktop app run the same code.
-import { app, BrowserWindow, dialog, shell, utilityProcess, type UtilityProcess } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell, utilityProcess, type UtilityProcess } from 'electron';
 import { writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_BACKEND_PORT, type BackendReadyMessage } from '@bossingyourbot/protocol';
-import { checkForUpdates } from './updater.js';
+import { Updates } from './updater.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The installed app has everything next to this file (scripts/bundle.mjs); in the repo it is spread over the packages.
@@ -20,6 +20,12 @@ const DEV_URL = 'http://127.0.0.1:5173';
 const APP_PORT = 47821;
 
 let backend: UtilityProcess | undefined;
+
+const updates = installed
+  ? new Updates((s) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('update:status', s)))
+  : undefined;
+ipcMain.handle('update:status', () => updates?.status);
+ipcMain.handle('update:go', () => updates?.go());
 
 function startBackend(port: number): Promise<number> {
   return new Promise((ok, fail) => {
@@ -59,7 +65,12 @@ async function createWindow(): Promise<void> {
     title: 'BossingYourBot',
     autoHideMenuBar: true,
     backgroundColor: '#143C2A', // BossBotix bg, avoids a white flash before the UI paints
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      preload: join(here, 'preload.cjs'),
+    },
   });
   const appUrl = isProd ? `http://127.0.0.1:${port}/` : DEV_URL;
 
@@ -100,10 +111,7 @@ app.on('second-instance', () => {
 app
   .whenReady()
   .then(createWindow)
-  .then(() => {
-    if (installed)
-      void checkForUpdates().catch((e: unknown) => console.error('[desktop] update check failed:', e));
-  })
+  .then(() => void updates?.check().catch((e: unknown) => console.error('[desktop] update check failed:', e)))
   .catch((err: unknown) => {
     const hint = isProd
       ? ''

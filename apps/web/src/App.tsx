@@ -16,6 +16,8 @@ import { FieldScene } from './FieldScene';
 import { CameraRig, RobotView, type CameraMode, type Pose2 } from './RobotView';
 import { PiecesView } from './PiecesView';
 import { HivesView } from './HivesView';
+import { Home } from './Home';
+import { Update, useUpdate } from './update';
 import { ControlDeck } from './ControlDeck';
 import { Scoreboard } from './Scoreboard';
 import { PlacementView } from './PlacementView';
@@ -72,6 +74,8 @@ export function App() {
   const [overlays, setOverlays] = useState(false);
   const [fieldCentric, setFieldCentric] = useState(false);
   const [deck, setDeck] = useState(true);
+  const [home, setHome] = useState(true);
+  const update = useUpdate();
   const [launcherTarget, setLauncherTarget] = useState(LAUNCHER_TARGET_VELOCITY);
   const target = useRef(LAUNCHER_TARGET_VELOCITY);
   const pose = useRef<Pose2>({ ...START });
@@ -90,7 +94,7 @@ export function App() {
   const [placing, setPlacing] = useState<CameraMode>();
   const input = useDriverInput((cmd, pad) =>
     sim.send(
-      placing
+      placing || home
         ? { type: 'drive', cmd: { forward: 0, left: 0, turn: 0 }, pad: NEUTRAL, fieldCentric: false }
         : { type: 'drive', cmd, pad, fieldCentric: fc.current },
     ),
@@ -174,6 +178,16 @@ export function App() {
     endPlacing();
     sim.send({ type: 'startMatch', start });
   };
+  /** The field, and a match, wait while the driver is on the home page. */
+  const goHome = () => {
+    if (placing) endPlacing();
+    sim.send({ type: 'pause', paused: true });
+    setHome(true);
+  };
+  const leaveHome = () => {
+    sim.send({ type: 'pause', paused: false });
+    setHome(false);
+  };
   const stepTarget = (direction: 1 | -1) => {
     // goBILDA's 6000 RPM launcher motor tops out near 2800 ticks/s unloaded
     const t = Math.min(Math.max(target.current + direction * 50, 500), 2600);
@@ -184,7 +198,8 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || (e.target instanceof HTMLElement && e.target.closest('input,textarea,select'))) return;
+      if (home || e.repeat || (e.target instanceof HTMLElement && e.target.closest('input,textarea,select')))
+        return;
       const turn = { KeyQ: 1, KeyE: -1 }[e.code];
       const nudge = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
       if (placing && turn && robot)
@@ -230,36 +245,45 @@ export function App() {
           {field?.glb && <HivesView dir={FIELD_DIR} meshes={field.meshes} snapsRef={sim.snaps} />}
           {placing && <PlacementView onMove={moveTo} />}
           {/* Camera work is in Three's world frame, so being inside <ZUp> does not affect it. */}
-          <CameraRig mode={camera} poseRef={pose} />
+          <CameraRig mode={home ? 'driver' : camera} poseRef={pose} />
         </FieldScene>
-        <div className="brand">
+        <div className={home ? 'brand brand-home' : 'brand'}>
           <h1>BossingYourBot</h1>
-          <p>BossBotix, FTC 33829</p>
-          <label className="robot-picker">
-            Robot
-            <select
-              value={sample.id}
-              onChange={(e) => {
-                e.target.blur(); // or the driving keys would pick robots
-                chooseRobot(e.target.value);
-              }}
-            >
-              {robots.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <DisplayMenu settings={settings} graphics={graphics} onChange={setSettings} />
+          <p>
+            {home ? 'Practise BIOBUZZ without a field. By BossBotix, FTC 33829.' : 'BossBotix, FTC 33829'}
+          </p>
+          {!home && (
+            <>
+              <label className="robot-picker">
+                Robot
+                <select
+                  value={sample.id}
+                  onChange={(e) => {
+                    e.target.blur(); // or the driving keys would pick robots
+                    chooseRobot(e.target.value);
+                  }}
+                >
+                  {robots.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="quiet home-button" onClick={goHome}>
+                Home
+              </button>
+              <DisplayMenu settings={settings} graphics={graphics} onChange={setSettings} />
+            </>
+          )}
         </div>
         {!sim.status.ready && !loadError && !sim.status.error && (
           <div className="loading" role="status">
             Loading the robot and field…
           </div>
         )}
-        <div className="notices">
-          {sim.status.ready && (
+        <div className={home ? 'notices notices-home' : 'notices'}>
+          {!home && sim.status.ready && (
             <Scoreboard
               match={match}
               problems={problems}
@@ -270,6 +294,11 @@ export function App() {
               onPlace={beginPlacing}
               onPlaced={endPlacing}
             />
+          )}
+          {!home && !match && (update?.state === 'ready' || update?.state === 'big') && (
+            <div className="notice">
+              <Update status={update} />
+            </div>
           )}
           {loadError && (
             <div className="notice notice-problem" role="alert">
@@ -301,13 +330,30 @@ export function App() {
             </div>
           )}
         </div>
-        {!deck && (
+        {!home && !deck && (
           <button type="button" className="show-deck" onClick={() => setDeck(true)}>
             Show controls <kbd className="key">H</kbd>
           </button>
         )}
       </main>
-      {deck && (
+      {home && (
+        <Home
+          robot={sample.id}
+          onRobot={chooseRobot}
+          matchRunning={match !== undefined && match.period !== 'final'}
+          onDrive={leaveHome}
+          onMatch={
+            sim.status.ready && !problems.length
+              ? () => {
+                  leaveHome();
+                  startMatch();
+                }
+              : undefined
+          }
+          update={update}
+        />
+      )}
+      {!home && deck && (
         <ControlDeck
           padRef={input.pad}
           gamepad={input.padName !== undefined}
