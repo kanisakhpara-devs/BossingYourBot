@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "id": "concept-bot-1",
   "name": "Concept Bot 1",
-  "notes": "An example robot designed by an AI, not built or tested. Built by packages/cad-import/scripts/build-concept-bot.ts. Only its drivetrain is simulated.",
+  "notes": "An example robot designed by an AI, not built or tested. Built by packages/cad-import/scripts/build-concept-bot.ts. Balls inside it follow the ball path in its CAD (packages/physics/src/carousel.ts).",
   "source": {
     "kind": "sample",
     "ref": "Concept Bot 1 CAD",
-    "importedAt": "2026-12-25"
+    "importedAt": "2026-12-26"
   },
   "parts": [
     {
@@ -63,9 +63,271 @@
       "partIds": [
         "robot"
       ]
+    },
+    {
+      "id": "carousel",
+      "name": "carousel",
+      "partIds": []
+    },
+    {
+      "id": "gate",
+      "name": "gate",
+      "partIds": []
+    },
+    {
+      "id": "turret",
+      "name": "turret",
+      "partIds": []
+    },
+    {
+      "id": "hood",
+      "name": "hood",
+      "partIds": []
+    },
+    {
+      "id": "lift1",
+      "name": "lift1",
+      "partIds": []
+    },
+    {
+      "id": "lift2",
+      "name": "lift2",
+      "partIds": []
+    },
+    {
+      "id": "lift3",
+      "name": "lift3",
+      "partIds": []
+    },
+    {
+      "id": "lift4",
+      "name": "lift4",
+      "partIds": []
+    },
+    {
+      "id": "cradle",
+      "name": "cradle",
+      "partIds": []
     }
   ],
-  "joints": [],
+  "joints": [
+    {
+      "id": "carousel",
+      "kind": "revolute",
+      "parent": "chassis",
+      "child": "carousel",
+      "origin": [
+        0.05,
+        0,
+        0.0519
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          -3.1416,
+          3.1416
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "gate",
+      "kind": "revolute",
+      "parent": "chassis",
+      "child": "gate",
+      "origin": [
+        0.05,
+        0,
+        -0.0001
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.9774
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "turret",
+      "kind": "revolute",
+      "parent": "chassis",
+      "child": "turret",
+      "origin": [
+        -0.022,
+        0,
+        0.1489
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          -2.0071,
+          2.0071
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "hood",
+      "kind": "revolute",
+      "parent": "turret",
+      "child": "hood",
+      "origin": [
+        0.057,
+        0,
+        0.2119
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.4189
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "lift1",
+      "kind": "prismatic",
+      "parent": "chassis",
+      "child": "lift1",
+      "origin": [
+        -0.1735,
+        0.033,
+        0.0439
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.14
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "lift2",
+      "kind": "prismatic",
+      "parent": "lift1",
+      "child": "lift2",
+      "origin": [
+        -0.1735,
+        0.0205,
+        0.0439
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.14
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "lift3",
+      "kind": "prismatic",
+      "parent": "lift2",
+      "child": "lift3",
+      "origin": [
+        -0.1735,
+        0.008,
+        0.0439
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.14
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "lift4",
+      "kind": "prismatic",
+      "parent": "lift3",
+      "child": "lift4",
+      "origin": [
+        -0.1735,
+        -0.0045,
+        0.0439
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.14
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "cradle",
+      "kind": "revolute",
+      "parent": "lift4",
+      "child": "cradle",
+      "origin": [
+        -0.213,
+        -0.017,
+        0.0619
+      ],
+      "axis": [
+        0,
+        -1,
+        0
+      ],
+      "limits": {
+        "value": [
+          0,
+          1.8326
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    }
+  ],
   "actuators": [
     {
       "id": "frontLeft",
@@ -98,6 +360,30 @@
       "hwName": "right_back_drive",
       "direction": "FORWARD",
       "zeroPower": "BRAKE"
+    },
+    {
+      "id": "intake",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0019",
+      "hwName": "intake",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "feed",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0019",
+      "hwName": "feed",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "launcher",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0001",
+      "hwName": "launcher",
+      "direction": "FORWARD",
+      "zeroPower": "FLOAT"
     }
   ],
   "transmissions": [],
@@ -201,7 +487,228 @@
       }
     }
   ],
-  "rollers": [],
+  "rollers": [
+    {
+      "id": "intakeLower",
+      "name": "Lower intake roller",
+      "actuatorId": "intake",
+      "center": [
+        0.1924,
+        0,
+        0.0874
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.024,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.083,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1,
+        "origin": "cad",
+        "note": "equal belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (carousel.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (carousel.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "intakeUpper",
+      "name": "Upper intake roller",
+      "actuatorId": "intake",
+      "center": [
+        0.15,
+        0,
+        0.1399
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.024,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.053,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1,
+        "origin": "cad",
+        "note": "equal belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (carousel.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (carousel.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "feedRear",
+      "name": "Rear feed roller",
+      "actuatorId": "feed",
+      "center": [
+        -0.0765,
+        0,
+        0.1179
+      ],
+      "axis": [
+        0,
+        -1,
+        0
+      ],
+      "radius": {
+        "value": 0.024,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.008,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1.4,
+        "origin": "cad",
+        "note": "42 mm to 30 mm belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (carousel.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (carousel.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "feedFront",
+      "name": "Front feed roller",
+      "actuatorId": "feed",
+      "center": [
+        0.0325,
+        0,
+        0.1179
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.024,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.008,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1.4,
+        "origin": "cad",
+        "note": "42 mm to 30 mm belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (carousel.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (carousel.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "flywheel",
+      "name": "Flywheel",
+      "actuatorId": "launcher",
+      "center": [
+        0.057,
+        0,
+        0.2119
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.048,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.016,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1,
+        "origin": "cad",
+        "note": "equal belt pulleys"
+      },
+      "inertia": {
+        "value": 0.00025,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (carousel.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (carousel.ts)"
+      },
+      "grip": "surface"
+    }
+  ],
   "sensors": [],
   "collider": {
     "halfExtents": [

@@ -3,7 +3,7 @@
 import { HIVE, hivePivot } from './hive.js';
 import type { V3 } from './rollers.js';
 import type { Robot } from '@bossingyourbot/protocol';
-import { footprintAt, WALL_INNER, type DriveSim, type PieceDef, type Pose } from './sim.js';
+import { FLOWERS, footprintAt, WALL_INNER, type DriveSim, type PieceDef, type Pose } from './sim.js';
 
 export type Alliance = 'red' | 'blue';
 export type Period = 'auto' | 'transition' | 'teleop' | 'settling' | 'final';
@@ -57,13 +57,7 @@ const side = (a: Alliance) => (a === 'red' ? 1 : -1);
 const turned = (r: Rect, a: Alliance): Rect =>
   a === 'red' ? r : { x0: -r.x1, x1: -r.x0, y0: -r.y1, y1: -r.y0 };
 
-/** FLOWER axes and scoring volume (between the middle and the top ring), from the field CAD. */
-const FLOWERS = [
-  [1.728, 0.594],
-  [-0.594, 1.728],
-  [-1.728, -0.594],
-  [0.594, -1.728],
-] as const;
+/** A FLOWER's scoring volume (between the middle and the top ring), from the field CAD. */
 const FLOWER = { radius: 0.06, z0: 0.13, z1: 0.51 };
 /** Inside of a CELL with the HIVE level: distance out from the pivot and height above it, from the field CAD. */
 const CELL = { u0: 0.24, u1: 0.55, w0: -0.08, w1: 0.335, halfWidth: 0.27 };

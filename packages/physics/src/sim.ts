@@ -8,6 +8,7 @@ import { wheelForce, type V2 } from './wheel.js';
 import { bladeContacts, rollerContact, spinRoller, type RollerDrive, type V3 } from './rollers.js';
 import { SoftShell, squashImpulse, type SquashParams } from './softShell.js';
 import { HIVE, hiveAngle, hivePivot } from './hive.js';
+import { Carousel, type CarouselCommand, type CarouselState } from './carousel.js';
 
 /**
  * How game pieces squash against the robot's shell. UNVERIFIED: stiffness and friction are guesses, tuned so
@@ -25,6 +26,8 @@ const groups = (member: number, filter: number) => (member << 16) | filter;
 const FIELD_GROUPS = groups(GROUP.field, GROUP.box | GROUP.piece);
 const BOX_GROUPS = groups(GROUP.box, GROUP.field);
 const PIECE_GROUPS = groups(GROUP.piece, GROUP.field | GROUP.box | GROUP.piece);
+/** A ball on its way out of the robot, until it is clear of the box. */
+const LEAVING_GROUPS = groups(GROUP.piece, GROUP.field | GROUP.piece);
 
 /** The robot's ball-handling geometry (hopper, ramps, hood) as one triangle mesh in the body frame. */
 export interface RobotShell {
@@ -51,6 +54,14 @@ export const FIELD_SIZE = 3.6576; // 144 in, manual TU12 §9
 export const WALL_INNER = 1.793;
 /** Top of the perimeter rails, from the same CAD (0.296 m). */
 export const WALL_HEIGHT = 0.296;
+
+/** FLOWER axes, from the field CAD. */
+export const FLOWERS = [
+  [1.728, 0.594],
+  [-0.594, 1.728],
+  [-1.728, -0.594],
+  [0.594, -1.728],
+] as const;
 
 /** A fixed triangle mesh in world coordinates (field structures from CAD, see build-field.ts). */
 export interface StaticMesh {
@@ -92,7 +103,7 @@ export const PIECE = {
   angularDamping: 0.1,
 };
 
-const AIR = 1.2; // kg/m³
+export const AIR = 1.2; // kg/m³
 /** × 1/m: how easily a push at the surface along it moves that surface (1/m + r²/I). */
 const TANGENT = 1 + 1 / PIECE.inertia;
 
@@ -162,6 +173,9 @@ export interface SimState {
   rollers: { id: string; omega: number; angle: number }[];
   /** Encoder velocity of every non-drive motor, ticks/s (what DcMotorEx.getVelocity returns). */
   motorVelocity: Record<string, number>;
+  /** Joint positions by id, rad or m. */
+  joints: Record<string, number>;
+  carousel?: CarouselState;
 }
 
 interface RollerRt {
@@ -199,6 +213,11 @@ export class DriveSim {
   private hives: { body: RAPIER.RigidBody; side: 1 | -1 }[] = [];
   private rollers: RollerRt[];
   private shell?: SoftShell;
+  /** Ball handling of a robot with a carousel joint (Concept Bot 1). */
+  readonly carousel?: Carousel;
+  private carouselCommand?: CarouselCommand;
+  /** Pieces released inside the robot's box that have not left it yet. */
+  private leaving = new Set<number>();
   private velocityTargets: Record<string, { ticks: number; pidf: VelocityPidf }> = {};
 
   constructor(
@@ -288,7 +307,6 @@ export class DriveSim {
         { x: 0, y: 0, z: 0, w: 1 },
       );
     this.world.createCollider(col, this.body);
-    this.resetPieces();
     // Game pieces meet the shell through soft-squash contacts (softShell.ts), not a Rapier collider.
     if (shell?.indices.length) this.shell = new SoftShell(shell.positions, shell.indices);
     this.rollers = robot.rollers.map((def) => {
@@ -335,6 +353,8 @@ export class DriveSim {
         angle: 0,
       };
     });
+    if (robot.joints.some((j) => j.id === 'carousel')) this.carousel = new Carousel(this);
+    this.resetPieces();
   }
 
   private readonly drivetrain: Drivetrain;
@@ -437,6 +457,22 @@ export class DriveSim {
   getVelocity(actuatorId: string) {
     const r = this.rollers.find((x) => x.def.actuatorId === actuatorId && x.ticksPerRad);
     return r ? this.motorTicks(r) : 0;
+  }
+
+  /** What the carousel robot should do from now on; undefined while it is disabled. */
+  setCarousel(cmd: CarouselCommand | undefined) {
+    this.carouselCommand = cmd;
+  }
+
+  /** Roller speed about its own axis, rad/s. */
+  rollerSpeed(id: string) {
+    return this.rollers.find((r) => r.def.id === id)!.omega;
+  }
+
+  /** Takes angular momentum (N·m·s) out of a roller: what a launched ball costs a flywheel. */
+  slowRoller(id: string, impulse: number) {
+    const r = this.rollers.find((x) => x.def.id === id)!;
+    r.omega -= impulse / r.def.inertia.value;
   }
 
   private rollerPower(r: RollerRt) {
@@ -565,7 +601,8 @@ export class DriveSim {
       };
       const reach = r.def.radius.value + r.def.halfLength.value + 0.06;
       let angular = 0;
-      for (const { def, body } of this.pieceBodies) {
+      for (const [i, { def, body }] of this.pieceBodies.entries()) {
+        if (!body.isEnabled() || this.leaving.has(i)) continue;
         const p = body.translation();
         if (Math.abs(p.x - pose.center[0]) > reach || Math.abs(p.y - pose.center[1]) > reach) continue;
         if (Math.abs(p.z - pose.center[2]) > reach) continue;
@@ -603,7 +640,20 @@ export class DriveSim {
     }
   }
 
+  /** Balls thrown out of the robot meet its box again once they are clear of it. */
+  private watchLeaving() {
+    const { center, halfExtents } = this.robot.collider;
+    for (const i of this.leaving) {
+      const { def, body } = this.pieceBodies[i]!;
+      const p = this.toBody(this.piecePosition(i));
+      if (p.every((v, k) => Math.abs(v - center[k]!) < halfExtents[k]! + def.r)) continue;
+      body.collider(0).setCollisionGroups(PIECE_GROUPS);
+      this.leaving.delete(i);
+    }
+  }
+
   step() {
+    if (this.carousel) this.powers = { ...this.powers, ...this.carousel.step(this.carouselCommand, this.dt) };
     const b = this.body;
     const rot = b.rotation();
     const heading = quatYaw(rot);
@@ -667,6 +717,7 @@ export class DriveSim {
       h.body.addTorque({ x: -HIVE.damping * h.body.angvel().x, y: 0, z: 0 }, true);
     }
     this.world.step();
+    this.watchLeaving();
     this.t += this.dt;
   }
 
@@ -694,6 +745,8 @@ export class DriveSim {
       motorVelocity: Object.fromEntries(
         this.rollers.filter((r) => r.ticksPerRad).map((r) => [r.def.actuatorId!, this.motorTicks(r)]),
       ),
+      joints: { ...this.carousel?.joints },
+      carousel: this.carousel?.state(),
     };
   }
 
@@ -708,6 +761,33 @@ export class DriveSim {
   footprint(): [number, number][] {
     const { x, y } = this.body.translation();
     return footprintAt(this.robot.collider, { x, y, heading: quatYaw(this.body.rotation()) });
+  }
+
+  pose(): Pose {
+    const { x, y } = this.body.translation();
+    return { x, y, heading: quatYaw(this.body.rotation()) };
+  }
+
+  /** Velocity of the robot's origin, yaw rate and rotation. */
+  motion() {
+    const v = this.body.linvel();
+    const spin = this.body.angvel().z;
+    const turn = this.body.rotation();
+    // linvel() is at the centre of mass
+    const [cx, cy] = rotate(turn, this.mass.com);
+    return { linear: [v.x + spin * cy, v.y - spin * cx, v.z] as V3, spin, turn };
+  }
+
+  toWorld(p: Vec3): V3 {
+    const t = this.body.translation();
+    const [x, y, z] = rotate(this.body.rotation(), p);
+    return [x + t.x, y + t.y, z + t.z];
+  }
+
+  toBody(p: Vec3): V3 {
+    const t = this.body.translation();
+    const q = this.body.rotation();
+    return rotate({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, [p[0] - t.x, p[1] - t.y, p[2] - t.z]);
   }
 
   robotSpeed() {
@@ -730,10 +810,55 @@ export class DriveSim {
     return hiveAngle(this.hives[i]!.body.rotation());
   }
 
+  /** Puts a HIVE on the damper it rests on after a TIP (tests). */
+  tipHive(i: number) {
+    const { body, side } = this.hives[i]!;
+    const half = -side * HIVE.rest;
+    body.setRotation({ x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) }, true);
+  }
+
   /** A human player sets a stock piece down on the field. */
   enterPiece(i: number, p: V3) {
     this.pieceBodies[i]!.body.setEnabled(true);
     this.placePiece(i, p);
+  }
+
+  /** The robot takes hold of a piece: it goes where carry() puts it and touches nothing. */
+  hold(i: number) {
+    this.leaving.delete(i);
+    this.placePiece(i, this.piecePosition(i));
+    this.pieceBodies[i]!.body.setEnabled(false);
+  }
+
+  carry(i: number, p: V3) {
+    this.pieceBodies[i]!.body.setTranslation({ x: p[0], y: p[1], z: p[2] }, false);
+  }
+
+  /** Lets go of a held piece at p with velocity v. `inside`: it still has to pass through the robot's box. */
+  release(i: number, p: V3, v: V3, inside = false) {
+    this.enterPiece(i, p);
+    const { body } = this.pieceBodies[i]!;
+    body.setLinvel({ x: v[0], y: v[1], z: v[2] }, true);
+    if (!inside) return;
+    body.collider(0).setCollisionGroups(LEAVING_GROUPS);
+    this.leaving.add(i);
+  }
+
+  /** On the field: not held, not waiting outside it, and not just launched. */
+  isLoose(i: number) {
+    return this.pieceBodies[i]!.body.isEnabled() && !this.leaving.has(i);
+  }
+
+  /** Whether a ball of radius r fits at p. */
+  isFree(p: V3, r: number) {
+    const hit = this.world.intersectionWithShape(
+      { x: p[0], y: p[1], z: p[2] },
+      { x: 0, y: 0, z: 0, w: 1 },
+      new RAPIER.Ball(r),
+      undefined,
+      LEAVING_GROUPS,
+    );
+    return !hit;
   }
 
   /** Teleports one game piece (by its index in `pieces`) to rest at p. */
@@ -751,8 +876,10 @@ export class DriveSim {
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     }
+    this.leaving.clear();
     for (const { def, body } of this.pieceBodies) {
       body.setEnabled(!def.stock);
+      body.collider(0).setCollisionGroups(PIECE_GROUPS);
       // Some CAD balls sink ~1.5 cm into the foam tiles, and the GARDEN corner ones 2 mm into the wall, which would
       // kick them out of the GARDEN: start them just touching instead.
       const most = def.stock ? Infinity : WALL_INNER - def.r;
@@ -767,6 +894,7 @@ export class DriveSim {
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     }
+    this.carousel?.reset();
   }
 
   free() {

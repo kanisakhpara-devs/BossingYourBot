@@ -20,6 +20,7 @@ const toThree = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y)
 /**
  * Draws the robot at the interpolated physics pose. The GLB is authored in the robot body frame (Z-up, metres);
  * wheel nodes are named "wheel:<id>" with their origin on the axle, so spinning one is a rotation about body +y.
+ * "joint:<id>" nodes sit on the joint's axis, a child joint inside its parent's node.
  */
 export function RobotView({
   snapsRef,
@@ -41,6 +42,11 @@ export function RobotView({
     () => new Map(props.robot.rollers.map((r) => [r.id, new THREE.Vector3(...r.axis).normalize()])),
     [props.robot.rollers],
   );
+  const joints = useRef<Record<string, { node: THREE.Object3D; home: THREE.Vector3 } | undefined>>({});
+  const jointAxes = useMemo(
+    () => props.robot.joints.map((j) => ({ ...j, dir: new THREE.Vector3(...j.axis).normalize() })),
+    [props.robot.joints],
+  );
   const arrows = useRef<Record<string, THREE.ArrowHelper>>({});
 
   useFrame(() => {
@@ -54,6 +60,13 @@ export function RobotView({
       const axis = axes.get(r.id);
       // node origins sit on the axle and carry no rotation of their own, so the angle is the whole rotation
       if (node && axis) node.quaternion.setFromAxisAngle(axis, r.angle);
+    }
+    for (const { id, kind, dir } of jointAxes) {
+      const j = joints.current[id];
+      const q = p.state.joints[id];
+      if (!j || q === undefined) continue;
+      if (kind === 'prismatic') j.node.position.copy(j.home).addScaledVector(dir, q);
+      else j.node.quaternion.setFromAxisAngle(dir, q);
     }
     for (const w of p.state.wheels) {
       const def = drivetrain?.wheels.find((d) => d.id === w.id);
@@ -76,7 +89,7 @@ export function RobotView({
   return (
     <group ref={group}>
       {props.glbUrl ? (
-        <RobotModel url={props.glbUrl} wheelsRef={wheels} rollersRef={rollers} />
+        <RobotModel url={props.glbUrl} wheelsRef={wheels} rollersRef={rollers} jointsRef={joints} />
       ) : (
         <mesh position={c.center}>
           <boxGeometry args={[c.halfExtents[0] * 2, c.halfExtents[1] * 2, c.halfExtents[2] * 2]} />
@@ -116,25 +129,31 @@ function RobotModel({
   url,
   wheelsRef,
   rollersRef,
+  jointsRef,
 }: {
   url: string;
   wheelsRef: MutableRefObject<Record<string, THREE.Object3D | undefined>>;
   rollersRef: MutableRefObject<Record<string, THREE.Object3D | undefined>>;
+  jointsRef: MutableRefObject<Record<string, { node: THREE.Object3D; home: THREE.Vector3 } | undefined>>;
 }) {
   const gltf = useGLTF(url);
   const scene = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
   useEffect(() => {
     const found: Record<string, THREE.Object3D> = {};
     const spun: Record<string, THREE.Object3D> = {};
+    const jointed: typeof jointsRef.current = {};
     scene.traverse((o) => {
       // GLTFLoader strips ':' from node names; the original name is kept in userData.name.
       const name = String(o.userData.name ?? o.name);
       if (name.startsWith('wheel:')) found[name.slice(6)] = o;
-      else if (name.startsWith('roller:')) spun[name.slice(7)] = o;
+      else if (name.startsWith('roller:') && !name.endsWith(' mesh')) spun[name.slice(7)] = o;
+      else if (name.startsWith('joint:') && !name.endsWith(' mesh'))
+        jointed[name.slice(6)] = { node: o, home: o.position.clone() };
     });
     wheelsRef.current = found;
     rollersRef.current = spun;
-  }, [scene, wheelsRef, rollersRef]);
+    jointsRef.current = jointed;
+  }, [scene, wheelsRef, rollersRef, jointsRef]);
   return <primitive object={scene} />;
 }
 

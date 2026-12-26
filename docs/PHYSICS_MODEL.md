@@ -57,8 +57,8 @@ the real robot.
 - Mass, centre of mass and inertia come from the robot's parts (`robotMass`), using the parallel-axis theorem.
 - Field: the floor (friction 0.6 so balls roll; the robot box still slides because its Min combine rule makes its
   friction 0), four perimeter wall boxes whose inner faces sit on the CAD rails (±1.793 m, 0.296 m tall), and
-  triangle-mesh colliders for the frame, flowers and hives, simplified from the official BIOBUZZ CAD to within 5 mm
-  (`packages/cad-import/scripts/build-field.ts`, about 15k triangles). The middle of the frame is open up to the
+  triangle-mesh colliders for the frame, flowers and hives, simplified from the official BIOBUZZ CAD to within 5 mm (FLOWERs 1 mm)
+  (`packages/cad-import/scripts/build-field.ts`, about 34k triangles). The middle of the frame is open up to the
   hive bottoms (0.81 m), so robots can drive under it from the ±y sides. The 5.5 cm sheet-metal foot bars at x = ±0.6 m
   block it from the ±x sides, because the robot box cannot climb (pitch locked).
 - HIVEs pivot on a revolute joint at 1.1165 m with stops at the CAD pose and 60° past it (hive.ts). Bi-stable because the centre of mass is 2.4 cm above the pivot (UNVERIFIED, 3 kg): tuned so 11 of 12 rows of the tip table hold (hive.test.ts); 4 NECTAR + 1 POLLEN tips one POLLEN early. The app draws each HIVE from its own model (hive-blue.glb, hive-red.glb) turned by the sim's tilt; R puts both back.
@@ -105,6 +105,21 @@ do. So every ball ↔ robot touch is computed by BossingYourBot before each Rapi
   sweeps it back under the launcher wheel, and the wheel drags it up ramp G and throws it out of the back, steeply up
   (about 3.7 m/s at 1250 ticks/s). The Starter Bot carries balls; the windmill-to-wheel handoff needs the 2 mm squeeze below.
 
+## Concept Bot 1's ball path (`carousel.ts`)
+
+- **Joints** (carousel, gate, turret, hood, four lift stages, cradle) have the axes and limits of its CAD and move at
+  their servo's or motor's speed through the CAD's gears. They are not physics bodies: a raised lift hits nothing.
+- **Inside the robot** a ball follows the CAD's path and touches nothing, so it never jams or slips, and its weight is not
+  added to the robot's. It becomes a normal ball again when it leaves, with the robot's own velocity added.
+- **Shot**: the ball leaves at half the flywheel's surface speed (UNVERIFIED), along the hood's end, and slows the flywheel
+  by the momentum it takes. The robot aims at the middle of the up CELL's mouth with drag included, and refuses shots
+  that would hit the CELL's lip from below.
+- **FLOWER**: the raised lift with the cradle tipped is 0.723 m tall in the CAD (limit 0.7365 m, R105) and the ball falls in under normal physics.
+- Measured 2026-12-26 with `scripts/try-carousel.ts`: 66 of 68 shots stayed in the empty CELL from 17 spots; all 24
+  FLOWER drops scored. With the match's NECTAR staged, 143 of 144 went in and each of 36 volleys of 4 tipped the HIVE.
+- In the CAD a POLLEN in a pocket sits about 7 mm below the feed rollers' reach. The sim lifts it anyway; a real build
+  would need larger rollers or a raised pocket floor.
+
 ## Match and scoring (`match.ts`)
 
 The referee runs in the physics worker on sim time. Rules and points are manual TU12 §9-§11; zone and volume sizes are
@@ -126,6 +141,7 @@ measured from the field CAD. Tests: `match.test.ts`.
 | Shortcut | Effect | When to upgrade |
 | --- | --- | --- |
 | Field collision meshes simplified to 5 mm (`COLLISION_ERROR_MM`) | Surfaces can be off by up to 5 mm | If a tight squeeze matters, rebuild with a smaller value |
+| Balls inside Concept Bot 1 follow a path, without contacts | It never jams, slips or drops a ball | When jams matter, or a real one is built |
 | Ball rolling resistance is angular damping 0.6 | Balls slow down roughly, not like real foam-on-plastic rolling | Roll-out test: roll a ball at a known speed and measure the distance |
 | The other three robots' pre-loaded POLLEN is scenery | 12 of the 40 POLLEN are not in play | When BossingYourBot has more than one robot |
 | Pitch and roll are locked | Robot cannot tip, wheelie or ride up on things | When we add ramps, game-piece pushing or defence |
@@ -152,6 +168,8 @@ we will tune `rollerFriction` to match.
 | goBILDA GripForce 104 mm mecanum wheel mass | 0.25 kg | Guess; goBILDA lists the set, not one wheel | Weigh one wheel |
 | Robot total mass | 10 kg, as a solid box the size of the robot | Guess | Weigh the robot |
 | Which side of the Starter Bot is the front | CAD −y | Assumption | Look at the real robot |
+| Concept Bot 1 launch speed | half the flywheel's surface speed | Usual for a wheel against a fixed hood | Film a shot of a real one |
+| Concept Bot 1 lift speed | 0.31 m/s per stage | 80% of the 312 RPM motor's free speed on a 12 mm spool | Nothing to time: it has not been built |
 | Concept Bot 1 mass | 11.7 kg | CAD volumes + listed motor and servo masses + 1 kg guessed for parts without one | Nothing to weigh: it has not been built |
 | POLLEN / NECTAR mass | 22 g / 37 g | The maker's 5 in ball (71 g, AndyMark listing) scaled by area; CAD plastic volume gives 20 g / 39 g | Weigh one of each |
 | Rolling resistance and air drag | 3% of weight, Cd 0.5 | Guess; a plain sphere's drag | Roll a ball at a known speed and measure how far it goes |

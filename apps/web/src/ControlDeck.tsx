@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { NEUTRAL, type FtcGamepad } from './input/gamepad';
 import { minVelocity } from './sim/gobildaTeleop';
+import type { CarouselState } from '@bossingyourbot/physics';
 import type { CameraMode } from './RobotView';
 
 const CAMERAS: CameraMode[] = ['chase', 'top', 'driver', 'orbit'];
@@ -49,10 +50,12 @@ function DriverInput({
   padRef,
   gamepad,
   mechanisms,
+  carousel,
 }: {
   padRef: RefObject<FtcGamepad>;
   gamepad: boolean;
   mechanisms: boolean;
+  carousel?: CarouselState;
 }) {
   const p = useLivePad(padRef);
   return (
@@ -100,6 +103,11 @@ function DriverInput({
           </Key>
           Hold to shoot
         </div>
+        {carousel && (
+          <div className={p.left_bumper ? 'action live' : 'action'}>
+            <Key on={p.left_bumper}>{gamepad ? 'LB' : 'L'}</Key> Hold to place in a FLOWER
+          </div>
+        )}
       </section>
     </>
   );
@@ -109,20 +117,27 @@ function Launcher({
   velocity,
   target,
   onStep,
+  carousel,
 }: {
   velocity: number;
   target: number;
-  onStep: (direction: 1 | -1) => void;
+  /** Absent when the robot picks its own launcher speed. */
+  onStep?: (direction: 1 | -1) => void;
+  carousel?: CarouselState;
 }) {
   const v = Math.max(0, Math.round(velocity));
-  const feeding = v > minVelocity(target);
-  const state = feeding
-    ? 'At speed, feeding'
-    : v > 50
-      ? 'Spinning'
-      : target < 1700
-        ? 'Set about 1750 to reach the HIVE'
-        : 'Ready';
+  const feeding = target > 0 && v > minVelocity(target);
+  const load =
+    carousel && `Holding ${carousel.held} of 4${carousel.nectar ? `, ${carousel.nectar} NECTAR` : ''}`;
+  const state = carousel
+    ? carousel.status || 'Ready'
+    : feeding
+      ? 'At speed, feeding'
+      : v > 50
+        ? 'Spinning'
+        : target < 1700
+          ? 'Set about 1750 to reach the HIVE'
+          : 'Ready';
   return (
     <section className={feeding ? 'launcher live' : 'launcher'} aria-label="Launcher">
       <div className="launcher-head">
@@ -138,31 +153,35 @@ function Launcher({
           </output>{' '}
           <span className="hint">ticks per second</span>
         </span>
-        <div className="target">
-          <button
-            type="button"
-            onClick={() => onStep(-1)}
-            aria-label="Lower launcher target"
-            title="Lower target ( [ )"
-          >
-            −
-          </button>
-          <span>
-            <b>{target}</b> target
-          </span>
-          <button
-            type="button"
-            onClick={() => onStep(1)}
-            aria-label="Raise launcher target"
-            title="Raise target ( ] )"
-          >
-            +
-          </button>
-        </div>
+        {onStep ? (
+          <div className="target">
+            <button
+              type="button"
+              onClick={() => onStep(-1)}
+              aria-label="Lower launcher target"
+              title="Lower target ( [ )"
+            >
+              −
+            </button>
+            <span>
+              <b>{target}</b> target
+            </span>
+            <button
+              type="button"
+              onClick={() => onStep(1)}
+              aria-label="Raise launcher target"
+              title="Raise target ( ] )"
+            >
+              +
+            </button>
+          </div>
+        ) : (
+          <span>{load}</span>
+        )}
       </div>
       <div className="gauge" aria-hidden>
         <div className="gauge-fill" style={{ transform: `scaleX(${gauge(v)})` }} />
-        <div className="gauge-target" style={{ left: `${gauge(target) * 100}%` }} />
+        <div className="gauge-target" hidden={!target} style={{ left: `${gauge(target) * 100}%` }} />
       </div>
     </section>
   );
@@ -173,7 +192,8 @@ export function ControlDeck(props: {
   gamepad: boolean;
   /** False for a robot whose intake and launcher are not simulated. */
   mechanisms: boolean;
-  launcher?: { velocity: number; target: number; onStep: (direction: 1 | -1) => void };
+  launcher?: { velocity: number; target: number; onStep?: (direction: 1 | -1) => void };
+  carousel?: CarouselState;
   camera: CameraMode;
   onCamera: (mode: CameraMode) => void;
   fieldCentric: boolean;
@@ -185,8 +205,13 @@ export function ControlDeck(props: {
 }) {
   return (
     <footer className="deck">
-      <DriverInput padRef={props.padRef} gamepad={props.gamepad} mechanisms={props.mechanisms} />
-      {props.launcher && <Launcher {...props.launcher} />}
+      <DriverInput
+        padRef={props.padRef}
+        gamepad={props.gamepad}
+        mechanisms={props.mechanisms}
+        carousel={props.carousel}
+      />
+      {props.launcher && <Launcher {...props.launcher} carousel={props.carousel} />}
       <section className="settings" aria-label="View and robot settings">
         <div className="choice" role="group" aria-label="Camera">
           {CAMERAS.map((mode, i) => (

@@ -314,11 +314,13 @@ export function App() {
             robot?.robot.actuators.some((x) => x.hwName === 'launcher')
               ? {
                   velocity: sim.status.motorVelocity.launcher ?? 0,
-                  target: launcherTarget,
-                  onStep: stepTarget,
+                  target: sim.status.carousel?.target ?? launcherTarget,
+                  // Concept Bot 1 works out its own launcher speed
+                  onStep: sim.status.carousel ? undefined : stepTarget,
                 }
               : undefined
           }
+          carousel={sim.status.carousel}
           camera={camera}
           onCamera={setCamera}
           fieldCentric={fieldCentric}

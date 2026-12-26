@@ -40,7 +40,8 @@ let lastPost = 0;
  * Runs goBILDA's TeleOp mechanism code every physics step (so its "feed once the launcher is at speed" check sees
  * the encoder as the robot would). Robots without goBILDA's hardware names just get nothing here.
  */
-function mechanismPowers(s: DriveSim, gamepad1: FtcGamepad) {
+function mechanismPowers(s: DriveSim, gamepad1: FtcGamepad): Record<string, number> {
+  if (s.carousel) return {}; // it runs its own motors (setCarousel)
   const launcher = hw.launcher;
   const out = gobildaTeleop(gamepad1, launcher ? s.getVelocity(launcher) : 0, launcherTarget);
   if (launcher) s.setVelocity(launcher, out.launcherVelocity, LAUNCHER_PIDF);
@@ -62,7 +63,14 @@ function tick() {
   while (acc >= DT) {
     const enabled = match?.robotEnabled ?? true;
     const wanted = enabled ? cmd : STOP;
-    const c = fieldCentric ? fieldToRobot(wanted, sim.state().heading) : wanted;
+    sim.setCarousel(
+      enabled
+        ? { intake: pad.right_trigger - pad.left_trigger, shoot: pad.right_bumper, place: pad.left_bumper }
+        : undefined,
+    );
+    const c =
+      (enabled ? sim.carousel?.drive : undefined) ??
+      (fieldCentric ? fieldToRobot(wanted, sim.state().heading) : wanted);
     sim.setPowers({
       ...drivePowers(dt, sim.robot.actuators, c),
       ...mechanismPowers(sim, enabled ? pad : NEUTRAL),

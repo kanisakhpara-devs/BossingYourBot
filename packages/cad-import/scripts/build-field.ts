@@ -17,12 +17,18 @@ if (!input || !outDir) throw new Error('usage: build-field <biobuzz-full.glb> <o
 
 /** Game pieces become physics objects in a later milestone; they are not part of the static field. */
 const PIECE = /Pollen|Nectar/;
-/** Field structure the robot can hit. The perimeter uses BossingYourBot's own wall boxes (smooth, no panel seams). */
-const COLLIDES = /Frame|Flower|Hive/;
 const HIVE = /Hive/;
 /** Largest surface deviation in metres (see simplifyAbsolute): 2 mm to look at, 5 mm to hit. */
 const VISUAL_ERROR = Number(process.env.VISUAL_ERROR_MM ?? 2) / 1000;
 const COLLISION_ERROR = Number(process.env.COLLISION_ERROR_MM ?? 5) / 1000;
+/**
+ * What the robot and the balls can hit, and how closely. A FLOWER is finer: its 4 in opening is only 5 mm wider than
+ * a NECTAR all round. The perimeter uses BossingYourBot's own wall boxes (smooth, no panel seams).
+ */
+const COLLIDES: [RegExp, number][] = [
+  [/Flower/, 0.001],
+  [/Frame|Hive/, COLLISION_ERROR],
+];
 /** Clear parts on the real field: the CELL walls of each HIVE and the perimeter's polycarbonate panels. */
 const CLEAR = /Goal [A-Za-z]+ Skin|Side Glass/;
 /** Inner face of the perimeter rails (same as the physics walls). NECTAR beyond it is human-player stock. */
@@ -115,38 +121,40 @@ for (const color of ['blue', 'red']) {
 }
 
 // ---- collision
-const col = await io.read(input);
-for (const n of top(col)) if (!COLLIDES.test(n.getName())) removeTree(n);
-// no flatten() here: meshes must stay under their named groups; world matrices are applied below.
-await col.transform(stripNormals, weld(), (d: Document) => simplifyAbsolute(d, COLLISION_ERROR));
 const meshes: { name: string; positions: number[]; indices: number[] }[] = [];
-for (const group of top(col)) {
-  const positions: number[] = [];
-  const indices: number[] = [];
-  const visit = (n: Node) => {
-    const m = n.getMesh();
-    const w = n.getWorldMatrix();
-    for (const p of m?.listPrimitives() ?? []) {
-      const pos = p.getAttribute('POSITION');
-      const idx = p.getIndices();
-      if (!pos || !idx) continue;
-      const base = positions.length / 3;
-      const v = [0, 0, 0];
-      for (let i = 0; i < pos.getCount(); i++) {
-        pos.getElement(i, v);
-        const [x, y, z] = v as [number, number, number];
-        positions.push(
-          round(w[0] * x + w[4] * y + w[8] * z + w[12]),
-          round(w[1] * x + w[5] * y + w[9] * z + w[13]),
-          round(w[2] * x + w[6] * y + w[10] * z + w[14]),
-        );
+for (const [part, error] of COLLIDES) {
+  const col = await io.read(input);
+  for (const n of top(col)) if (!part.test(n.getName())) removeTree(n);
+  // no flatten() here: meshes must stay under their named groups; world matrices are applied below.
+  await col.transform(stripNormals, weld(), (d: Document) => simplifyAbsolute(d, error));
+  for (const group of top(col)) {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const visit = (n: Node) => {
+      const m = n.getMesh();
+      const w = n.getWorldMatrix();
+      for (const p of m?.listPrimitives() ?? []) {
+        const pos = p.getAttribute('POSITION');
+        const idx = p.getIndices();
+        if (!pos || !idx) continue;
+        const base = positions.length / 3;
+        const v = [0, 0, 0];
+        for (let i = 0; i < pos.getCount(); i++) {
+          pos.getElement(i, v);
+          const [x, y, z] = v as [number, number, number];
+          positions.push(
+            round(w[0] * x + w[4] * y + w[8] * z + w[12]),
+            round(w[1] * x + w[5] * y + w[9] * z + w[13]),
+            round(w[2] * x + w[6] * y + w[10] * z + w[14]),
+          );
+        }
+        for (let i = 0; i < idx.getCount(); i++) indices.push(base + idx.getScalar(i));
       }
-      for (let i = 0; i < idx.getCount(); i++) indices.push(base + idx.getScalar(i));
-    }
-    n.listChildren().forEach(visit);
-  };
-  visit(group);
-  if (indices.length) meshes.push({ name: group.getName(), positions, indices });
+      n.listChildren().forEach(visit);
+    };
+    visit(group);
+    if (indices.length) meshes.push({ name: group.getName(), positions, indices });
+  }
 }
 const json = JSON.stringify({ source: 'BIOBUZZ Onshape field, see docs/samples/README.md', meshes });
 await writeFile(joinPath(outDir, 'collision.json'), json);

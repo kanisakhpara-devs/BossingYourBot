@@ -102,6 +102,8 @@ export const KEYMAP = {
   outtake: 'KeyK',
   /** right bumper: spin up the launcher, feed when at speed */
   launch: 'Space',
+  /** left bumper: place in the nearest FLOWER (Concept Bot 1) */
+  place: 'KeyL',
 } as const;
 
 export function fromKeyboard(keys: ReadonlySet<string>): FtcGamepad {
@@ -115,6 +117,7 @@ export function fromKeyboard(keys: ReadonlySet<string>): FtcGamepad {
     right_trigger: k(KEYMAP.intake),
     left_trigger: k(KEYMAP.outtake),
     right_bumper: keys.has(KEYMAP.launch),
+    left_bumper: keys.has(KEYMAP.place),
   };
 }
 

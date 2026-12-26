@@ -8,7 +8,7 @@ export interface SampleRobot {
   dir: string;
   /**
    * G304: a robot starts touching exactly 4 pre-load POLLEN. Where its hopper holds them (body frame), from where four
-   * balls settle in the sim; R puts them back. Empty for a robot whose hopper is not simulated.
+   * balls settle in the sim; R puts them back. Concept Bot 1 carries them in its carousel's pockets (CAD).
    */
   preload: PieceDef['p'][];
 }
@@ -25,5 +25,15 @@ export const robots: [SampleRobot, ...SampleRobot[]] = [
       [0.089, 0.013, 0.078],
     ],
   },
-  { id: 'concept-bot-1', name: 'Concept Bot 1', dir: 'samples/concept-bot-1/', preload: [] },
+  {
+    id: 'concept-bot-1',
+    name: 'Concept Bot 1',
+    dir: 'samples/concept-bot-1/',
+    preload: [
+      [0.122, 0, 0.081],
+      [0.05, 0.072, 0.081],
+      [-0.022, 0, 0.081],
+      [0.05, -0.072, 0.081],
+    ],
+  },
 ];

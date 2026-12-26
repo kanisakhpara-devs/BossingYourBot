@@ -57,8 +57,12 @@ steps 6 and 7.
 Pick one under **Robot**, at the top left. Changing it resets the field.
 
 - **goBILDA Starter Bot**: drives, picks up POLLEN and shoots.
-- **Concept Bot 1**: an example robot designed by an AI, never built or tested. You can only drive it for now: its intake,
-  carousel, turret and lift do not work yet, it carries no pre-loaded POLLEN, and it pushes balls around instead.
+- **Concept Bot 1**: an example robot designed by an AI, never built or tested. It holds 4 balls.
+  - **J** (right trigger) takes balls in, **K** (left trigger) puts them back out of the front.
+  - Hold **Space** (right bumper) to shoot POLLEN. It aims and picks the speed itself; stop on the open side of your
+    HIVE, about 1 m back or more. The launcher panel says what to change if it cannot shoot.
+  - Hold **L** (left bumper) near a FLOWER to place a ball in it. The robot steers itself into line, and places NECTAR
+    first. NECTAR is too big for its launcher.
 
 ## Themes and slower computers
 
