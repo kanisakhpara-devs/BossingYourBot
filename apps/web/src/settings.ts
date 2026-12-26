@@ -10,7 +10,7 @@ export interface Settings {
   robot?: string;
 }
 
-const KEY = 'bossingyourbot.display';
+export const SETTINGS_KEY = 'bossingyourbot.display';
 
 export function parseSettings(text: string | null): Settings {
   let saved: { theme?: unknown; graphics?: unknown; robot?: unknown } | null | undefined;
@@ -30,7 +30,7 @@ export function parseSettings(text: string | null): Settings {
 // Storage can be blocked by the browser; BossingYourBot then just forgets the choice.
 export function loadSettings(): Settings {
   try {
-    return parseSettings(localStorage.getItem(KEY));
+    return parseSettings(localStorage.getItem(SETTINGS_KEY));
   } catch {
     return parseSettings(null);
   }
@@ -38,7 +38,7 @@ export function loadSettings(): Settings {
 
 export function saveSettings({ theme, graphics, robot }: Settings) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ theme: theme.id, graphics, robot }));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: theme.id, graphics, robot }));
   } catch {
     // see above
   }

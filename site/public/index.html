@@ -80,6 +80,7 @@
               <div class="get">
                 <a
                   class="btn"
+                  id="download"
                   href="https://github.com/kanisakhpara-devs/BossingYourBot/releases/latest/download/BossingYourBot-Setup.exe"
                   >Download for Windows</a
                 >
@@ -114,7 +115,11 @@
               before its own robot can. We are BossBotix, team 33829 from Mumbai. We made it for ourselves,
               and any team can use it for free.
             </p>
-            <p>It runs on your own computer. There is no account to make, and it does not track you.</p>
+            <p>
+              It runs on your own computer. There is no account to make, and it does not track you. We ask
+              once which city you live in, to put a pin on
+              <a href="https://bossbotix.org/outreach">our outreach map</a>. The answers are anonymous.
+            </p>
           </div>
         </div>
       </section>
@@ -476,6 +481,30 @@
         >). Posed and retouched for the film.
       </p>
     </footer>
+    <dialog class="ask" aria-labelledby="ask-title">
+      <form>
+        <h2 id="ask-title">Which city do you live in?</h2>
+        <p>
+          We put a pin on <a href="https://bossbotix.org/outreach" target="_blank">our outreach map</a> for
+          each city that uses the app.
+        </p>
+        <label for="city">City and country</label>
+        <input
+          id="city"
+          name="city"
+          required
+          minlength="2"
+          maxlength="80"
+          placeholder="Pune, India"
+          autocomplete="off"
+        />
+        <button class="btn">Send and download</button>
+        <p class="small">
+          Your answer is completely anonymous. We are a student-made FTC team, and this is just so we can
+          track our results.
+        </p>
+      </form>
+    </dialog>
     <script>
       const root = document.documentElement;
       if (root.classList.contains('film-ok')) {
@@ -599,6 +628,42 @@
           play();
         });
       }
+
+      // Ask for the city once, then download. Without JavaScript, or if our server is down, it just downloads.
+      const get = document.getElementById('download');
+      const asking = document.querySelector('.ask');
+      const ASKED = 'bossingyourbot.city';
+      const asked = () => {
+        try {
+          return localStorage.getItem(ASKED);
+        } catch {
+          return null; // storage is blocked: ask again next time
+        }
+      };
+      const download = () => {
+        try {
+          localStorage.setItem(ASKED, 'answered');
+        } catch {}
+        asking.close();
+        location.href = get.href;
+      };
+      get.addEventListener('click', (e) => {
+        if (asked() || !asking.showModal) return;
+        e.preventDefault();
+        asking.showModal();
+      });
+      asking.querySelector('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const send = asking.querySelector('.btn');
+        send.disabled = true;
+        await fetch('https://bossbotix.org/api/city', {
+          method: 'POST',
+          body: JSON.stringify({ city: asking.querySelector('input').value, from: 'web' }),
+          signal: AbortSignal.timeout(4000),
+        }).catch(() => {});
+        send.disabled = false;
+        download();
+      });
 
       const header = document.querySelector('.site-header');
       const onScroll = () => header.classList.toggle('scrolled', scrollY > 30);

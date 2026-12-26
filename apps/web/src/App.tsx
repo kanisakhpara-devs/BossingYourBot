@@ -23,6 +23,7 @@ import { NEUTRAL } from './input/gamepad';
 import { useMatchSounds } from './useMatchSounds';
 import { applyTheme } from './theme/themes';
 import { loadSettings, saveSettings } from './settings';
+import { CityDialog } from './CityDialog';
 import { DisplayMenu } from './DisplayMenu';
 import { useSlowComputer } from './useSlowComputer';
 import { useBackend } from './useBackend';
@@ -205,6 +206,7 @@ export function App() {
 
   return (
     <div className="app">
+      <CityDialog />
       <main className="viewport">
         <FieldScene theme={settings.theme} graphics={graphics} fieldUrl={field?.glb}>
           {robot && (

@@ -98,8 +98,9 @@ in a gamepad. The camera, driving mode, launcher target and reset can also be cl
 How the physics works and which numbers are guesses: `docs/PHYSICS_MODEL.md`. How the robot and field models are
 built from CAD: `docs/samples/README.md`.
 
-BossingYourBot runs only on your computer: no accounts, no cloud, no telemetry. The installed app contacts only GitHub, to
-check for updates.
+BossingYourBot runs only on your computer: no accounts, no cloud, no telemetry. The installed app contacts GitHub, to
+check for updates. The download page, or the app if you had it before the page asked, also asks once which city you live
+in, for the pins on BossBotix's outreach map (bossbotix.org/outreach). It is anonymous: only the city you type is sent.
 
 ## Development
 

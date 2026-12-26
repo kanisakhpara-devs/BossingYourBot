@@ -83,7 +83,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       // Built app only (dev uses Vite, which needs inline scripts). 'wasm-unsafe-eval' is for Rapier/OCCT WASM.
       'content-security-policy':
         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' ws://127.0.0.1:*",
+        "img-src 'self' data: blob:; worker-src 'self' blob:; " +
+        // bossbotix.org: the one-time city question (apps/web/src/city.ts)
+        "connect-src 'self' ws://127.0.0.1:* https://bossbotix.org",
     });
     res.end(data);
   }

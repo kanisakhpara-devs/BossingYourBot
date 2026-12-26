@@ -166,6 +166,60 @@ button {
 .notice-problem {
   border-left: 4px solid var(--sb-danger);
 }
+.city {
+  width: min(460px, calc(100% - 48px));
+  padding: 26px 28px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--sb-surface);
+  color: var(--sb-text);
+}
+.city::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.city form,
+.city label {
+  display: grid;
+  gap: 14px;
+}
+.city label {
+  gap: 6px;
+  font-weight: 650;
+}
+.city h2 {
+  font-size: 24px;
+  font-weight: 800;
+}
+.city input {
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--sb-text-muted);
+  border-radius: 4px;
+  background: var(--sb-bg);
+  color: var(--sb-text);
+  font: inherit;
+}
+.city-note {
+  color: var(--sb-text-muted);
+}
+.city-buttons {
+  display: flex;
+  gap: 10px;
+}
+.city-buttons button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  text-decoration: underline;
+}
+.city-buttons .city-send {
+  background: var(--sb-accent);
+  color: var(--sb-on-accent);
+  font-weight: 650;
+  text-decoration: none;
+}
 .loading {
   position: absolute;
   inset: 0;

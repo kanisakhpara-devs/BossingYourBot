@@ -215,6 +215,45 @@ h1 {
 .btn:hover {
   background: var(--steel);
 }
+.ask {
+  width: min(520px, calc(100% - 32px));
+  padding: 34px 34px 28px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--steel);
+}
+.ask::backdrop {
+  background: rgba(42, 46, 51, 0.6);
+}
+.ask form {
+  display: grid;
+  gap: 14px;
+}
+.ask h2 {
+  font-size: 44px;
+  margin: 0;
+}
+.ask label {
+  font-weight: 600;
+  margin-bottom: -8px;
+}
+.ask input {
+  height: 56px;
+  padding: 0 14px;
+  border: 2px solid var(--tile-seam);
+  border-radius: 6px;
+  font: inherit;
+  color: inherit;
+}
+.ask .btn {
+  justify-content: center;
+  border: 0;
+  cursor: pointer;
+}
+.ask .btn:disabled {
+  opacity: 0.6;
+}
 .small {
   font-size: 16px;
   color: var(--steel-soft);
