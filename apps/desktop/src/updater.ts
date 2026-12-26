@@ -4,6 +4,7 @@
 import { app, Notification } from 'electron';
 import electronUpdater from 'electron-updater';
 import type { UpdateStatus } from '@bossingyourbot/protocol';
+import { retry } from './retry.js';
 
 class PatchUpdater extends electronUpdater.NsisUpdater {
   allowFullDownload = false;
@@ -46,7 +47,7 @@ export class Updates {
 
   async check(): Promise<void> {
     this.set({ state: 'checking' });
-    const found = await this.updater.checkForUpdates().catch(() => null);
+    const found = await retry(() => this.updater.checkForUpdates()).catch(() => null);
     if (!found) return this.set({ state: 'failed' }); // offline, or GitHub is down
     if (!found.isUpdateAvailable) return this.set({ state: 'newest' });
     const { version, files } = found.updateInfo;
@@ -57,7 +58,8 @@ export class Updates {
   private async download() {
     this.set({ state: 'downloading', percent: 0 });
     try {
-      await this.updater.downloadUpdate();
+      // a patch that fails looks the same for a dropped connection as for a real mismatch, so try it again first
+      await retry(() => this.updater.downloadUpdate());
     } catch (e) {
       const big = e instanceof FullDownloadNeeded;
       this.set({ state: big ? 'big' : 'failed' });

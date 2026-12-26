@@ -25,7 +25,7 @@ export function describeUpdate({ version, state, next, percent, megabytes }: Upd
     case 'newest':
       return { text: `${here} is the newest.`, button: 'Check again' };
     case 'failed':
-      return { text: `${here}. The update did not work. Check your internet.`, button: 'Try again' };
+      return { text: `${here}. Could not reach GitHub to update.`, button: 'Try again' };
     case 'downloading':
       return { text: `Downloading version ${next}, ${percent ?? 0}% done. You have ${version}.` };
     case 'big':
