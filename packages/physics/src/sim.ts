@@ -8,7 +8,9 @@ import { wheelForce, type V2 } from './wheel.js';
 import { bladeContacts, rollerContact, spinRoller, type RollerDrive, type V3 } from './rollers.js';
 import { SoftShell, squashImpulse, type SquashParams } from './softShell.js';
 import { HIVE, hiveAngle, hivePivot } from './hive.js';
-import { Carousel, type CarouselCommand, type CarouselState } from './carousel.js';
+import type { BallPath, CarouselCommand, CarouselState } from './ballPath.js';
+import { Carousel } from './carousel.js';
+import { Ramp } from './ramp.js';
 
 /**
  * How game pieces squash against the robot's shell. UNVERIFIED: stiffness and friction are guesses, tuned so
@@ -213,8 +215,8 @@ export class DriveSim {
   private hives: { body: RAPIER.RigidBody; side: 1 | -1 }[] = [];
   private rollers: RollerRt[];
   private shell?: SoftShell;
-  /** Ball handling of a robot with a carousel joint (Concept Bot 1). */
-  readonly carousel?: Carousel;
+  /** Ball handling of a concept bot: a carousel (Concept Bot 1) or a ramp (Concept Bot 2). */
+  readonly carousel?: BallPath;
   private carouselCommand?: CarouselCommand;
   /** Pieces released inside the robot's box that have not left it yet. */
   private leaving = new Set<number>();
@@ -354,6 +356,7 @@ export class DriveSim {
       };
     });
     if (robot.joints.some((j) => j.id === 'carousel')) this.carousel = new Carousel(this);
+    else if (robot.joints.some((j) => j.id === 'launchPlate')) this.carousel = new Ramp(this);
     this.resetPieces();
   }
 
@@ -459,7 +462,7 @@ export class DriveSim {
     return r ? this.motorTicks(r) : 0;
   }
 
-  /** What the carousel robot should do from now on; undefined while it is disabled. */
+  /** What a concept bot should do from now on; undefined while it is disabled. */
   setCarousel(cmd: CarouselCommand | undefined) {
     this.carouselCommand = cmd;
   }

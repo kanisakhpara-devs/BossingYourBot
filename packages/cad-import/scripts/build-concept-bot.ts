@@ -1,12 +1,12 @@
-// Builds the Concept Bot 1 sample for the app from its exported CAD meshes ("built 1" JSON, millimetres, Z up, front
+// Builds a concept bot's sample for the app from its exported CAD meshes ("built 1" JSON, millimetres, Z up, front
 // is CAD −y; see docs/samples/README.md):
 //   robot.glb    decimated model in the robot body frame; wheels, rollers and joints on their own nodes
-//   robot.json   the Starter Bot's drivetrain (same wheels and motors) with this robot's wheel positions, size and mass,
-//                plus the CAD's own joints (carousel, gate, turret, hood, lift, cradle) and its rollers
-// There is no shell.json: balls inside it follow the CAD's ball path (packages/physics/src/carousel.ts).
-// Usage: tsx --conditions=source scripts/build-concept-bot.ts <bot.json> <outDir>
+//   robot.json   the Starter Bot's drivetrain with this robot's motors, wheel positions, size and mass, plus the CAD's own
+//                joints and its rollers
+// There is no shell.json: balls inside it follow the CAD's ball path (carousel.ts and ramp.ts in packages/physics/src).
+// Usage: tsx --conditions=source scripts/build-concept-bot.ts <bot.json> <outDir>; the last folder of outDir names the bot
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Document, NodeIO, type Node, type Primitive } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -20,9 +20,10 @@ if (!input || !outDir) throw new Error('usage: build-concept-bot <bot.json> <out
 /** Largest allowed surface deviation, and the smallest part kept (screws and nuts are invisible at sim scale), mm. */
 const ERROR_MM = Number(process.env.VISUAL_ERROR_MM ?? 0.5);
 const MIN_SIZE_MM = Number(process.env.MIN_SIZE_MM ?? 12);
-/** Battery, shafts, compliant wheels, flywheel, screws and wiring: parts whose CAD carries no mass, kg. A guess. */
-const UNWEIGHED = 1;
 const BARE_METAL = '#b4bac1';
+
+/** Battery, shafts, compliant wheels, flywheels, screws and wiring: parts whose CAD carries no mass, kg. A guess. */
+const UNWEIGHED = 1;
 
 type V3 = [number, number, number];
 interface Built {
@@ -32,6 +33,163 @@ interface Built {
   /** axis: a point on it and its direction; limits in degrees, or mm for one that slides */
   joints: { name: string; slides: boolean; limits: [number, number] | null; axis: [V3, V3] }[];
 }
+interface Bot {
+  name: string;
+  /** Nodes that move, by the CAD joint each one turns or slides on. A child is listed after its parent. */
+  moving: Record<string, { joint: string; parent?: string }>;
+  parts: [RegExp, string][];
+  /** For parts that share their name with others, so they go by where their middle is (CAD, mm). */
+  byPlace: (part: string, middle: V3) => string | undefined;
+  /** The arguments of roller() below. */
+  rollers: [
+    id: string,
+    name: string,
+    actuatorId: string,
+    axisY: 1 | -1,
+    size: { radius: number; halfLength: number },
+    ratio: Roller['ratio'],
+    inertia: number,
+  ][];
+  /** Drive motor, if it is not the Starter Bot's. */
+  driveMotor?: string;
+  motors: [id: string, model: string, zeroPower: 'BRAKE' | 'FLOAT'][];
+  /** Parts whose listed mass is counted in `bought` instead of from the CAD. */
+  skipMass?: RegExp;
+  /** Listed mass of its motors, servos and wheels, kg. */
+  bought: number;
+}
+const DIRECT: Roller['ratio'] = { value: 1, origin: 'cad', note: 'equal belt pulleys' };
+const FEED: Roller['ratio'] = { value: 1.4, origin: 'cad', note: '42 mm to 30 mm belt pulleys' };
+const small = { radius: 0.024, halfLength: 0.083 };
+const UP: Roller['ratio'] = { value: 2, origin: 'cad', note: '32 to 16 tooth belt pulleys' };
+const M312 = 'gobilda-5203-2402-0019';
+const M6000 = 'gobilda-5203-2402-0001';
+const SWYFT = 'swyft-drive-v2-86';
+const servoMass = findServo('gobilda-2000-0025-0002').mass.value;
+const BOTS: Record<string, Bot> = {
+  'concept-bot-1': {
+    name: 'Concept Bot 1',
+    moving: {
+      'joint:carousel': { joint: 'carousel' },
+      'joint:gate': { joint: 'cradle_gate' },
+      'joint:turret': { joint: 'turret' },
+      'joint:hood': { joint: 'hood_angle', parent: 'joint:turret' },
+      'joint:lift1': { joint: 'lift' },
+      'joint:lift2': { joint: 'lift_2', parent: 'joint:lift1' },
+      'joint:lift3': { joint: 'lift_3', parent: 'joint:lift2' },
+      'joint:lift4': { joint: 'lift_4', parent: 'joint:lift3' },
+      'joint:cradle': { joint: 'cradle_tip', parent: 'joint:lift4' },
+      'roller:intakeLower': { joint: 'lower_spin' },
+      'roller:intakeUpper': { joint: 'upper_spin' },
+      'roller:feedRear': { joint: 'feed_rear_spin' },
+      'roller:feedFront': { joint: 'feed_front_spin' },
+      'roller:flywheel': { joint: 'flywheel', parent: 'joint:turret' },
+    },
+    parts: [
+      [/^(Carousel star|star_shaft|star_collar)$/, 'joint:carousel'],
+      [/^Cradle gate$/, 'joint:gate'],
+      [/^Moving hood$/, 'joint:hood'],
+      [/^(fly_shaft|fly_a|fly_hub_.)$/, 'roller:flywheel'],
+      [/^(Turret deck|Launcher side plate|Ball guide|Flywheel .*|fly_.*|hood_servo)$/, 'joint:turret'],
+      [/^(runner_a|Lift stage plate 1|rail_b)$/, 'joint:lift1'],
+      [/^(runner_b|Lift stage plate 2|rail_c)$/, 'joint:lift2'],
+      [/^(runner_c|Lift stage plate 3|rail_d)$/, 'joint:lift3'],
+      [/^(Cradle carriage|cradle_servo)$/, 'joint:lift4'],
+      [/^FLOWER cradle$/, 'joint:cradle'],
+      [/^lower_roller$/, 'roller:intakeLower'],
+      [/^upper_roller$/, 'roller:intakeUpper'],
+      [/^feed_rear$/, 'roller:feedRear'],
+      [/^feed_front$/, 'roller:feedFront'],
+    ],
+    // the launcher's own pulleys, belt and hood pinion
+    byPlace: (part, [x, y, z]) =>
+      /^(Belt pulley|Timing belt|Servo pinion)$/.test(part) &&
+      z > 170 &&
+      Math.abs(x) < 75 &&
+      Math.abs(y) < 120
+        ? 'joint:turret'
+        : undefined,
+    rollers: [
+      ['intakeLower', 'Lower intake roller', 'intake', 1, small, DIRECT, 1e-4],
+      ['intakeUpper', 'Upper intake roller', 'intake', 1, { ...small, halfLength: 0.053 }, DIRECT, 1e-4],
+      ['feedRear', 'Rear feed roller', 'feed', -1, { ...small, halfLength: 0.008 }, FEED, 1e-4],
+      ['feedFront', 'Front feed roller', 'feed', 1, { ...small, halfLength: 0.008 }, FEED, 1e-4],
+      ['flywheel', 'Flywheel', 'launcher', 1, { radius: 0.048, halfLength: 0.016 }, DIRECT, 2.5e-4],
+    ],
+    motors: [
+      ['intake', M312, 'BRAKE'],
+      ['feed', M312, 'BRAKE'],
+      ['launcher', M6000, 'FLOAT'],
+    ],
+    bought:
+      7 * findMotor(M312).mass.value +
+      findMotor(M6000).mass.value +
+      5 * servoMass +
+      4 * wheelParts[0]!.mass.value,
+  },
+  'concept-bot-2': {
+    name: 'Concept Bot 2',
+    moving: {
+      'joint:gate': { joint: 'gate' },
+      'joint:launchPlate': { joint: 'launch_plate' },
+      ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`joint:pad${i}`, { joint: `pad_${i}` }])),
+      'joint:intakeFloat': { joint: 'intake_float' },
+      'roller:intakeRoller': { joint: 'intake_roller', parent: 'joint:intakeFloat' },
+      'roller:transferRoller': { joint: 'second_roller', parent: 'joint:intakeFloat' },
+      'roller:rampDrum': { joint: 'ramp_drive' },
+      'roller:flywheelLeft': { joint: 'flywheel_left' },
+      'roller:flywheelRight': { joint: 'flywheel_right' },
+    },
+    parts: [
+      [/^Gate arm$/, 'joint:gate'],
+      [/^Floating launch plate$/, 'joint:launchPlate'],
+      ...[1, 2, 3, 4, 5, 6].map((i): [RegExp, string] => [new RegExp(`^Ramp floor ${i}$`), `joint:pad${i}`]),
+      [/^(Intake carriage plate|Intake motor spacer|intake_motor)$/, 'joint:intakeFloat'],
+      [/^(Intake wheel|Centering wheel)$/, 'roller:intakeRoller'],
+      [/^Transfer wheel$/, 'roller:transferRoller'],
+      [/^Belt drive drum$/, 'roller:rampDrum'],
+      [/^fly_left$/, 'roller:flywheelLeft'],
+      [/^fly_right$/, 'roller:flywheelRight'],
+    ],
+    // the shafts, pulleys, belts and bearings on the intake float with it
+    byPlace: (part, [, y]) =>
+      /^(8 mm shaft|Belt pulley|Timing belt|Flanged bearing)$/.test(part) && y < -135
+        ? 'joint:intakeFloat'
+        : undefined,
+    rollers: [
+      ['intakeRoller', 'Intake roller', 'intake', 1, { radius: 0.03, halfLength: 0.088 }, UP, 1e-4],
+      ['transferRoller', 'Transfer roller', 'intake', 1, { radius: 0.014, halfLength: 0.04 }, UP, 1e-4],
+      ['rampDrum', 'Ramp belt drum', 'ramp', 1, { radius: 0.014, halfLength: 0.008 }, UP, 1e-4],
+      ['flywheelLeft', 'Left flywheel', 'launcher', 1, { radius: 0.048, halfLength: 0.016 }, DIRECT, 2.5e-4],
+      [
+        'flywheelRight',
+        'Right flywheel',
+        'launcher2',
+        1,
+        { radius: 0.048, halfLength: 0.016 },
+        DIRECT,
+        2.5e-4,
+      ],
+    ],
+    driveMotor: SWYFT,
+    motors: [
+      ['intake', M312, 'BRAKE'],
+      ['ramp', M312, 'BRAKE'],
+      ['launcher', M6000, 'FLOAT'],
+      ['launcher2', M6000, 'FLOAT'],
+    ],
+    skipMass: /^(SWYFT drive module|wheel_..)$/,
+    bought:
+      4 * findMotor(SWYFT).mass.value + // with their wheels
+      2 * findMotor(M312).mass.value +
+      2 * findMotor(M6000).mass.value +
+      servoMass,
+  },
+};
+const id = basename(outDir);
+const spec = BOTS[id];
+if (!spec) throw new Error(`no concept bot "${id}"; known: ${Object.keys(BOTS).join(', ')}`);
+
 const bot = JSON.parse(await readFile(input, 'utf8')) as Built;
 if (bot.format !== 'built 1') throw new Error(`expected "built 1" meshes, got "${bot.format}"`);
 
@@ -63,42 +221,6 @@ await shapes.transform(weld(), (d: Document) => simplifyAbsolute(d, ERROR_MM));
 
 // ---- place every body, merged per moving node and colour, in the CAD frame
 const WHEEL_SET = /^(wheel|hub|axle|gearx)_(fl|fr|rl|rr)$/; // these turn with the wheel
-/** Nodes that move, by the CAD joint each one turns or slides on. A child is listed after its parent. */
-const MOVING: Record<string, { joint: string; parent?: string }> = {
-  'joint:carousel': { joint: 'carousel' },
-  'joint:gate': { joint: 'cradle_gate' },
-  'joint:turret': { joint: 'turret' },
-  'joint:hood': { joint: 'hood_angle', parent: 'joint:turret' },
-  'joint:lift1': { joint: 'lift' },
-  'joint:lift2': { joint: 'lift_2', parent: 'joint:lift1' },
-  'joint:lift3': { joint: 'lift_3', parent: 'joint:lift2' },
-  'joint:lift4': { joint: 'lift_4', parent: 'joint:lift3' },
-  'joint:cradle': { joint: 'cradle_tip', parent: 'joint:lift4' },
-  'roller:intakeLower': { joint: 'lower_spin' },
-  'roller:intakeUpper': { joint: 'upper_spin' },
-  'roller:feedRear': { joint: 'feed_rear_spin' },
-  'roller:feedFront': { joint: 'feed_front_spin' },
-  'roller:flywheel': { joint: 'flywheel', parent: 'joint:turret' },
-};
-const PARTS: [RegExp, string][] = [
-  [/^(Carousel star|star_shaft|star_collar)$/, 'joint:carousel'],
-  [/^Cradle gate$/, 'joint:gate'],
-  [/^Moving hood$/, 'joint:hood'],
-  [/^(fly_shaft|fly_a|fly_hub_.)$/, 'roller:flywheel'],
-  [/^(Turret deck|Launcher side plate|Ball guide|Flywheel .*|fly_.*|hood_servo)$/, 'joint:turret'],
-  [/^(runner_a|Lift stage plate 1|rail_b)$/, 'joint:lift1'],
-  [/^(runner_b|Lift stage plate 2|rail_c)$/, 'joint:lift2'],
-  [/^(runner_c|Lift stage plate 3|rail_d)$/, 'joint:lift3'],
-  [/^(Cradle carriage|cradle_servo)$/, 'joint:lift4'],
-  [/^FLOWER cradle$/, 'joint:cradle'],
-  [/^lower_roller$/, 'roller:intakeLower'],
-  [/^upper_roller$/, 'roller:intakeUpper'],
-  [/^feed_rear$/, 'roller:feedRear'],
-  [/^feed_front$/, 'roller:feedFront'],
-];
-/** The launcher's own pulleys, belt and hood pinion share their names with others, so they go by where they are. */
-const onTurret = (part: string, [x, y, z]: V3) =>
-  /^(Belt pulley|Timing belt|Servo pinion)$/.test(part) && z > 170 && Math.abs(x) < 75 && Math.abs(y) < 120;
 interface Mesh {
   positions: number[];
   indices: number[];
@@ -129,8 +251,9 @@ for (const b of bot.bodies) {
   const middle = place(lo.map((v, i) => (v + hi[i]!) / 2));
   const node =
     corner ??
-    PARTS.find(([part]) => part.test(b.path[1]!))?.[1] ??
-    (onTurret(b.path[1]!, middle) ? 'joint:turret' : 'body');
+    spec.parts.find(([part]) => part.test(b.path[1]!))?.[1] ??
+    spec.byPlace(b.path[1]!, middle) ??
+    'body';
   const byColour = merged.get(node) ?? new Map<string, Mesh>();
   merged.set(node, byColour);
   const colour = b.color ?? BARE_METAL;
@@ -188,7 +311,7 @@ const cadJoint = (name: string) => {
   const [[x, y, z], [ax, ay, az]] = j.axis;
   return { ...j, origin: toBody([x, y, z]).map(round) as V3, axis: [0 - ay, ax, az] as V3 };
 };
-const joints = Object.entries(MOVING)
+const joints = Object.entries(spec.moving)
   .filter(([node]) => node.startsWith('joint:'))
   .map(([node, { joint, parent }]): Joint => {
     const j = cadJoint(joint);
@@ -207,16 +330,8 @@ const joints = Object.entries(MOVING)
       source: 'manual',
     };
   });
-const roller = (
-  id: string,
-  name: string,
-  actuatorId: string,
-  axisY: 1 | -1,
-  size: { radius: number; halfLength: number },
-  ratio: Roller['ratio'],
-  inertia: number,
-): Roller => {
-  const [x, , z] = cadJoint(MOVING[`roller:${id}`]!.joint).origin;
+const roller = (...[id, name, actuatorId, axisY, size, ratio, inertia]: Bot['rollers'][number]): Roller => {
+  const [x, , z] = cadJoint(spec.moving[`roller:${id}`]!.joint).origin;
   return {
     id,
     name,
@@ -227,22 +342,12 @@ const roller = (
     halfLength: { value: size.halfLength, origin: 'cad' },
     ratio,
     inertia: { value: inertia, origin: 'estimated', note: 'UNVERIFIED: wheel and rotor masses guessed' },
-    stiffness: { value: 1500, origin: 'estimated', note: 'unused: balls follow the CAD path (carousel.ts)' },
-    friction: { value: 1, origin: 'estimated', note: 'unused: balls follow the CAD path (carousel.ts)' },
+    stiffness: { value: 1500, origin: 'estimated', note: 'unused: balls follow the CAD path (ballPath.ts)' },
+    friction: { value: 1, origin: 'estimated', note: 'unused: balls follow the CAD path (ballPath.ts)' },
     grip: 'surface',
   };
 };
-const DIRECT: Roller['ratio'] = { value: 1, origin: 'cad', note: 'equal belt pulleys' };
-const FEED: Roller['ratio'] = { value: 1.4, origin: 'cad', note: '42 mm to 30 mm belt pulleys' };
-const small = { radius: 0.024, halfLength: 0.083 };
-const rollers = [
-  roller('intakeLower', 'Lower intake roller', 'intake', 1, small, DIRECT, 1e-4),
-  roller('intakeUpper', 'Upper intake roller', 'intake', 1, { ...small, halfLength: 0.053 }, DIRECT, 1e-4),
-  roller('feedRear', 'Rear feed roller', 'feed', -1, { ...small, halfLength: 0.008 }, FEED, 1e-4),
-  roller('feedFront', 'Front feed roller', 'feed', 1, { ...small, halfLength: 0.008 }, FEED, 1e-4),
-  roller('flywheel', 'Flywheel', 'launcher', 1, { radius: 0.048, halfLength: 0.016 }, DIRECT, 2.5e-4),
-];
-const motor = (id: string, model: string, zeroPower: 'BRAKE' | 'FLOAT') =>
+const motor = (...[id, model, zeroPower]: Bot['motors'][number]) =>
   ({ id, kind: 'motor', model, hwName: id, direction: 'FORWARD', zeroPower }) as const;
 
 // ---- robot.glb
@@ -256,7 +361,7 @@ const linear = (hex: string, i: number) => {
 const materials = new Map<string, ReturnType<Document['createMaterial']>>();
 let triangles = 0;
 const nodes = new Map<string, { node: Node; origin: V3 }>();
-for (const [name, { joint, parent }] of Object.entries(MOVING)) {
+for (const [name, { joint, parent }] of Object.entries(spec.moving)) {
   if (!merged.has(name)) throw new Error(`no parts for ${name}`);
   const up = parent ? nodes.get(parent)! : undefined;
   const { origin } = cadJoint(joint);
@@ -314,28 +419,22 @@ const drive = starter.mechanisms.find((m): m is Drivetrain => m.type === 'drivet
 const [a, b] = [toBody(all.min), toBody(all.max)];
 const half = a.map((v, i) => Math.abs(b[i]! - v) / 2) as V3;
 const center = a.map((v, i) => (v + b[i]!) / 2) as V3;
-const weighed = bot.bodies.reduce((s, x) => s + (x.grams ?? 0), 0) / 1000;
-const mass = round(
-  weighed +
-    7 * findMotor('gobilda-5203-2402-0019').mass.value +
-    findMotor('gobilda-5203-2402-0001').mass.value +
-    5 * findServo('gobilda-2000-0025-0002').mass.value +
-    4 * wheelParts[0]!.mass.value +
-    UNWEIGHED,
-);
+const weighed =
+  bot.bodies.reduce((s, x) => s + (spec.skipMass?.test(x.path[1]!) ? 0 : (x.grams ?? 0)), 0) / 1000;
+const mass = round(weighed + spec.bought + UNWEIGHED);
 const est = <T>(value: T, note: string) => ({ value, origin: 'estimated' as const, note });
 const robot = migrateRobot({
   ...starter,
-  id: 'concept-bot-1',
-  name: 'Concept Bot 1',
+  id,
+  name: spec.name,
   notes:
     'An example robot designed by an AI, not built or tested. Built by packages/cad-import/scripts/build-concept-bot.ts. ' +
-    'Balls inside it follow the ball path in its CAD (packages/physics/src/carousel.ts).',
-  source: { kind: 'sample', ref: 'Concept Bot 1 CAD', importedAt: new Date().toISOString().slice(0, 10) },
+    'Balls inside it follow the ball path in its CAD (packages/physics/src/ballPath.ts).',
+  source: { kind: 'sample', ref: `${spec.name} CAD`, importedAt: new Date().toISOString().slice(0, 10) },
   parts: [
     {
       ...starter.parts[0]!,
-      cadName: 'Concept Bot 1',
+      cadName: spec.name,
       mass: est(
         mass,
         'UNVERIFIED: CAD volumes, listed motor and servo masses, and 1 kg for parts without one',
@@ -357,12 +456,12 @@ const robot = migrateRobot({
   groups: [starter.groups[0]!, ...joints.map((j) => ({ id: j.child, name: j.id, partIds: [] }))],
   joints,
   actuators: [
-    ...starter.actuators.filter((x) => drive.wheels.some((w) => w.actuatorId === x.id)),
-    motor('intake', 'gobilda-5203-2402-0019', 'BRAKE'),
-    motor('feed', 'gobilda-5203-2402-0019', 'BRAKE'),
-    motor('launcher', 'gobilda-5203-2402-0001', 'FLOAT'),
+    ...starter.actuators
+      .filter((x) => drive.wheels.some((w) => w.actuatorId === x.id))
+      .map((x) => ({ ...x, model: spec.driveMotor ?? x.model })),
+    ...spec.motors.map((m) => motor(...m)),
   ],
-  rollers,
+  rollers: spec.rollers.map((r) => roller(...r)),
   mechanisms: [
     {
       ...drive,

@@ -103,7 +103,7 @@ function DriverInput({
           </Key>
           Hold to shoot
         </div>
-        {carousel && (
+        {carousel?.places && (
           <div className={p.left_bumper ? 'action live' : 'action'}>
             <Key on={p.left_bumper}>{gamepad ? 'LB' : 'L'}</Key> Hold to place in a FLOWER
           </div>

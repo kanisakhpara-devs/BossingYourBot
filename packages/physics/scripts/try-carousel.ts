@@ -1,12 +1,12 @@
-// Dev harness: how often Concept Bot 1's shots go in the HIVE from a grid of spots, and its FLOWER drops.
-// Usage: tsx --conditions=source scripts/try-carousel.ts hive|flower
+// Dev harness: how often a concept bot's shots go in the HIVE from a grid of spots, and Concept Bot 1's FLOWER drops.
+// Usage: tsx --conditions=source scripts/try-carousel.ts hive|flower [concept-bot-2 [nectar]]
 import { readFileSync } from 'node:fs';
 import { migrateRobot, type Drivetrain } from '@bossingyourbot/protocol';
 import { DriveSim, drivePowers, FLOWERS, initPhysics, robotMass, type PieceDef } from '../src/index.js';
 
 const dir = new URL('../../../apps/web/public/', import.meta.url);
 const read = (f: string) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
-const robot = migrateRobot(read('samples/concept-bot-1/robot.json'));
+const robot = migrateRobot(read(`samples/${process.argv[3] ?? 'concept-bot-1'}/robot.json`));
 const drive = robot.mechanisms.find((m): m is Drivetrain => m.type === 'drivetrain')!;
 const field = read('fields/biobuzz/collision.json').meshes;
 const staged = read('fields/biobuzz/pieces.json').pieces as PieceDef[];
@@ -21,6 +21,7 @@ const load = (kind: 'pollen' | 'nectar', n: number): PieceDef[] =>
     onRobot: true,
   }));
 
+const REST = { forward: 0, left: 0, turn: 0 };
 let [hits, shots] = [0, 0];
 if (process.argv[2] !== 'flower')
   for (const y of [-0.8, -1.0, -1.2, -1.4, -1.55])
@@ -30,15 +31,17 @@ if (process.argv[2] !== 'flower')
         robotMass(robot),
         { x, y, heading: Math.PI / 2 },
         field,
-        load('pollen', 4),
+        load(process.argv[4] === 'nectar' ? 'nectar' : 'pollen', 4),
       );
       sim.setCarousel({ intake: 0, shoot: true, place: false });
       let last = '';
       let t = 0;
       for (; t < 240 * 12 && sim.state().carousel!.held; t++) {
+        sim.setPowers(drivePowers(drive, robot.actuators, sim.carousel!.drive ?? REST));
         sim.step();
         last = sim.state().carousel!.status;
       }
+      sim.setPowers({});
       const time = t / 240;
       for (let i = 0; i < 480; i++) sim.step();
       const p = sim.state().pieces;
@@ -73,7 +76,7 @@ if (process.argv[2] !== 'hive')
         let t = 0;
         let last = '';
         for (; t < 240 * 15 && sim.state().carousel!.held; t++) {
-          const c = sim.carousel!.drive ?? { forward: 0, left: 0, turn: 0 };
+          const c = sim.carousel!.drive ?? REST;
           sim.setPowers(drivePowers(drive, robot.actuators, c));
           sim.step();
           last = sim.state().carousel!.status;

@@ -1,35 +1,24 @@
 // Concept Bot 1's ball path: intake → four-pocket carousel → feed rollers → turret flywheel, or carousel → gate →
 // cradle, which a four-stage lift raises and tips over a FLOWER. Joints and rollers come from robot.json (CAD).
-// shortcut: a ball inside the robot follows the CAD's path at the speed of whatever drives it, with no contacts, so it
-// can never jam or slip; give it soft contacts (softShell.ts) when jams matter. Outside the robot it is a normal ball.
-import { findServo } from '@bossingyourbot/parts-library';
-import type { Vec3 } from '@bossingyourbot/protocol';
-import type { DriveCommand } from './drive.js';
-import { HIVE, hivePivot } from './hive.js';
+// How balls move along it: ballPath.ts.
+import {
+  BallPath,
+  clamp,
+  EXIT,
+  FLYWHEEL,
+  launchTicks,
+  MOST,
+  MOUTH_OF_CELL,
+  PIDF,
+  SERVO,
+  shotSpeed,
+  wrap,
+  type CarouselCommand,
+  type CarouselState,
+} from './ballPath.js';
 import type { V3 } from './rollers.js';
-import { AIR, FLOWERS, GRAVITY, PIECE, rotate, type DriveSim, type VelocityPidf } from './sim.js';
+import { FLOWERS, PIECE, type DriveSim } from './sim.js';
 
-/** What the driver asks for. */
-export interface CarouselCommand {
-  /** 1 takes balls in, -1 puts them back out of the front. */
-  intake: number;
-  /** Hold to shoot at the HIVE. */
-  shoot: boolean;
-  /** Hold to place in the nearest FLOWER. */
-  place: boolean;
-}
-
-export interface CarouselState {
-  /** Balls on the robot, and how many of them are NECTAR. */
-  held: number;
-  nectar: number;
-  /** What it is doing, or what the driver has to change; empty when idle. */
-  status: string;
-  /** Flywheel speed the present shot needs, encoder ticks/s. */
-  target: number;
-}
-
-const SLOTS = 4; // also the most a robot may hold (G407)
 const QUARTER = Math.PI / 2;
 /** Carousel axle and pocket circle, body frame, and the pocket floor, m (CAD). */
 const STAR = { x: 0.05, radius: 0.072, floor: 0.045 };
@@ -43,103 +32,48 @@ const MOUTH = 0.083;
 const CRADLE = { x: -0.175, y: -0.068, floor: 0.044, back: 0.007, lip: 0.067 };
 /** Centre of a POLLEN between the flywheel and the hood, m from the flywheel's axle; the hood ends here at 0, rad. */
 const HOOD = { radius: 0.0825, end: (28 * Math.PI) / 180 };
-/** UNVERIFIED: a ball rolling between a wheel and a fixed hood leaves at half the wheel's surface speed. */
-const EXIT = 0.5;
-/** Servo joint speeds, rad/s: the servo's own times the CAD's gears. */
-const SERVO = findServo('gobilda-2000-0025-0002').freeSpeed.value;
+const LIFTS = ['lift1', 'lift2', 'lift3', 'lift4'];
+/** Each lift stage, m/s: the 312 RPM motor on a 12 mm spool at 80% of its free speed (UNVERIFIED under load). */
+const LIFT_SPEED = 0.8 * 32.67 * 0.012;
+/** Joint speeds. Servo joints, rad/s: the servo's own times the CAD's gears. */
 const SPEED: Record<string, number> = {
   carousel: SERVO,
   gate: SERVO * (12 / 121),
   turret: SERVO * (24 / 104),
   hood: SERVO * (12.5 / 71.5),
   cradle: SERVO,
+  ...Object.fromEntries(LIFTS.map((id) => [id, LIFT_SPEED])),
 };
-/** Each lift stage, m/s: the 312 RPM motor on a 12 mm spool at 80% of its free speed (UNVERIFIED under load). */
-const LIFT_SPEED = 0.8 * 32.67 * 0.012;
-const LIFTS = ['lift1', 'lift2', 'lift3', 'lift4'];
-/** F holds the 6000 RPM motor's speed on its own (2800 ticks/s at full power); P as in goBILDA's example. */
-const PIDF: VelocityPidf = { p: 40, i: 0, d: 0, f: 32767 / 2800 };
-const TICKS = 28 / (2 * Math.PI);
-
-/** Middle of an up CELL's mouth: out from the pivot and height, m (field CAD). */
-const MOUTH_OF_CELL = { out: 0.41, z: 1.5 };
 /** Robot centre to FLOWER axis when the cradle tips over it, m. Tuned in the sim: carousel.test.ts. */
 const PLACE_AT = 0.328;
 /** A FLOWER with a ball centred above this is full, m. */
 const FULL = 0.46;
 
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-const clamp = (v: number, most: number) => Math.min(Math.max(v, -most), most);
-
-/** Speed (m/s) that carries a POLLEN `d` m out and `h` m up when it leaves at slope `tan`, with air drag. */
-export function shotSpeed(d: number, h: number, tan: number): number | undefined {
-  const drag = (0.5 * AIR * PIECE.drag * Math.PI * 0.0355 ** 2) / PIECE.mass.pollen;
-  const cos = 1 / Math.hypot(1, tan);
-  const heightAt = (v: number) => {
-    let [x, z, vx, vz] = [0, 0, v * cos, v * cos * tan];
-    const dt = 1 / 240;
-    while (x < d) {
-      if (z < -2) return -Infinity;
-      const k = 1 - drag * Math.hypot(vx, vz) * dt;
-      [vx, vz] = [vx * k, vz * k - GRAVITY * dt];
-      const part = Math.min((d - x) / (vx * dt), 1);
-      [x, z] = [part < 1 ? d : x + vx * dt, z + vz * dt * part];
-    }
-    return z;
-  };
-  let [lo, hi] = [2, 12];
-  if (heightAt(hi) < h) return undefined;
-  for (let i = 0; i < 16; i++) {
-    const mid = (lo + hi) / 2;
-    if (heightAt(mid) < h) lo = mid;
-    else hi = mid;
-  }
-  return hi;
-}
-
-interface Travel {
-  piece: number;
-  path: V3[];
-  /** distance covered, m */
-  s: number;
-  speed: () => number;
-  done: () => void;
-}
 interface Aim {
   turret: number;
   hood: number;
   speed: number;
 }
 
-export class Carousel {
+export class Carousel extends BallPath {
   private pockets: (number | undefined)[] = [];
   private cradle?: number;
-  private travel?: Travel;
   private aim?: Aim | string;
   private steps = 0;
-  private status = '';
-  readonly joints: Record<string, number> = {};
-  /** The robot steers itself with this while it lines up with a FLOWER. */
-  drive?: DriveCommand;
-  private readonly limits: Record<string, readonly [number, number]>;
-  private readonly hive?: { index: number; pivot: V3; side: 1 | -1 };
 
-  constructor(private readonly sim: DriveSim) {
-    this.limits = Object.fromEntries(sim.robot.joints.map((j) => [j.id, j.limits!.value]));
-    // the app always plays red
-    const index = sim.hiveMeshes.findIndex((m) => /Red/.test(m.name));
-    if (index >= 0) this.hive = { index, ...hivePivot(sim.hiveMeshes[index]!.positions) };
+  constructor(sim: DriveSim) {
+    super(sim, SPEED);
     this.reset();
   }
 
   /** Everything home, with the pre-loads in the pockets. */
   reset() {
     for (const id of Object.keys(this.limits)) this.joints[id] = 0;
-    this.pockets = Array.from({ length: SLOTS }, () => undefined);
+    this.pockets = Array.from({ length: MOST }, () => undefined);
     this.cradle = this.travel = this.aim = this.drive = undefined;
     let k = 0;
     this.sim.pieces.forEach((p, i) => {
-      if (!p.onRobot || k >= SLOTS) return;
+      if (!p.onRobot || k >= MOST) return;
       this.sim.hold(i);
       this.pockets[k++] = i;
     });
@@ -151,17 +85,15 @@ export class Carousel {
     return {
       held: held.length,
       nectar: held.filter((i) => this.sim.pieces[i]!.kind === 'nectar').length,
+      places: true,
+      backwards: false,
       status: this.status,
-      target: typeof this.aim === 'object' ? this.ticks(this.aim) : 0,
+      target: typeof this.aim === 'object' ? launchTicks(this.aim.speed) : 0,
     };
   }
 
   private held() {
     return [...this.pockets, this.cradle, this.travel?.piece].filter((i) => i !== undefined);
-  }
-
-  private ticks(aim: Aim) {
-    return (aim.speed / EXIT / 0.048) * TICKS;
   }
 
   private kind(i: number | undefined) {
@@ -187,7 +119,7 @@ export class Carousel {
       this.move('turret', aim.turret, dt);
       this.move('hood', aim.hood, dt);
     }
-    if (shooting && aim) sim.setVelocity('launcher', this.ticks(aim), PIDF);
+    if (shooting && aim) sim.setVelocity('launcher', launchTicks(aim.speed), PIDF);
     else sim.setVelocity('launcher', 0, PIDF);
 
     if (placing) this.place(dt);
@@ -206,17 +138,8 @@ export class Carousel {
 
   // ---- joints
 
-  /** Moves a joint toward `to` at its own speed; true once it is there. */
-  private move(id: string, to: number, dt: number, speed = SPEED[id]!) {
-    const [lo, hi] = this.limits[id]!;
-    const goal = Math.min(Math.max(to, lo), hi);
-    const q = this.joints[id]!;
-    this.joints[id] = Math.abs(goal - q) <= speed * dt ? goal : q + Math.sign(goal - q) * speed * dt;
-    return this.joints[id] === goal;
-  }
-
   private lift(to: number, dt: number) {
-    return LIFTS.map((id) => this.move(id, to, dt, LIFT_SPEED)).every(Boolean);
+    return LIFTS.map((id) => this.move(id, to, dt)).every(Boolean);
   }
 
   /** Turns the nearest pocket that fits to a station; returns it once it is there. */
@@ -242,14 +165,13 @@ export class Carousel {
 
   private collect(power: number, dt: number) {
     const { sim } = this;
-    const front = this.front();
     const speed = () => Math.abs(sim.rollerSpeed('intakeLower')) * 0.024;
     if (power < 0) {
       const k = this.index(FRONT, (i) => i !== undefined, dt);
       if (k === undefined || speed() < 0.1) return;
       const piece = this.pockets[k]!;
       const r = sim.pieces[piece]!.r;
-      const out: V3 = [front + r + 0.01, 0, r + 0.002];
+      const out: V3 = [this.front() + r + 0.01, 0, r + 0.002];
       if (!sim.isFree(this.world(out), r)) {
         this.status = 'No room in front to let a ball out';
         return;
@@ -260,18 +182,13 @@ export class Carousel {
       );
       return;
     }
-    if (this.held().length >= SLOTS) {
+    if (this.held().length >= MOST) {
       if (power > 0) this.status = 'Full: 4 balls is the limit';
       return;
     }
     const k = this.index(FRONT, (i) => i === undefined, dt);
     if (power <= 0 || k === undefined || speed() < 0.1) return;
-    const piece = sim.pieces.findIndex((p, i) => {
-      // G408: leave the other alliance's NECTAR alone
-      if (p.color === 'blue' || !sim.isLoose(i)) return false;
-      const [x, y, z] = sim.toBody(sim.piecePosition(i));
-      return x > front && x < front + p.r + 0.012 && Math.abs(y) < MOUTH && z < p.r + 0.02;
-    });
+    const piece = this.atIntake(MOUTH);
     if (piece < 0) return;
     const r = sim.pieces[piece]!.r;
     const from = sim.toBody(sim.piecePosition(piece));
@@ -298,7 +215,7 @@ export class Carousel {
       return;
     }
     const { sim } = this;
-    const want = this.ticks(aim);
+    const want = launchTicks(aim.speed);
     this.status = 'Aiming';
     if (
       k === undefined ||
@@ -321,14 +238,14 @@ export class Carousel {
       [this.pocketAt(k, sim.pieces[piece]!.r), ...around],
       () => sim.rollerSpeed('feedRear') * 0.024,
       () => {
-        const v = sim.rollerSpeed('flywheel') * 0.048 * EXIT;
+        const v = sim.rollerSpeed('flywheel') * FLYWHEEL * EXIT;
         const q = HOOD.end + this.joints.hood!;
         const at = this.onFlywheel(q);
         const flat = v * Math.sin(q);
         const turret = this.joints.turret!;
         const out: V3 = [flat * Math.cos(turret), flat * Math.sin(turret), v * Math.cos(q)];
         sim.release(piece, this.world(at), this.velocity(at, out), true);
-        sim.slowRoller('flywheel', PIECE.mass.pollen * v * 0.048);
+        sim.slowRoller('flywheel', PIECE.mass.pollen * v * FLYWHEEL);
       },
     );
   }
@@ -428,11 +345,6 @@ export class Carousel {
 
   // ---- where balls are, body frame
 
-  private front() {
-    const { center, halfExtents } = this.sim.robot.collider;
-    return center[0] + halfExtents[0];
-  }
-
   private pocketAt(k: number, r: number): V3 {
     const a = this.joints.carousel! + k * QUARTER;
     return [STAR.x + STAR.radius * Math.cos(a), STAR.radius * Math.sin(a), STAR.floor + r];
@@ -465,40 +377,6 @@ export class Carousel {
     ];
   }
 
-  private world(p: Vec3): V3 {
-    return this.sim.toWorld(p);
-  }
-
-  /** World velocity of something moving at `v` (body frame) relative to the robot at `p`. */
-  private velocity(p: Vec3, v: Vec3): V3 {
-    const { linear, spin, turn } = this.sim.motion();
-    const [a, b] = [rotate(turn, v), rotate(turn, p)];
-    return [linear[0] + a[0] - spin * b[1], linear[1] + a[1] + spin * b[0], a[2]];
-  }
-
-  private send(piece: number, path: V3[], speed: () => number, done: () => void) {
-    this.travel = { piece, path, s: 0, speed, done };
-  }
-
-  private advance(dt: number) {
-    const t = this.travel;
-    if (!t) return;
-    t.s += Math.max(t.speed(), 0) * dt;
-    let left = t.s;
-    for (let i = 1; i < t.path.length; i++) {
-      const [a, b] = [t.path[i - 1]!, t.path[i]!];
-      const long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-      if (left < long) {
-        const f = left / long;
-        this.sim.carry(t.piece, this.world(a.map((v, j) => v + (b[j]! - v) * f) as V3));
-        return;
-      }
-      left -= long;
-    }
-    this.travel = undefined;
-    t.done();
-  }
-
   private carry() {
     this.pockets.forEach((i, k) => {
       if (i !== undefined) this.sim.carry(i, this.world(this.pocketAt(k, this.sim.pieces[i]!.r)));
@@ -511,18 +389,11 @@ export class Carousel {
 
   /** The shot into the red HIVE's up CELL from here, or what the driver has to change to get one. */
   private solve(): Aim | string {
-    if (!this.hive) return 'No HIVE to aim at';
-    const { index, pivot, side } = this.hive;
-    const turned = Math.abs(this.sim.hiveAngle(index));
-    if (turned > 0.1 && turned < 2 * HIVE.rest - 0.1) return 'Waiting for the HIVE to settle';
-    const up = turned > HIVE.rest ? -side : side;
-    const { y, heading } = this.sim.pose();
     const axis = this.sim.robot.joints.find((j) => j.id === 'turret')!.origin;
-    const [ax, ay] = this.world(axis);
-    const [dx, dy] = [pivot[0] - ax, up * MOUTH_OF_CELL.out - ay];
-    // the CELL only opens outward, so the shot has to come from that side and not along it
-    if (up * y < 0.6 || Math.abs(dx) > 1.6 * Math.abs(dy)) return 'Drive round to the open side of your HIVE';
-    const turret = wrap(Math.atan2(dy, dx) - heading);
+    const cell = this.openCell(this.world(axis));
+    if (typeof cell === 'string') return cell;
+    const [dx, dy] = cell;
+    const turret = wrap(Math.atan2(dy, dx) - this.sim.pose().heading);
     if (Math.abs(turret) > this.limits.turret![1]) return 'Turn toward your HIVE';
     const wheel = this.sim.robot.joints.find((j) => j.id === 'hood')!.origin;
     const reach = (hood: number) => {

@@ -161,7 +161,16 @@ function RobotModel({
 const SKY = new THREE.Vector3(0, 1, 0);
 const FAR_SIDE = new THREE.Vector3(0, 0, -1);
 
-export function CameraRig({ mode, poseRef }: { mode: CameraMode; poseRef: MutableRefObject<Pose2> }) {
+export function CameraRig({
+  mode,
+  poseRef,
+  backwards = false,
+}: {
+  mode: CameraMode;
+  poseRef: MutableRefObject<Pose2>;
+  /** The robot shoots over its back now: chase looks from its front, or the camera would be inside the HIVE. */
+  backwards?: boolean;
+}) {
   const three = useThree();
   const { camera } = three;
   // Dev only: lets automated checks place the camera (orbit mode) without dragging the mouse.
@@ -177,9 +186,10 @@ export function CameraRig({ mode, poseRef }: { mode: CameraMode; poseRef: Mutabl
     let eye: THREE.Vector3;
     if (mode === 'chase') {
       // look 2 m ahead at waist height, so the HIVEs and FLOWERs stay in view with the robot in the lower third
-      const [c, s] = [Math.cos(p.heading), Math.sin(p.heading)];
+      const heading = p.heading + (backwards ? Math.PI : 0);
+      const [c, s] = [Math.cos(heading), Math.sin(heading)];
       eye = toThree(p.x - c * 1.8, p.y - s * 1.8, 0.9);
-      target.copy(toThree(p.x + c * 2, p.y + s * 2, 0.45));
+      target.copy(toThree(p.x + c * 2, p.y + s * 2, backwards ? 0.9 : 0.45));
     } else if (mode === 'top') {
       eye = new THREE.Vector3(0, 6.5, 0.001);
       target.set(0, 0, 0);

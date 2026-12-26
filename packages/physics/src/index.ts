@@ -8,4 +8,6 @@ export * from './rollers.js';
 export * from './softShell.js';
 export * from './hive.js';
 export * from './match.js';
+export type { CarouselCommand, CarouselState } from './ballPath.js';
 export * from './carousel.js';
+export * from './ramp.js';

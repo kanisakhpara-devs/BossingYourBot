@@ -10,7 +10,7 @@ export interface SampleRobot {
   dir: string;
   /**
    * G304: a robot starts touching exactly 4 pre-load POLLEN. Where its hopper holds them (body frame), from where four
-   * balls settle in the sim; R puts them back. Concept Bot 1 carries them in its carousel's pockets (CAD).
+   * balls settle in the sim; R puts them back. The concept bots hold them where their CAD does.
    */
   preload: PieceDef['p'][];
 }
@@ -38,6 +38,18 @@ export const robots: [SampleRobot, ...SampleRobot[]] = [
       [0.05, 0.072, 0.081],
       [-0.022, 0, 0.081],
       [0.05, -0.072, 0.081],
+    ],
+  },
+  {
+    id: 'concept-bot-2',
+    name: 'Concept Bot 2',
+    about: 'Shoots POLLEN and NECTAR, and turns itself to aim. Designed by an AI, never built.',
+    dir: 'samples/concept-bot-2/',
+    preload: [
+      [-0.04, 0, 0.188],
+      [0.021, 0, 0.152],
+      [0.082, 0, 0.115],
+      [0.143, 0, 0.078],
     ],
   },
 ];

@@ -245,7 +245,11 @@ export function App() {
           {field?.glb && <HivesView dir={FIELD_DIR} meshes={field.meshes} snapsRef={sim.snaps} />}
           {placing && <PlacementView onMove={moveTo} />}
           {/* Camera work is in Three's world frame, so being inside <ZUp> does not affect it. */}
-          <CameraRig mode={home ? 'driver' : camera} poseRef={pose} />
+          <CameraRig
+            mode={home ? 'driver' : camera}
+            poseRef={pose}
+            backwards={sim.status.carousel?.backwards}
+          />
         </FieldScene>
         <div className={home ? 'brand brand-home' : 'brand'}>
           <h1>BossingYourBot</h1>
@@ -363,7 +367,7 @@ export function App() {
               ? {
                   velocity: sim.status.motorVelocity.launcher ?? 0,
                   target: sim.status.carousel?.target ?? launcherTarget,
-                  // Concept Bot 1 works out its own launcher speed
+                  // the concept bots work out their own launcher speed
                   onStep: sim.status.carousel ? undefined : stepTarget,
                 }
               : undefined

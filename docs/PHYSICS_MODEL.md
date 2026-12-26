@@ -120,6 +120,24 @@ do. So every ball ↔ robot touch is computed by BossingYourBot before each Rapi
 - In the CAD a POLLEN in a pocket sits about 7 mm below the feed rollers' reach. The sim lifts it anyway; a real build
   would need larger rollers or a raised pocket floor.
 
+## Concept Bot 2's ball path (`ramp.ts`)
+
+What it shares with Concept Bot 1 (paths without contacts, launch speed, aiming at the CELL's mouth) is in `ballPath.ts`.
+
+- **Path**: intake → belt that rolls balls up a 31° ramp → gate → twin flywheels → out of the back at 65°. Balls queue behind
+  each other, POLLEN and NECTAR mixed, and roll at half the speed of the wheel or belt that drives them.
+- **Sprung parts** (six floor sections, launch plate, floating intake) move out of a NECTAR's way as far as the CAD's geometry
+  needs. That is only for show: nothing in the sim pushes back.
+- **Aim**: the angle is fixed, so the robot turns its whole body and picks the flywheel speed for the ball that is next.
+- **Flywheels**: two motors on one shaft are two rollers, each with half the wheels and half of every ball's push back.
+- **Where it can shoot from**: a ball that still climbs too steeply when it gets to the CELL hits the outer lip. Measured by
+  shooting from 0.17 to 0.2 m grids: POLLEN goes in up to 0.7 m of climb per metre toward the CELL, NECTAR up to 0.6, and from
+  at most 2 m to the side per metre in front. Outside that the robot refuses and says to back away.
+- Measured 2026-12-26 with `scripts/try-carousel.ts hive concept-bot-2` into the empty CELL: 52 of 52 POLLEN stayed in
+  from 13 spots, and 39 of 40 NECTAR from 10. In the app, 4 POLLEN on top of the staged NECTAR tipped the HIVE.
+- In a simple top-view model outside this sim, two POLLEN that arrive side by side can still jam its real intake when
+  friction is high. The app never shows that.
+
 ## Match and scoring (`match.ts`)
 
 The referee runs in the physics worker on sim time. Rules and points are manual TU12 §9-§11; zone and volume sizes are
@@ -141,7 +159,7 @@ measured from the field CAD. Tests: `match.test.ts`.
 | Shortcut | Effect | When to upgrade |
 | --- | --- | --- |
 | Field collision meshes simplified to 5 mm (`COLLISION_ERROR_MM`) | Surfaces can be off by up to 5 mm | If a tight squeeze matters, rebuild with a smaller value |
-| Balls inside Concept Bot 1 follow a path, without contacts | It never jams, slips or drops a ball | When jams matter, or a real one is built |
+| Balls inside the concept bots follow a path, without contacts | It never jams, slips or drops a ball | When jams matter, or a real one is built |
 | Ball rolling resistance is angular damping 0.6 | Balls slow down roughly, not like real foam-on-plastic rolling | Roll-out test: roll a ball at a known speed and measure the distance |
 | The other three robots' pre-loaded POLLEN is scenery | 12 of the 40 POLLEN are not in play | When BossingYourBot has more than one robot |
 | Pitch and roll are locked | Robot cannot tip, wheelie or ride up on things | When we add ramps, game-piece pushing or defence |
@@ -168,9 +186,11 @@ we will tune `rollerFriction` to match.
 | goBILDA GripForce 104 mm mecanum wheel mass | 0.25 kg | Guess; goBILDA lists the set, not one wheel | Weigh one wheel |
 | Robot total mass | 10 kg, as a solid box the size of the robot | Guess | Weigh the robot |
 | Which side of the Starter Bot is the front | CAD −y | Assumption | Look at the real robot |
-| Concept Bot 1 launch speed | half the flywheel's surface speed | Usual for a wheel against a fixed hood | Film a shot of a real one |
+| Concept bots' launch speed | half the flywheel's surface speed | Usual for a wheel against a fixed hood | Film a shot of a real one |
 | Concept Bot 1 lift speed | 0.31 m/s per stage | 80% of the 312 RPM motor's free speed on a 12 mm spool | Nothing to time: it has not been built |
 | Concept Bot 1 mass | 11.7 kg | CAD volumes + listed motor and servo masses + 1 kg guessed for parts without one | Nothing to weigh: it has not been built |
+| Concept Bot 2 mass | 14.0 kg | CAD volumes + SWYFT's, goBILDA's listed masses + 1 kg guessed for parts without one | Nothing to weigh: it has not been built |
+| SWYFT Drive V2 (86 mm) torque and stall current | 18.7 kg·cm at the wheel, 9.2 A | SWYFT's 1.47 kg·cm motor × 12.7 with no gear losses; they list 9.2 A as "max current" | Compare a real module's top speed: they list 6.4 ft/s (1.95 m/s) |
 | POLLEN / NECTAR mass | 22 g / 37 g | The maker's 5 in ball (71 g, AndyMark listing) scaled by area; CAD plastic volume gives 20 g / 39 g | Weigh one of each |
 | Rolling resistance and air drag | 3% of weight, Cd 0.5 | Guess; a plain sphere's drag | Roll a ball at a known speed and measure how far it goes |
 | Ball bounce (restitution) and friction | 0.4 / 0.5 | Guess | Drop a ball on a tile from 1 m and measure the bounce height (restitution ≈ √(h/1 m)) |

@@ -19,7 +19,7 @@ sim-sdk/build/
 *.step
 *.stp
 docs/samples/**/*.zip
-docs/samples/concept-bot-1/bot.json
+docs/samples/concept-bot-*/bot.json
 docs/game/**/*.pdf
 smoke-*.png
 *.tsbuildinfo

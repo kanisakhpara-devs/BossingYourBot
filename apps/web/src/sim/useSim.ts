@@ -28,7 +28,7 @@ export interface SimStatus {
   stepsPerSecond: number;
   /** encoder velocity of each non-drive motor, ticks/s, refreshed at 5 Hz for the HUD */
   motorVelocity: Record<string, number>;
-  /** what a carousel robot (Concept Bot 1) holds and does */
+  /** what a concept bot holds and does */
   carousel?: CarouselState;
   /** the match being played, if any */
   match?: MatchState;

@@ -69,6 +69,11 @@ Pick one on the home page, or under **Robot** at the top left while driving. Cha
     HIVE, about 1 m back or more. The launcher panel says what to change if it cannot shoot.
   - Hold **L** (left bumper) near a FLOWER to place a ball in it. The robot steers itself into line, and places NECTAR
     first. NECTAR is too big for its launcher.
+- **Concept Bot 2**: a simpler, tougher example robot, also designed by an AI and never built. It holds 4 balls.
+  - **J** and **K** work as on Concept Bot 1. Its intake floats, so it takes POLLEN and NECTAR.
+  - Hold **Space** (right bumper) to shoot either one. It shoots out of its back, so it turns itself round to aim, and the
+    chase camera swings to its front so you can watch. It needs more room than Concept Bot 1: stay near the edge of the field.
+  - It cannot place in FLOWERs.
 
 ## Themes and slower computers
 

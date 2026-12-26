@@ -53,6 +53,9 @@ const GOBILDA_SERVO_25_3 =
   'https://www.gobilda.com/2000-series-dual-mode-servo-25-3-speed/ (read 2026-12-06)';
 const GOBILDA_MECANUM_104 =
   'https://www.gobilda.com/gripforce-mecanum-wheel-set-o104mm-40a-durometer-rollers/ (read 2026-12-05)';
+const SWYFT_SPIKE =
+  'https://swyftrobotics.com/electrical/swyft-spike-ftc-planetary-gearmotors (read 2026-12-26)';
+const SWYFT_DRIVE = 'https://swyftrobotics.com/kits/swyft-drive-v2 (read 2026-12-26)';
 
 export const motors: MotorModel[] = [
   {
@@ -102,6 +105,30 @@ export const motors: MotorModel[] = [
     countsPerRev: { value: 1425.1, source: `${GOBILDA_117}: 1,425.1 PPR at the output shaft` },
     gearRatio: { value: (1 + 46 / 17) ** 3, source: `${GOBILDA_117}: (1+46/17)^3` },
     mass: { value: 0.481, source: GOBILDA_117 },
+  },
+  {
+    // the page gives the bare motor's speed and torque; at the wheel they are worked out from the module's 12.7:1
+    id: 'swyft-drive-v2-86',
+    kind: 'motor',
+    name: 'SWYFT Drive V2 module, 86 mm wheel (SWYFT Spike motor, 12.7:1)',
+    vendor: 'SWYFT Robotics',
+    sku: 'SR-DRIVE-V2 with SR-MOTOR-DC-01',
+    match: /SR-DRIVE-V2|SR-DRIVE-86/i,
+    nominalVoltage: { value: 12, source: SWYFT_SPIKE },
+    stallTorque: {
+      value: kgcmToNm(1.47 * 12.7),
+      source: `${SWYFT_SPIKE}: 1.47 kg·cm at 1:1, times 12.7 with no gear losses`,
+      unverified: true,
+    },
+    freeSpeed: {
+      value: rpmToRadS(6000 / 12.7),
+      source: `${SWYFT_SPIKE}: 6000 RPM; ${SWYFT_DRIVE}: "approximately 475 RPM wheel speed"`,
+    },
+    stallCurrent: { value: 9.2, source: `${SWYFT_SPIKE}: listed as "Max Current"`, unverified: true },
+    freeCurrent: { value: 0.4, source: `${SWYFT_SPIKE}: "0.4A max"` },
+    countsPerRev: { value: 28 * 12.7, source: `${SWYFT_SPIKE}: 28 PPR at the motor, times 12.7` },
+    gearRatio: { value: 12.7, source: SWYFT_DRIVE },
+    mass: { value: 0.575, source: `${SWYFT_DRIVE}: whole module, with its wheel` },
   },
 ];
 
