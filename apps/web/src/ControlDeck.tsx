@@ -139,21 +139,21 @@ function Launcher({
           ? 'Set about 1750 to reach the HIVE'
           : 'Ready';
   return (
-    <section className={feeding ? 'launcher live' : 'launcher'} aria-label="Launcher">
-      <div className="launcher-head">
-        <h2>Launcher</h2>
-        <span className="launcher-state" role="status">
-          {state}
-        </span>
-      </div>
+    <section className={feeding ? 'panel launcher live' : 'panel launcher'} aria-label="Launcher">
+      <h2>
+        Launcher <span>{load}</span>
+      </h2>
+      <p className="launcher-state" role="status">
+        {state}
+      </p>
       <div className="launcher-row">
         <span>
           <output className="speed" aria-live="off">
             {v}
           </output>{' '}
-          <span className="hint">ticks per second</span>
+          <span className="hint">ticks/s</span>
         </span>
-        {onStep ? (
+        {onStep && (
           <div className="target">
             <button
               type="button"
@@ -175,8 +175,6 @@ function Launcher({
               +
             </button>
           </div>
-        ) : (
-          <span>{load}</span>
         )}
       </div>
       <div className="gauge" aria-hidden>
@@ -200,54 +198,54 @@ export function ControlDeck(props: {
   onFieldCentric: (on: boolean) => void;
   overlays: boolean;
   onOverlays: () => void;
-  onReset: () => void;
   onHide: () => void;
 }) {
   return (
-    <footer className="deck">
-      <DriverInput
-        padRef={props.padRef}
-        gamepad={props.gamepad}
-        mechanisms={props.mechanisms}
-        carousel={props.carousel}
-      />
-      {props.launcher && <Launcher {...props.launcher} carousel={props.carousel} />}
-      <section className="settings" aria-label="View and robot settings">
-        <div className="choice" role="group" aria-label="Camera">
+    <div className="hud">
+      <div className="panel hud-drive">
+        <DriverInput
+          padRef={props.padRef}
+          gamepad={props.gamepad}
+          mechanisms={props.mechanisms}
+          carousel={props.carousel}
+        />
+      </div>
+      <section className="panel hud-view" aria-label="View and driving mode">
+        <h2>Camera</h2>
+        <div className="choice cameras" role="group" aria-label="Camera">
           {CAMERAS.map((mode, i) => (
             <button
               key={mode}
               type="button"
               aria-pressed={props.camera === mode}
               onClick={() => props.onCamera(mode)}
-              title={`${mode[0]!.toUpperCase()}${mode.slice(1)} camera (${i + 1})`}
             >
-              {mode[0]!.toUpperCase() + mode.slice(1)}
+              {mode[0]!.toUpperCase() + mode.slice(1)} <Key>{i + 1}</Key>
             </button>
           ))}
         </div>
-        <div className="choice" role="group" aria-label="Forward means">
+        <h2>
+          Forward is <Key>G</Key>
+        </h2>
+        <div className="choice" role="group" aria-label="Forward is">
           <button
             type="button"
             aria-pressed={!props.fieldCentric}
             onClick={() => props.onFieldCentric(false)}
-            title="Forward is the way the robot faces (G)"
+            title="Robot-centric: forward is the way the robot faces"
           >
-            Robot-centric
+            Robot
           </button>
           <button
             type="button"
             aria-pressed={props.fieldCentric}
             onClick={() => props.onFieldCentric(true)}
-            title="Forward is always the same way on the field (G)"
+            title="Field-centric: forward is always the same way on the field"
           >
-            Field-centric
+            Field
           </button>
         </div>
         <div className="commands">
-          <button type="button" onClick={props.onReset}>
-            Reset <Key>R</Key>
-          </button>
           <button type="button" aria-pressed={props.overlays} onClick={props.onOverlays}>
             Forces <Key>O</Key>
           </button>
@@ -256,6 +254,7 @@ export function ControlDeck(props: {
           </button>
         </div>
       </section>
-    </footer>
+      {props.launcher && <Launcher {...props.launcher} carousel={props.carousel} />}
+    </div>
   );
 }

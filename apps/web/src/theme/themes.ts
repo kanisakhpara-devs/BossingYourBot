@@ -160,7 +160,26 @@ export const paper: Theme = {
   scene: { ...FIELD, background: '#E9DDC2', surround: '#D2C3A2' },
 };
 
-export const themes: readonly Theme[] = [bossbotix, graphite, midnight, nightShift, classroom, paper];
+export const meadow: Theme = {
+  id: 'meadow',
+  name: 'Meadow',
+  mode: 'light',
+  ui: {
+    ...ALLIANCE,
+    bg: '#E3F0E4',
+    surface: '#FFFFFF',
+    border: '#C6DCC9',
+    text: '#0F3322',
+    textMuted: '#40614F',
+    accent: '#0F6B3F',
+    accent2: '#945000',
+    onAccent: '#FFFFFF',
+    danger: '#B3201A',
+  },
+  scene: { ...FIELD, background: '#E3F0E4', surround: '#C9DFCC' },
+};
+
+export const themes: readonly Theme[] = [bossbotix, graphite, midnight, nightShift, classroom, paper, meadow];
 export const defaultTheme = bossbotix;
 
 /** Writes a theme's UI tokens as CSS variables (--sb-bg, --sb-text, ...). */

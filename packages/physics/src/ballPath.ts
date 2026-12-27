@@ -6,7 +6,16 @@ import type { Vec3 } from '@bossingyourbot/protocol';
 import type { DriveCommand } from './drive.js';
 import { HIVE, hivePivot } from './hive.js';
 import type { V3 } from './rollers.js';
-import { AIR, GRAVITY, PIECE, rotate, type DriveSim, type PieceDef, type VelocityPidf } from './sim.js';
+import {
+  AIR,
+  FLOWERS,
+  GRAVITY,
+  PIECE,
+  rotate,
+  type DriveSim,
+  type PieceDef,
+  type VelocityPidf,
+} from './sim.js';
 
 /** What the driver asks for. */
 export interface CarouselCommand {
@@ -51,17 +60,19 @@ export const MOUTH_OF_CELL = { out: 0.41, z: 1.5 };
 export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export const clamp = (v: number, most: number) => Math.min(Math.max(v, -most), most);
 
-/** Speed (m/s) that carries a ball `d` m out and `h` m up when it leaves at slope `tan`, with air drag. */
-export function shotSpeed(
+/** Speed (m/s), and the time in the air (s), that carries a ball `d` m out and `h` m up when it leaves at slope `tan`, with air drag. */
+export function shot(
   d: number,
   h: number,
   tan: number,
   { kind, r }: Pick<PieceDef, 'kind' | 'r'> = { kind: 'pollen', r: 0.0355 },
-): number | undefined {
+): { speed: number; time: number } | undefined {
   const drag = (0.5 * AIR * PIECE.drag * Math.PI * r ** 2) / PIECE.mass[kind];
   const cos = 1 / Math.hypot(1, tan);
+  let time = 0;
   const heightAt = (v: number) => {
     let [x, z, vx, vz] = [0, 0, v * cos, v * cos * tan];
+    time = 0;
     const dt = 1 / 240;
     while (x < d) {
       if (z < -2) return -Infinity;
@@ -69,6 +80,7 @@ export function shotSpeed(
       [vx, vz] = [vx * k, vz * k - GRAVITY * dt];
       const part = Math.min((d - x) / (vx * dt), 1);
       [x, z] = [part < 1 ? d : x + vx * dt, z + vz * dt * part];
+      time += dt * part;
     }
     return z;
   };
@@ -79,8 +91,13 @@ export function shotSpeed(
     if (heightAt(mid) < h) lo = mid;
     else hi = mid;
   }
-  return hi;
+  return { speed: hi, time };
 }
+
+export const shotSpeed = (...args: Parameters<typeof shot>) => shot(...args)?.speed;
+
+/** A FLOWER with a ball centred above this is full, m. */
+const FULL = 0.46;
 
 interface Travel {
   piece: number;
@@ -97,6 +114,8 @@ export abstract class BallPath {
   readonly joints: Record<string, number> = {};
   /** The robot steers itself with this while it lines something up. */
   drive?: DriveCommand;
+  /** Only its turning, -1..1, while the driver keeps the rest. */
+  turn?: number;
   protected readonly limits: Record<string, readonly [number, number]>;
   private readonly hive?: { index: number; pivot: V3; side: 1 | -1 };
 
@@ -133,16 +152,64 @@ export abstract class BallPath {
     return center[0] + halfExtents[0];
   }
 
-  /** A ball the intake can take now: against the robot's front, within `mouth` m of its middle. */
-  protected atIntake(mouth: number) {
+  /** x of the robot's back, body frame. */
+  protected back() {
+    const { center, halfExtents } = this.sim.robot.collider;
+    return center[0] - halfExtents[0];
+  }
+
+  /** A ball an intake can take now: against the robot's front (or its back), within `mouth` m of its middle. */
+  protected atIntake(mouth: number, end: 1 | -1 = 1) {
     const { sim } = this;
-    const front = this.front();
+    const front = end > 0 ? this.front() : -this.back();
     return sim.pieces.findIndex((p, i) => {
       // G408: leave the other alliance's NECTAR alone
       if (p.color === 'blue' || !sim.isLoose(i)) return false;
-      const [x, y, z] = sim.toBody(sim.piecePosition(i));
+      const [ahead, y, z] = sim.toBody(sim.piecePosition(i));
+      const x = end * ahead;
       return x > front && x < front + p.r + 0.012 && Math.abs(y) < mouth && z < p.r + 0.02;
     });
+  }
+
+  /**
+   * Steers the robot to the nearest FLOWER: square to its wall first, then straight in. `face`: which way the robot looks,
+   * from pointing out of the wall. `aside`: how far left of the robot's centre, seen looking out of the wall, it lets the
+   * ball go. `at`: robot centre to FLOWER then, m; `room`: how much further out it has to be to turn next to the wall.
+   * Returns whether it is lined up, or undefined (with the reason in `status`) when there is no FLOWER to go to.
+   */
+  protected toFlower({ face, aside, at, room }: { face: number; aside: number; at: number; room: number }) {
+    const { sim } = this;
+    const { x, y, heading } = sim.pose();
+    const [fx, fy] = [...FLOWERS].sort(
+      (a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y),
+    )[0]!;
+    if (Math.hypot(fx - x, fy - y) > 0.9) {
+      this.status = 'Drive up to a FLOWER first';
+      return undefined;
+    }
+    const full = sim.pieces.some((_, i) => {
+      if (!sim.isLoose(i)) return false; // the one it is about to drop
+      const [px, py, pz] = sim.piecePosition(i);
+      return Math.hypot(px - fx, py - fy) < 0.06 && pz > FULL;
+    });
+    if (full && !this.travel) {
+      this.status = 'This FLOWER is full';
+      return undefined;
+    }
+    // n points out of the wall
+    const [nx, ny] = Math.abs(fx) > Math.abs(fy) ? [-Math.sign(fx), 0] : [0, -Math.sign(fy)];
+    const wall = wrap(Math.atan2(ny, nx) - heading);
+    const turn = wrap(wall + face);
+    const [ox, oy] = [x - fx, y - fy];
+    const left = oy * nx - ox * ny + aside; // how far left of the FLOWER the ball would come out
+    const square = Math.abs(turn) < 0.05 && Math.abs(left) < 0.02;
+    const far = ox * nx + oy * ny - at - (square ? 0 : room);
+    const [go, slide] = [-clamp(4 * far, 0.35), -clamp(4 * left, 0.4)];
+    // those are along the wall's directions; turn them into the robot's
+    const [c, s] = [Math.cos(wall), Math.sin(wall)];
+    this.drive = { forward: go * c - slide * s, left: go * s + slide * c, turn: clamp(2.5 * turn, 0.4) };
+    this.status = 'Lining up with the FLOWER';
+    return square && Math.abs(turn) < 0.02 && Math.abs(left) < 0.004 && Math.abs(far) < 0.004;
   }
 
   protected world(p: Vec3): V3 {

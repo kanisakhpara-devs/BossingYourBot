@@ -43,3 +43,22 @@ export function saveSettings({ theme, graphics, robot }: Settings) {
     // see above
   }
 }
+
+const SEEN_KEY = 'bossingyourbot.seenRobots';
+
+/** Whether this person has opened Robots to build; until then the home page points at it. */
+export function seenRobots(): boolean {
+  try {
+    return localStorage.getItem(SEEN_KEY) !== null;
+  } catch {
+    return true; // storage is blocked: it would point at every start
+  }
+}
+
+export function sawRobots() {
+  try {
+    localStorage.setItem(SEEN_KEY, 'yes');
+  } catch {
+    // see above
+  }
+}

@@ -8,6 +8,7 @@
   "electronLanguages": ["en-US"],
   "npmRebuild": false,
   "publish": { "provider": "github", "owner": "kanisakhpara-devs", "repo": "BossingYourBot" },
+  "releaseInfo": { "releaseNotesFile": "../../patch-notes.txt" },
   "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "icon/icon.png" },
   "nsis": {
     "oneClick": true,

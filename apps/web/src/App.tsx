@@ -17,7 +17,8 @@ import { CameraRig, RobotView, type CameraMode, type Pose2 } from './RobotView';
 import { PiecesView } from './PiecesView';
 import { HivesView } from './HivesView';
 import { Home } from './Home';
-import { Update, useUpdate } from './update';
+import { RobotPicker } from './RobotPicker';
+import { UpdateDialog, useUpdate } from './update';
 import { ControlDeck } from './ControlDeck';
 import { Scoreboard } from './Scoreboard';
 import { PlacementView } from './PlacementView';
@@ -75,7 +76,16 @@ export function App() {
   const [fieldCentric, setFieldCentric] = useState(false);
   const [deck, setDeck] = useState(true);
   const [home, setHome] = useState(true);
+  /** The robot picker is open, on the way from the home page to one of these. */
+  const [picking, setPicking] = useState<'drive' | 'match'>();
+  const matchWaits = useRef(false);
   const update = useUpdate();
+  const [opened, setOpened] = useState(false);
+  const [waitedForUpdate, setWaited] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setWaited(true), 6000); // offline, the check goes on for much longer
+    return () => clearTimeout(id);
+  }, []);
   const [launcherTarget, setLauncherTarget] = useState(LAUNCHER_TARGET_VELOCITY);
   const target = useRef(LAUNCHER_TARGET_VELOCITY);
   const pose = useRef<Pose2>({ ...START });
@@ -118,6 +128,8 @@ export function App() {
         shell,
       });
       setStart(startFor(r));
+      // a swerve goes any way it likes, so "away from me" is easier than "the robot's front"; G still switches
+      setFieldCentric(r.mechanisms.some((m) => m.type === 'drivetrain' && m.kind === 'swerve'));
     })().catch((e: unknown) => {
       if (current) setLoadError(e instanceof Error ? e.message : String(e));
     });
@@ -137,10 +149,14 @@ export function App() {
     })().catch(() => setField({ meshes: [], pieces: [] }));
   }, []);
 
-  const slow = useSlowComputer(sim.status.ready && !settings.graphics);
+  const loaded = sim.status.ready || loadError !== undefined || sim.status.error !== undefined;
+  if (!opened && loaded && (update?.state !== 'checking' || waitedForUpdate)) setOpened(true);
+
+  const slow = useSlowComputer(sim.status.ready && !settings.graphics && !home);
   const graphics = settings.graphics ?? (slow ? 'low' : 'normal');
 
   const match = sim.status.match;
+  const matchRunning = match !== undefined && match.period !== 'final';
   useMatchSounds(match);
   const problems = robot ? startProblems(robot.robot.collider, start, 'red', field?.pieces) : [];
   // practice can start anywhere the robot fits
@@ -188,6 +204,18 @@ export function App() {
     sim.send({ type: 'pause', paused: false });
     setHome(false);
   };
+  const pickRobot = (id: string) => {
+    if (id !== sample.id) chooseRobot(id);
+    matchWaits.current = picking === 'match';
+    setPicking(undefined);
+    leaveHome();
+  };
+  // a match from the home page starts once its robot has loaded; if it may not start, the scoreboard says why
+  useEffect(() => {
+    if (!matchWaits.current || !robot || !sim.status.ready) return;
+    matchWaits.current = false;
+    startMatch();
+  });
   const stepTarget = (direction: 1 | -1) => {
     // goBILDA's 6000 RPM launcher motor tops out near 2800 ticks/s unloaded
     const t = Math.min(Math.max(target.current + direction * 50, 500), 2600);
@@ -219,11 +247,55 @@ export function App() {
     return () => removeEventListener('keydown', onKey);
   });
 
+  const display = <DisplayMenu settings={settings} graphics={graphics} onChange={setSettings} />;
   return (
     <div className="app">
       <CityDialog />
+      {!home && (
+        <header className="bar">
+          <div className="bar-left">
+            <button type="button" onClick={goHome}>
+              Home
+            </button>
+            <label>
+              Robot
+              <select
+                value={sample.id}
+                onChange={(e) => {
+                  e.target.blur(); // or the driving keys would pick robots
+                  chooseRobot(e.target.value);
+                }}
+              >
+                {robots.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {sim.status.ready && (
+            <Scoreboard
+              match={match}
+              problems={problems}
+              placing={placing !== undefined}
+              stuck={stuck}
+              onStart={startMatch}
+              onLeave={reset}
+              onPlace={beginPlacing}
+              onPlaced={endPlacing}
+            />
+          )}
+          <div className="bar-right">
+            <button type="button" onClick={reset}>
+              Reset <kbd className="key">R</kbd>
+            </button>
+            {display}
+          </div>
+        </header>
+      )}
       <main className="viewport">
-        <FieldScene theme={settings.theme} graphics={graphics} fieldUrl={field?.glb}>
+        <FieldScene theme={settings.theme} graphics={graphics} fieldUrl={field?.glb} hidden={home}>
           {robot && (
             <RobotView
               key={robot.robot.id}
@@ -245,65 +317,14 @@ export function App() {
           {field?.glb && <HivesView dir={FIELD_DIR} meshes={field.meshes} snapsRef={sim.snaps} />}
           {placing && <PlacementView onMove={moveTo} />}
           {/* Camera work is in Three's world frame, so being inside <ZUp> does not affect it. */}
-          <CameraRig
-            mode={home ? 'driver' : camera}
-            poseRef={pose}
-            backwards={sim.status.carousel?.backwards}
-          />
+          <CameraRig mode={camera} poseRef={pose} backwards={sim.status.carousel?.backwards} />
         </FieldScene>
-        <div className={home ? 'brand brand-home' : 'brand'}>
-          <h1>BossingYourBot</h1>
-          <p>
-            {home ? 'Practise BIOBUZZ without a field. By BossBotix, FTC 33829.' : 'BossBotix, FTC 33829'}
-          </p>
-          {!home && (
-            <>
-              <label className="robot-picker">
-                Robot
-                <select
-                  value={sample.id}
-                  onChange={(e) => {
-                    e.target.blur(); // or the driving keys would pick robots
-                    chooseRobot(e.target.value);
-                  }}
-                >
-                  {robots.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="button" className="quiet home-button" onClick={goHome}>
-                Home
-              </button>
-              <DisplayMenu settings={settings} graphics={graphics} onChange={setSettings} />
-            </>
-          )}
-        </div>
-        {!sim.status.ready && !loadError && !sim.status.error && (
+        {opened && !loaded && (
           <div className="loading" role="status">
             Loading the robot and field…
           </div>
         )}
         <div className={home ? 'notices notices-home' : 'notices'}>
-          {!home && sim.status.ready && (
-            <Scoreboard
-              match={match}
-              problems={problems}
-              placing={placing !== undefined}
-              stuck={stuck}
-              onStart={startMatch}
-              onLeave={reset}
-              onPlace={beginPlacing}
-              onPlaced={endPlacing}
-            />
-          )}
-          {!home && !match && (update?.state === 'ready' || update?.state === 'big') && (
-            <div className="notice">
-              <Update status={update} />
-            </div>
-          )}
           {loadError && (
             <div className="notice notice-problem" role="alert">
               The robot could not be loaded ({loadError}). Check that the window where you ran npm start is
@@ -334,53 +355,70 @@ export function App() {
             </div>
           )}
         </div>
-        {!home && !deck && (
-          <button type="button" className="show-deck" onClick={() => setDeck(true)}>
+        {!home && !deck && !placing && (
+          <button type="button" className="panel show-deck" onClick={() => setDeck(true)}>
             Show controls <kbd className="key">H</kbd>
           </button>
         )}
+        {!home && deck && !placing && (
+          <ControlDeck
+            padRef={input.pad}
+            gamepad={input.padName !== undefined}
+            mechanisms={!robot || robot.robot.rollers.length > 0}
+            launcher={
+              robot?.robot.actuators.some((x) => x.hwName === 'launcher')
+                ? {
+                    velocity: sim.status.motorVelocity.launcher ?? 0,
+                    target: sim.status.carousel?.target ?? launcherTarget,
+                    // the concept bots work out their own launcher speed
+                    onStep: sim.status.carousel ? undefined : stepTarget,
+                  }
+                : undefined
+            }
+            carousel={sim.status.carousel}
+            camera={camera}
+            onCamera={setCamera}
+            fieldCentric={fieldCentric}
+            onFieldCentric={setFieldCentric}
+            overlays={overlays}
+            onOverlays={() => setOverlays((v) => !v)}
+            onHide={() => setDeck(false)}
+          />
+        )}
       </main>
-      {home && (
+      {opened && home && !picking && (
         <Home
-          robot={sample.id}
-          onRobot={chooseRobot}
-          matchRunning={match !== undefined && match.period !== 'final'}
-          onDrive={leaveHome}
-          onMatch={
-            sim.status.ready && !problems.length
-              ? () => {
-                  leaveHome();
-                  startMatch();
-                }
-              : undefined
-          }
-          update={update}
-        />
+          robot={sample}
+          theme={settings.theme}
+          graphics={graphics}
+          version={update?.version}
+          matchRunning={matchRunning}
+          onDrive={matchRunning ? leaveHome : () => setPicking('drive')}
+          onMatch={() => setPicking('match')}
+        >
+          {display}
+        </Home>
       )}
-      {!home && deck && (
-        <ControlDeck
-          padRef={input.pad}
-          gamepad={input.padName !== undefined}
-          mechanisms={!robot || robot.robot.rollers.length > 0}
-          launcher={
-            robot?.robot.actuators.some((x) => x.hwName === 'launcher')
-              ? {
-                  velocity: sim.status.motorVelocity.launcher ?? 0,
-                  target: sim.status.carousel?.target ?? launcherTarget,
-                  // the concept bots work out their own launcher speed
-                  onStep: sim.status.carousel ? undefined : stepTarget,
-                }
-              : undefined
-          }
-          carousel={sim.status.carousel}
-          camera={camera}
-          onCamera={setCamera}
-          fieldCentric={fieldCentric}
-          onFieldCentric={setFieldCentric}
-          overlays={overlays}
-          onOverlays={() => setOverlays((v) => !v)}
-          onReset={reset}
-          onHide={() => setDeck(false)}
+      {!opened && (
+        <div className="opening" role="status">
+          <span className="name">
+            Bossing
+            <br />
+            YourBot
+          </span>
+          <img src="bossbotix.png" alt="" />
+          <b>Loading</b>
+          <span>{update?.state === 'checking' ? 'Checking for updates' : 'Getting the field ready'}</span>
+        </div>
+      )}
+      {opened && home && !picking && !matchRunning && update?.next && <UpdateDialog status={update} />}
+      {picking && (
+        <RobotPicker
+          forMatch={picking === 'match'}
+          theme={settings.theme}
+          graphics={graphics}
+          onPick={pickRobot}
+          onBack={() => setPicking(undefined)}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 // FTC parts library. RULE: every number has a source. A value we could not confirm is marked UNVERIFIED and
-// listed in docs/PHYSICS_MODEL.md for Kanishq to check. Never invent a spec.
+// listed in docs/PHYSICS_MODEL.md to be checked. Never invent a spec.
 import { kgcmToNm, rpmToRadS } from '@bossingyourbot/protocol';
 
 export interface Spec<T = number> {
@@ -45,12 +45,17 @@ const GOBILDA_312 =
   'https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-19-2-1-ratio-24mm-length-8mm-rex-shaft-312-rpm-3-3-5v-encoder/ (read 2026-12-05)';
 const GOBILDA_117 =
   'https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-50-9-1-ratio-24mm-length-8mm-rex-shaft-117-rpm-3-3-5v-encoder/ (read 2026-12-05)';
+const GOBILDA_435 =
+  'https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-13-7-1-ratio-24mm-length-8mm-rex-shaft-435-rpm-3-3-5v-encoder/ (read 2026-12-26)';
+const GOBILDA_1150 =
+  'https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-5-2-1-ratio-24mm-length-8mm-rex-shaft-1150-rpm-3-3-5v-encoder/ (read 2026-12-26)';
 const GOBILDA_6000 =
   'https://www.gobilda.com/5203-series-yellow-jacket-motor-1-1-ratio-24mm-length-8mm-rex-shaft-6000-rpm-3-3-5v-encoder/ (read 2026-12-06)';
 const GOBILDA_SERVO_25_2 =
   'https://www.gobilda.com/2000-series-dual-mode-servo-25-2-torque/ (read 2026-12-06)';
 const GOBILDA_SERVO_25_3 =
   'https://www.gobilda.com/2000-series-dual-mode-servo-25-3-speed/ (read 2026-12-06)';
+const AXON_MAX = 'https://docs.axon-robotics.com/servos/max.md (read 2026-12-26)';
 const GOBILDA_MECANUM_104 =
   'https://www.gobilda.com/gripforce-mecanum-wheel-set-o104mm-40a-durometer-rollers/ (read 2026-12-05)';
 const SWYFT_SPIKE =
@@ -105,6 +110,38 @@ export const motors: MotorModel[] = [
     countsPerRev: { value: 1425.1, source: `${GOBILDA_117}: 1,425.1 PPR at the output shaft` },
     gearRatio: { value: (1 + 46 / 17) ** 3, source: `${GOBILDA_117}: (1+46/17)^3` },
     mass: { value: 0.481, source: GOBILDA_117 },
+  },
+  {
+    id: 'gobilda-5203-2402-0014',
+    kind: 'motor',
+    name: 'goBILDA 5203 Yellow Jacket 13.7:1 (435 RPM)',
+    vendor: 'goBILDA',
+    sku: '5203-2402-0014',
+    match: /5203-2402-0014/,
+    nominalVoltage: { value: 12, source: GOBILDA_435 },
+    stallTorque: { value: kgcmToNm(18.7), source: `${GOBILDA_435}: 18.7 kg·cm` },
+    freeSpeed: { value: rpmToRadS(435), source: `${GOBILDA_435}: 435 RPM` },
+    stallCurrent: { value: 9.2, source: GOBILDA_435 },
+    freeCurrent: { value: 0.25, source: GOBILDA_435 },
+    countsPerRev: { value: 384.5, source: `${GOBILDA_435}: 384.5 PPR at the output shaft` },
+    gearRatio: { value: (1 + 46 / 17) ** 2, source: `${GOBILDA_435}: (1+46/17)^2` },
+    mass: { value: 0.438, source: GOBILDA_435 },
+  },
+  {
+    id: 'gobilda-5203-2402-0005',
+    kind: 'motor',
+    name: 'goBILDA 5203 Yellow Jacket 5.2:1 (1150 RPM)',
+    vendor: 'goBILDA',
+    sku: '5203-2402-0005',
+    match: /5203-2402-0005/,
+    nominalVoltage: { value: 12, source: GOBILDA_1150 },
+    stallTorque: { value: kgcmToNm(7.9), source: `${GOBILDA_1150}: 7.9 kg·cm` },
+    freeSpeed: { value: rpmToRadS(1150), source: `${GOBILDA_1150}: 1150 RPM` },
+    stallCurrent: { value: 9.2, source: GOBILDA_1150 },
+    freeCurrent: { value: 0.25, source: GOBILDA_1150 },
+    countsPerRev: { value: 145.1, source: `${GOBILDA_1150}: 145.1 PPR at the output shaft` },
+    gearRatio: { value: 1 + 46 / 11, source: `${GOBILDA_1150}: 1+46/11` },
+    mass: { value: 0.399, source: GOBILDA_1150 },
   },
   {
     // the page gives the bare motor's speed and torque; at the wheel they are worked out from the module's 12.7:1
@@ -180,6 +217,17 @@ export const servos: ServoModel[] = [
       unverified: true,
     },
     mass: { value: 0.058, source: GOBILDA_SERVO_25_3 },
+  },
+  {
+    id: 'axon-max-mk2',
+    kind: 'servo',
+    name: 'Axon MAX MK2',
+    vendor: 'Axon Robotics',
+    sku: 'Axon MAX MK2',
+    match: /axon.?max/i,
+    stallTorque: { value: kgcmToNm(28), source: `${AXON_MAX}: 28 kg·cm at 4.8 V` },
+    freeSpeed: { value: rpmToRadS(60 / (6 * 0.14)), source: `${AXON_MAX}: 0.14 s/60° at 4.8 V` },
+    mass: { value: 0.085, source: AXON_MAX },
   },
 ];
 

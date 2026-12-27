@@ -11,6 +11,7 @@ import { HIVE, hiveAngle, hivePivot } from './hive.js';
 import type { BallPath, CarouselCommand, CarouselState } from './ballPath.js';
 import { Carousel } from './carousel.js';
 import { Ramp } from './ramp.js';
+import { TwinRamp } from './twinRamp.js';
 
 /**
  * How game pieces squash against the robot's shell. UNVERIFIED: stiffness and friction are guesses, tuned so
@@ -199,6 +200,7 @@ interface WheelRt {
   zeroPower: 'BRAKE' | 'FLOAT';
   angle: number;
   tel: WheelTelemetry;
+  steer?: { jointId: string; actuatorId: string; angle: number; speed: number; most: number };
 }
 
 export class DriveSim {
@@ -215,7 +217,7 @@ export class DriveSim {
   private hives: { body: RAPIER.RigidBody; side: 1 | -1 }[] = [];
   private rollers: RollerRt[];
   private shell?: SoftShell;
-  /** Ball handling of a concept bot: a carousel (Concept Bot 1) or a ramp (Concept Bot 2). */
+  /** Ball handling of a concept bot: a carousel (Concept Bot 1), a ramp (2) or two ramps (3). */
   readonly carousel?: BallPath;
   private carouselCommand?: CarouselCommand;
   /** Pieces released inside the robot's box that have not left it yet. */
@@ -260,6 +262,7 @@ export class DriveSim {
         zeroPower: a.zeroPower,
         angle: 0,
         tel,
+        steer: w.steering && this.steering(w.steering),
       };
     });
 
@@ -356,11 +359,38 @@ export class DriveSim {
       };
     });
     if (robot.joints.some((j) => j.id === 'carousel')) this.carousel = new Carousel(this);
+    else if (robot.joints.some((j) => j.id === 'tray')) this.carousel = new TwinRamp(this);
     else if (robot.joints.some((j) => j.id === 'launchPlate')) this.carousel = new Ramp(this);
     this.resetPieces();
   }
 
   private readonly drivetrain: Drivetrain;
+
+  private steering({ jointId, actuatorId }: { jointId: string; actuatorId: string }) {
+    const joint = this.robot.joints.find((j) => j.id === jointId);
+    const servo = this.robot.actuators.find((a) => a.id === actuatorId);
+    if (!joint?.limits || servo?.kind !== 'servo') throw new Error(`No steering joint or servo: ${jointId}`);
+    // equal gears from the servo to the wheel
+    const speed = findServo(servo.model).freeSpeed.value;
+    return { jointId, actuatorId, angle: 0, speed, most: joint.limits.value[1] };
+  }
+
+  /**
+   * One step of a swerve module's own control: turns the wheel toward the wanted angle or its opposite, whichever is
+   * nearer (then it drives backwards), and eases off the motor while it is not there yet. Returns the motor's share.
+   */
+  private steer(s: NonNullable<WheelRt['steer']>): number {
+    const want = this.powers[s.actuatorId];
+    if (want === undefined) return 1;
+    const half = Math.round((s.angle - want) / Math.PI);
+    const near = [half - 1, half, half + 1]
+      .map((k) => ({ k, goal: want + k * Math.PI }))
+      .filter(({ goal }) => Math.abs(goal) <= s.most + 1e-9)
+      .sort((a, b) => Math.abs(a.goal - s.angle) - Math.abs(b.goal - s.angle))[0]!;
+    const off = near.goal - s.angle;
+    s.angle += Math.sign(off) * Math.min(Math.abs(off), s.speed * this.dt);
+    return (near.k % 2 ? -1 : 1) * Math.max(Math.cos(near.goal - s.angle), 0);
+  }
 
   private buildField(meshes: StaticMesh[]) {
     // Balls need floor friction to roll. The robot box still slides: its Min combine rule makes its friction 0.
@@ -676,13 +706,16 @@ export class DriveSim {
     for (const r of this.wheels) {
       const [px, py] = [r.w.position[0] - com[0], r.w.position[1] - com[1]];
       const contactVel: V2 = [vb[0] - wz * py, vb[1] + wz * px];
+      const share = r.steer ? this.steer(r.steer) : 1;
+      const [cs, ss] = [Math.cos(r.steer?.angle ?? 0), Math.sin(r.steer?.angle ?? 0)];
+      const [fx, fy] = r.w.forward;
       const g = {
-        forward: [r.w.forward[0], r.w.forward[1]] as V2,
+        forward: [cs * fx - ss * fy, ss * fx + cs * fy] as V2,
         rollerAngle: r.w.rollerAngle,
         radius: r.w.radius.value,
-        traction: dtm.kind === 'traction',
+        traction: dtm.kind === 'traction' || dtm.kind === 'swerve',
       };
-      const power = (this.powers[r.w.actuatorId] ?? 0) * r.dir;
+      const power = (this.powers[r.w.actuatorId] ?? 0) * r.dir * share;
       // First pass for wheel speed (needed by the motor), then force with the resulting torque.
       const probe = wheelForce(g, 0, { contactVel, normal, mu: 1, rollerMu: 0, lateralDamping: 0 });
       const out = motorOutput(r.motor, power, probe.omega * r.ratio, this.battery, r.zeroPower);
@@ -692,7 +725,8 @@ export class DriveSim {
         mu: dtm.friction.value,
         rollerMu: dtm.rollerFriction.value,
         // shortcut: traction side grip as stiff damping (UNVERIFIED tuning); replace with a tyre slip model if needed
-        lateralDamping: (this.mass.mass / this.wheels.length) * 200,
+        // a swerve's wheels can all resist turning, and twice as much would overshoot in one step
+        lateralDamping: (this.mass.mass / this.wheels.length) * (dtm.kind === 'swerve' ? 100 : 200),
       });
       const fw = { x: c * st.force[0] - s * st.force[1], y: s * st.force[0] + c * st.force[1], z: 0 };
       const wx = r.w.position[0];
@@ -748,7 +782,12 @@ export class DriveSim {
       motorVelocity: Object.fromEntries(
         this.rollers.filter((r) => r.ticksPerRad).map((r) => [r.def.actuatorId!, this.motorTicks(r)]),
       ),
-      joints: { ...this.carousel?.joints },
+      joints: {
+        ...this.carousel?.joints,
+        ...Object.fromEntries(
+          this.wheels.flatMap(({ steer }) => (steer ? [[steer.jointId, steer.angle]] : [])),
+        ),
+      },
       carousel: this.carousel?.state(),
     };
   }

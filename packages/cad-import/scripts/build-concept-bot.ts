@@ -3,7 +3,7 @@
 //   robot.glb    decimated model in the robot body frame; wheels, rollers and joints on their own nodes
 //   robot.json   the Starter Bot's drivetrain with this robot's motors, wheel positions, size and mass, plus the CAD's own
 //                joints and its rollers
-// There is no shell.json: balls inside it follow the CAD's ball path (carousel.ts and ramp.ts in packages/physics/src).
+// There is no shell.json: balls inside it follow the CAD's ball path (carousel.ts, ramp.ts and twinRamp.ts in packages/physics/src).
 // Usage: tsx --conditions=source scripts/build-concept-bot.ts <bot.json> <outDir>; the last folder of outDir names the bot
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
@@ -40,6 +40,11 @@ interface Bot {
   parts: [RegExp, string][];
   /** For parts that share their name with others, so they go by where their middle is (CAD, mm). */
   byPlace: (part: string, middle: V3) => string | undefined;
+  /** Swerve: the servo that steers each wheel, and the gears from its motor to it. */
+  swerve?: {
+    servo: string;
+    stages: { kind: 'gear'; ratio: number; efficiency: number }[];
+  };
   /** The arguments of roller() below. */
   rollers: [
     id: string,
@@ -59,11 +64,20 @@ interface Bot {
   bought: number;
 }
 const DIRECT: Roller['ratio'] = { value: 1, origin: 'cad', note: 'equal belt pulleys' };
+const SLOWED: Roller['ratio'] = { value: 0.5, origin: 'cad', note: '16 to 32 tooth belt pulleys' };
 const FEED: Roller['ratio'] = { value: 1.4, origin: 'cad', note: '42 mm to 30 mm belt pulleys' };
 const small = { radius: 0.024, halfLength: 0.083 };
+const BELT: Roller['ratio'] = { value: 36 / 14, origin: 'cad', note: '36 to 14 tooth belt pulleys' };
+const INTAKE: Roller['ratio'] = {
+  value: ((36 / 14) * 16) / 28,
+  origin: 'cad',
+  note: '36 to 14, then 16 to 28 tooth belt pulleys',
+};
 const UP: Roller['ratio'] = { value: 2, origin: 'cad', note: '32 to 16 tooth belt pulleys' };
 const M312 = 'gobilda-5203-2402-0019';
 const M6000 = 'gobilda-5203-2402-0001';
+const M435 = 'gobilda-5203-2402-0014';
+const M1150 = 'gobilda-5203-2402-0005';
 const SWYFT = 'swyft-drive-v2-86';
 const servoMass = findServo('gobilda-2000-0025-0002').mass.value;
 const BOTS: Record<string, Bot> = {
@@ -185,6 +199,96 @@ const BOTS: Record<string, Bot> = {
       2 * findMotor(M6000).mass.value +
       servoMass,
   },
+  'concept-bot-3': {
+    name: 'Concept Bot 3',
+    moving: {
+      // the CAD's fl is front and on its −x side, which is the robot's right
+      'joint:steerFrontRight': { joint: 'steer_fl' },
+      'joint:steerFrontLeft': { joint: 'steer_fr' },
+      'joint:steerBackRight': { joint: 'steer_rl' },
+      'joint:steerBackLeft': { joint: 'steer_rr' },
+      'joint:armFront': { joint: 'arm_front_float' },
+      'joint:armBack': { joint: 'arm_back_float' },
+      'joint:gateFront': { joint: 'gate_front' },
+      'joint:gateBack': { joint: 'gate_back' },
+      'joint:gateCam': { joint: 'gate_cam_turn' },
+      'joint:turret': { joint: 'turret_turn' },
+      'joint:launchPlate': { joint: 'launch_float', parent: 'joint:turret' },
+      'joint:hood': { joint: 'hood_angle', parent: 'joint:launchPlate' },
+      'joint:lift': { joint: 'lift' },
+      'joint:tray': { joint: 'tray_tip', parent: 'joint:lift' },
+      'roller:intakeFront': { joint: 'intake_front_spin', parent: 'joint:armFront' },
+      'roller:rampFront': { joint: 'ramp_front_spin', parent: 'joint:armFront' },
+      'roller:cornerFront': { joint: 'corner_front_spin', parent: 'joint:armFront' },
+      'roller:topFront': { joint: 'top_front_spin', parent: 'joint:armFront' },
+      'roller:intakeBack': { joint: 'intake_back_spin', parent: 'joint:armBack' },
+      'roller:rampBack': { joint: 'ramp_back_spin', parent: 'joint:armBack' },
+      'roller:cornerBack': { joint: 'corner_back_spin', parent: 'joint:armBack' },
+      'roller:topBack': { joint: 'top_back_spin', parent: 'joint:armBack' },
+      'roller:flywheel': { joint: 'flywheel_spin', parent: 'joint:turret' },
+    },
+    parts: [
+      [/^pod_fl$/, 'joint:steerFrontRight'],
+      [/^pod_fr$/, 'joint:steerFrontLeft'],
+      [/^pod_rl$/, 'joint:steerBackRight'],
+      [/^pod_rr$/, 'joint:steerBackLeft'],
+      [/^arm_front$/, 'joint:armFront'],
+      [/^arm_back$/, 'joint:armBack'],
+      [/^intake_front$/, 'roller:intakeFront'],
+      [/^intake_back$/, 'roller:intakeBack'],
+      [/^ramp_drum_front$/, 'roller:rampFront'],
+      [/^ramp_drum_back$/, 'roller:rampBack'],
+      [/^Gate cam$/, 'joint:gateCam'],
+      [/^turret$/, 'joint:turret'],
+      [/^flywheel$/, 'roller:flywheel'],
+      [/^Floating back plate$/, 'joint:launchPlate'],
+      [/^Moving hood$/, 'joint:hood'],
+      [/^lift_slide$/, 'joint:lift'],
+      [/^FLOWER tray$/, 'joint:tray'],
+    ],
+    byPlace: (part, [x, y, z]) => {
+      const end = y < 0 ? 'Front' : 'Back';
+      if (part === 'Pod side shaft') return `joint:steer${end}${x < 0 ? 'Right' : 'Left'}`;
+      if (part === 'Belt drum') return `roller:${z > 175 ? 'top' : 'corner'}${end}`;
+      if (part === 'Gate finger') return `joint:gate${end}`;
+      // the hood's own servo and pinion ride on the back plate
+      return /^(Servo|Gear|M4 button screw|M4 locknut)$/.test(part) && z > 300 && Math.abs(x) < 80
+        ? 'joint:launchPlate'
+        : undefined;
+    },
+    rollers: (['Front', 'Back'] as const)
+      .flatMap((end): Bot['rollers'] => {
+        const [motor, way] = [`ramp${end}`, end === 'Front' ? 1 : -1] as const;
+        const drum = { radius: 0.0138, halfLength: 0.01 };
+        return [
+          [`intake${end}`, `${end} intake`, motor, way, { radius: 0.03, halfLength: 0.1 }, INTAKE, 1e-4],
+          [`ramp${end}`, `${end} ramp belt drum`, motor, way, drum, BELT, 1e-4],
+          [`corner${end}`, `${end} belt corner drum`, motor, way, drum, BELT, 1e-4],
+          [`top${end}`, `${end} belt top drum`, motor, way, drum, BELT, 1e-4],
+        ];
+      })
+      .concat([
+        ['flywheel', 'Flywheel', 'launcher', 1, { radius: 0.048, halfLength: 0.016 }, SLOWED, 1.4e-3],
+      ]),
+    driveMotor: M1150,
+    swerve: {
+      servo: 'axon-max-mk2',
+      // 46 to 76 teeth, then equal bevel gears; 95% each is a guess
+      stages: [
+        { kind: 'gear', ratio: 76 / 46, efficiency: 0.95 },
+        { kind: 'gear', ratio: 1, efficiency: 0.95 },
+      ],
+    },
+    motors: [
+      ['rampFront', M435, 'BRAKE'],
+      ['rampBack', M435, 'BRAKE'],
+      ['launcher', M6000, 'FLOAT'],
+      ['lift', M435, 'BRAKE'],
+    ],
+    // the rest of its CAD has the listed masses
+    bought:
+      4 * findMotor(M1150).mass.value + 3 * findMotor(M435).mass.value + findMotor(M6000).mass.value + 0.59, // battery, as in its CAD's own parts list
+  },
 };
 const id = basename(outDir);
 const spec = BOTS[id];
@@ -264,11 +368,13 @@ for (const b of bot.bodies) {
     min: [Infinity, Infinity, Infinity],
     max: [-Infinity, -Infinity, -Infinity],
   };
-  if (set === 'wheel') wheelBox.set(node, box);
+  // a swerve wheel's own shaft and bevel gear stick out of it on one side
+  const tyre = set === 'wheel' && (!spec.swerve || b.path[2] === 'Swerve wheel');
+  if (tyre) wheelBox.set(node, box);
   for (let i = 0; i < pos.getCount(); i++) {
     const p = place(pos.getElement(i, []));
     grow(all, p);
-    if (set === 'wheel') grow(box, p);
+    if (tyre) grow(box, p);
     mesh.positions.push(...p);
   }
   // a mirrored part would come out inside out
@@ -361,6 +467,8 @@ const linear = (hex: string, i: number) => {
 const materials = new Map<string, ReturnType<Document['createMaterial']>>();
 let triangles = 0;
 const nodes = new Map<string, { node: Node; origin: V3 }>();
+const steerJoint = (wheel: string) => `steer${wheel[0]!.toUpperCase()}${wheel.slice(1)}`;
+const steerNode = (wheel: string) => `joint:${steerJoint(wheel)}`;
 for (const [name, { joint, parent }] of Object.entries(spec.moving)) {
   if (!merged.has(name)) throw new Error(`no parts for ${name}`);
   const up = parent ? nodes.get(parent)! : undefined;
@@ -373,10 +481,13 @@ for (const [key, byColour] of merged) {
   const wheel = placed.find((w) => w.key === key);
   const moving = nodes.get(key);
   const origin = wheel?.p ?? moving?.origin ?? [0, 0, 0];
+  const steered = wheel && spec.swerve && nodes.get(steerNode(wheel.id));
   // quantize() moves the origin of a node that carries a mesh, so a joint's mesh goes on a node of its own
   const node: Node = moving
     ? doc.createNode(`${key} mesh`)
-    : doc.createNode(wheel ? `wheel:${wheel.id}` : 'body').setTranslation(origin);
+    : doc
+        .createNode(wheel ? `wheel:${wheel.id}` : 'body')
+        .setTranslation(origin.map((v, i) => v - (steered?.origin[i] ?? 0)) as V3);
   const mesh = doc.createMesh(node.getName());
   for (const [colour, { positions, indices }] of byColour) {
     const local = new Float32Array(positions.length);
@@ -399,7 +510,7 @@ for (const [key, byColour] of merged) {
     );
     triangles += indices.length / 3;
   }
-  (moving?.node ?? scene).addChild(node.setMesh(mesh));
+  (moving?.node ?? steered?.node ?? scene).addChild(node.setMesh(mesh));
 }
 await doc.transform(prune(), quantize());
 const glb = await new NodeIO().registerExtensions(ALL_EXTENSIONS).writeBinary(doc);
@@ -458,19 +569,43 @@ const robot = migrateRobot({
   actuators: [
     ...starter.actuators
       .filter((x) => drive.wheels.some((w) => w.actuatorId === x.id))
-      .map((x) => ({ ...x, model: spec.driveMotor ?? x.model })),
+      // the starter's left motors are mirrored; a swerve's all face the same way
+      .map((x) => ({
+        ...x,
+        model: spec.driveMotor ?? x.model,
+        ...(spec.swerve && { direction: 'FORWARD' }),
+      })),
+    ...(spec.swerve ? placed : []).map((w) => ({
+      id: steerJoint(w.id),
+      kind: 'servo',
+      model: spec.swerve!.servo,
+      hwName: steerJoint(w.id),
+      mode: 'standard',
+      rangeRad: 2 * Math.PI,
+      pwm: [500, 2500],
+    })),
     ...spec.motors.map((m) => motor(...m)),
   ],
+  transmissions: spec.swerve
+    ? drive.wheels.map((w) => ({ id: `${w.id}Gears`, from: w.actuatorId, stages: spec.swerve!.stages }))
+    : starter.transmissions,
   rollers: spec.rollers.map((r) => roller(...r)),
   mechanisms: [
     {
       ...drive,
+      ...(spec.swerve && { kind: 'swerve' }),
       wheels: drive.wheels.map((w) => {
         const { p } = placed.find((x) => x.id === w.id)!;
         return {
           ...w,
           position: [round(p[0]), round(p[1]), 0],
           radius: { value: round(radius / 1000), origin: 'cad' },
+          ...(spec.swerve && {
+            forward: [1, 0, 0],
+            rollerAngle: 0,
+            transmissionId: `${w.id}Gears`,
+            steering: { jointId: steerJoint(w.id), actuatorId: steerJoint(w.id) },
+          }),
         };
       }),
     },

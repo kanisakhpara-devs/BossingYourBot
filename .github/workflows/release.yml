@@ -17,6 +17,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # the app shows these notes with the update, so they must be this version's
+      - run: |
+          $first = Get-Content patch-notes.txt -TotalCount 1
+          $want = "BossingYourBot " + $env:GITHUB_REF_NAME.TrimStart('v')
+          if ($first -ne $want) { throw "patch-notes.txt starts with '$first', not '$want'" }
       - run: npm ci
       # npm no longer downloads Electron itself on install
       - run: node node_modules/electron/install.js
@@ -24,6 +29,6 @@ jobs:
       # the tag is the version: with an older number inside, installed apps would not see the update
       - run: npm version ($env:GITHUB_REF_NAME.TrimStart('v')) --no-git-tag-version --allow-same-version -w @bossingyourbot/desktop
       - run: npm run installer
-      - run: gh release create ${{ github.ref_name }} apps/desktop/build/installer/BossingYourBot-Setup.exe apps/desktop/build/installer/BossingYourBot-Setup.exe.blockmap apps/desktop/build/installer/latest.yml --title "BossingYourBot ${{ github.ref_name }}" --generate-notes
+      - run: gh release create ${{ github.ref_name }} apps/desktop/build/installer/BossingYourBot-Setup.exe apps/desktop/build/installer/BossingYourBot-Setup.exe.blockmap apps/desktop/build/installer/latest.yml patch-notes.txt --title "BossingYourBot ${{ github.ref_name }}" --notes-file patch-notes.txt
         env:
           GH_TOKEN: ${{ github.token }}

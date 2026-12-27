@@ -1,6 +1,6 @@
 // STEP (ISO 10303-21) pruner: removes whole parts by name so huge assemblies fit OpenCascade's WASM memory.
 // The goBILDA Starter Bot STEP is 420 MB, mostly threaded screws; occt-import-js (2 GB heap) reads it but has no
-// memory left to triangulate. Dropping hardware here makes it fit. See docs/DECISIONS.md.
+// memory left to triangulate. Dropping hardware here makes it fit.
 //
 // Model: each "#id=TYPE(...);" is an entity; "#n" inside it is a reference. A reference at the top attribute level
 // is a required attribute; a reference inside a nested list "( … )" is a list member that can be dropped.

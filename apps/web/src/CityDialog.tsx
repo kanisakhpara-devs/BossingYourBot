@@ -34,7 +34,7 @@ export function CityDialog() {
   };
   // Escape, or closing after it failed to send, leaves no answer, so it asks again next time
   return (
-    <dialog ref={dialog} className="city" aria-labelledby="city-title" onClose={() => setOpen(false)}>
+    <dialog ref={dialog} className="dialog" aria-labelledby="city-title" onClose={() => setOpen(false)}>
       <form onSubmit={(e) => void send(e)}>
         <h2 id="city-title">Which city do you live in?</h2>
         <p>We put a pin on our outreach map at bossbotix.org for each city that uses BossingYourBot.</p>
@@ -54,8 +54,8 @@ export function CityDialog() {
             That did not send. Check your internet and try again, or close this and we will ask next time.
           </p>
         )}
-        <div className="city-buttons">
-          <button className="city-send" disabled={state === 'sending'}>
+        <div className="dialog-buttons">
+          <button className="main-button" disabled={state === 'sending'}>
             {state === 'sending' ? 'Sending…' : 'Send'}
           </button>
           {state === 'failed' && (
@@ -64,7 +64,7 @@ export function CityDialog() {
             </button>
           )}
         </div>
-        <p className="city-note">
+        <p className="hint">
           Your answer is completely anonymous. We are a student-made FTC team, and this is just so we can
           track our results.
         </p>

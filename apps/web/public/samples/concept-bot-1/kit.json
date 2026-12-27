@@ -1,0 +1,1039 @@
+{
+ "pricesRead": "2026-12-26",
+ "rupeesPerDollar": 92.9,
+ "problems": [
+  "The REV hubs in the CAD are only their rough size. Measure yours before you print what holds them.",
+  "Printed pulley teeth and servo bores are untested. Print one of each and try it before you print the rest. Metal pulleys with the same number of teeth are the fallback.",
+  "You drill the holes that join the printed plates to the channels yourself: 3.4 mm and 4.4 mm bits."
+ ],
+ "prints": [
+  {
+   "name": "Ball guide",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 29.7,
+   "size": [
+    78,
+    18,
+    85
+   ],
+   "file": "1x Ball guide, PETG.stl"
+  },
+  {
+   "name": "Belt idler",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 100,
+   "grams": 0.6,
+   "size": [
+    10,
+    10,
+    8
+   ],
+   "file": "1x Belt idler, PETG.stl"
+  },
+  {
+   "name": "Belt pulley (feed big)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 60,
+   "grams": 13.6,
+   "size": [
+    42,
+    42,
+    11
+   ],
+   "file": "1x Belt pulley (feed big), PETG.stl"
+  },
+  {
+   "name": "Belt pulley (intake pulleys)",
+   "count": 9,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 60,
+   "grams": 5.3,
+   "size": [
+    29,
+    29,
+    11
+   ],
+   "file": "9x Belt pulley (intake pulleys), PETG.stl"
+  },
+  {
+   "name": "Carousel base (base fl)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 20,
+   "grams": 180.8,
+   "size": [
+    125,
+    125,
+    64
+   ],
+   "file": "1x Carousel base (base fl), PETG.stl"
+  },
+  {
+   "name": "Carousel base (base fr)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 20,
+   "grams": 181.5,
+   "size": [
+    125,
+    125,
+    64
+   ],
+   "file": "1x Carousel base (base fr), PETG.stl"
+  },
+  {
+   "name": "Carousel base (base rl)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 20,
+   "grams": 169.2,
+   "size": [
+    125,
+    180,
+    64
+   ],
+   "file": "1x Carousel base (base rl), PETG.stl"
+  },
+  {
+   "name": "Carousel base (base rr)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 20,
+   "grams": 285.2,
+   "size": [
+    125,
+    180,
+    64
+   ],
+   "file": "1x Carousel base (base rr), PETG.stl"
+  },
+  {
+   "name": "Carousel star",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 15,
+   "grams": 422.6,
+   "size": [
+    197,
+    197,
+    38
+   ],
+   "file": "1x Carousel star, PETG.stl"
+  },
+  {
+   "name": "Cord pulley",
+   "count": 4,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 100,
+   "grams": 2.5,
+   "size": [
+    26,
+    26,
+    4
+   ],
+   "file": "4x Cord pulley, PETG.stl"
+  },
+  {
+   "name": "Corner bracket",
+   "count": 6,
+   "material": "PETG",
+   "walls": 6,
+   "infill": 60,
+   "grams": 12,
+   "size": [
+    12,
+    44,
+    32
+   ],
+   "file": "6x Corner bracket, PETG.stl"
+  },
+  {
+   "name": "Cradle carriage",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 60,
+   "grams": 20.8,
+   "size": [
+    9,
+    79,
+    64
+   ],
+   "file": "1x Cradle carriage, PETG.stl"
+  },
+  {
+   "name": "Cradle chute",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 25,
+   "grams": 60.6,
+   "size": [
+    102,
+    124,
+    43
+   ],
+   "file": "1x Cradle chute, PETG.stl"
+  },
+  {
+   "name": "Cradle gate",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 30,
+   "grams": 17.3,
+   "size": [
+    94,
+    145,
+    38
+   ],
+   "file": "1x Cradle gate, PETG.stl"
+  },
+  {
+   "name": "Deck clip",
+   "count": 3,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 80,
+   "grams": 3,
+   "size": [
+    22,
+    14,
+    13
+   ],
+   "file": "3x Deck clip, PETG.stl"
+  },
+  {
+   "name": "Feed drive hanger",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 50,
+   "grams": 5.9,
+   "size": [
+    14,
+    38,
+    37
+   ],
+   "file": "1x Feed drive hanger, PETG.stl"
+  },
+  {
+   "name": "Feed link plate",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 50,
+   "grams": 23,
+   "size": [
+    20,
+    104,
+    31
+   ],
+   "file": "1x Feed link plate, PETG.stl"
+  },
+  {
+   "name": "Feed motor plate",
+   "count": 1,
+   "material": "PETG",
+   "walls": 6,
+   "infill": 60,
+   "grams": 21.8,
+   "size": [
+    40,
+    67,
+    30
+   ],
+   "file": "1x Feed motor plate, PETG.stl"
+  },
+  {
+   "name": "Feed reversing gear (link gear upper)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 6,
+   "infill": 100,
+   "grams": 1.1,
+   "size": [
+    18,
+    18,
+    6
+   ],
+   "file": "1x Feed reversing gear (link gear upper), PETG.stl"
+  },
+  {
+   "name": "Feed reversing gear (link gears)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 6,
+   "infill": 100,
+   "grams": 1.1,
+   "size": [
+    18,
+    18,
+    6
+   ],
+   "file": "1x Feed reversing gear (link gears), PETG.stl"
+  },
+  {
+   "name": "Feed roller hanger",
+   "count": 3,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 50,
+   "grams": 6.5,
+   "size": [
+    16,
+    30,
+    37
+   ],
+   "file": "3x Feed roller hanger, PETG.stl"
+  },
+  {
+   "name": "FLOWER cradle",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 25,
+   "grams": 100,
+   "size": [
+    103,
+    95,
+    88
+   ],
+   "file": "1x FLOWER cradle, PETG.stl"
+  },
+  {
+   "name": "Flywheel belt cover",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 52.7,
+   "size": [
+    23,
+    192,
+    78
+   ],
+   "file": "1x Flywheel belt cover, PETG.stl"
+  },
+  {
+   "name": "Flywheel guard",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 60,
+   "grams": 60.2,
+   "size": [
+    78,
+    67,
+    108
+   ],
+   "file": "1x Flywheel guard, PETG.stl"
+  },
+  {
+   "name": "Intake arm (arm left)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 40,
+   "grams": 40,
+   "size": [
+    6,
+    106,
+    147
+   ],
+   "file": "1x Intake arm (arm left), PETG.stl"
+  },
+  {
+   "name": "Intake arm (arm right)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 40,
+   "grams": 40,
+   "size": [
+    6,
+    106,
+    147
+   ],
+   "file": "1x Intake arm (arm right), PETG.stl"
+  },
+  {
+   "name": "Intake pivot stand (stand left)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 50,
+   "grams": 28.3,
+   "size": [
+    62,
+    40,
+    64
+   ],
+   "file": "1x Intake pivot stand (stand left), PETG.stl"
+  },
+  {
+   "name": "Intake pivot stand (stand right)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 50,
+   "grams": 28.3,
+   "size": [
+    62,
+    40,
+    64
+   ],
+   "file": "1x Intake pivot stand (stand right), PETG.stl"
+  },
+  {
+   "name": "Intake ramp",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 25,
+   "grams": 185.4,
+   "size": [
+    206,
+    98,
+    64
+   ],
+   "file": "1x Intake ramp, PETG.stl"
+  },
+  {
+   "name": "Joint plate (base joint rear)",
+   "count": 3,
+   "material": "PETG",
+   "walls": 6,
+   "infill": 80,
+   "grams": 8.9,
+   "size": [
+    60,
+    24,
+    5
+   ],
+   "file": "3x Joint plate (base joint rear), PETG.stl"
+  },
+  {
+   "name": "Joint plate (roof joint front)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 6,
+   "infill": 80,
+   "grams": 8.9,
+   "size": [
+    60,
+    24,
+    5
+   ],
+   "file": "1x Joint plate (roof joint front), PETG.stl"
+  },
+  {
+   "name": "Joint plate (roof joint rear)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 6,
+   "infill": 80,
+   "grams": 8.1,
+   "size": [
+    60,
+    22,
+    5
+   ],
+   "file": "1x Joint plate (roof joint rear), PETG.stl"
+  },
+  {
+   "name": "Launcher side plate (plate left)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 40,
+   "grams": 72,
+   "size": [
+    21,
+    198,
+    81
+   ],
+   "file": "1x Launcher side plate (plate left), PETG.stl"
+  },
+  {
+   "name": "Launcher side plate (plate right)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 40,
+   "grams": 78.1,
+   "size": [
+    21,
+    198,
+    81
+   ],
+   "file": "1x Launcher side plate (plate right), PETG.stl"
+  },
+  {
+   "name": "Lift spool",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 80,
+   "grams": 6.4,
+   "size": [
+    30,
+    30,
+    11
+   ],
+   "file": "1x Lift spool, PETG.stl"
+  },
+  {
+   "name": "Lift stage plate 1",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 60,
+   "grams": 26.5,
+   "size": [
+    18,
+    51,
+    252
+   ],
+   "file": "1x Lift stage plate 1, PETG.stl"
+  },
+  {
+   "name": "Lift stage plate 2",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 60,
+   "grams": 25.7,
+   "size": [
+    18,
+    55,
+    252
+   ],
+   "file": "1x Lift stage plate 2, PETG.stl"
+  },
+  {
+   "name": "Lift stage plate 3",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 60,
+   "grams": 25.5,
+   "size": [
+    18,
+    54,
+    252
+   ],
+   "file": "1x Lift stage plate 3, PETG.stl"
+  },
+  {
+   "name": "Lift tower",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 40,
+   "grams": 111.6,
+   "size": [
+    76,
+    72,
+    256
+   ],
+   "file": "1x Lift tower, PETG.stl"
+  },
+  {
+   "name": "Link belt pulley",
+   "count": 2,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 80,
+   "grams": 1.6,
+   "size": [
+    17,
+    17,
+    8
+   ],
+   "file": "2x Link belt pulley, PETG.stl"
+  },
+  {
+   "name": "Motor plate",
+   "count": 4,
+   "material": "PETG",
+   "walls": 6,
+   "infill": 60,
+   "grams": 10.8,
+   "size": [
+    43,
+    45,
+    5
+   ],
+   "file": "4x Motor plate, PETG.stl"
+  },
+  {
+   "name": "Moving hood",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 40,
+   "grams": 52.3,
+   "size": [
+    87,
+    133,
+    109
+   ],
+   "file": "1x Moving hood, PETG.stl"
+  },
+  {
+   "name": "Rear hub plate",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 30,
+   "grams": 53.5,
+   "size": [
+    157,
+    20,
+    106
+   ],
+   "file": "1x Rear hub plate, PETG.stl"
+  },
+  {
+   "name": "Roof plate (roof left)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 119.5,
+   "size": [
+    164,
+    218,
+    4
+   ],
+   "file": "1x Roof plate (roof left), PETG.stl"
+  },
+  {
+   "name": "Roof plate (roof right)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 128.9,
+   "size": [
+    164,
+    218,
+    4
+   ],
+   "file": "1x Roof plate (roof right), PETG.stl"
+  },
+  {
+   "name": "Roof post",
+   "count": 4,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 60,
+   "grams": 15.3,
+   "size": [
+    24,
+    24,
+    68
+   ],
+   "file": "4x Roof post, PETG.stl"
+  },
+  {
+   "name": "Servo mount (gate servo mount)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 50,
+   "grams": 15.4,
+   "size": [
+    64,
+    24,
+    23
+   ],
+   "file": "1x Servo mount (gate servo mount), PETG.stl"
+  },
+  {
+   "name": "Servo mount (turret servo mount)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 50,
+   "grams": 6.8,
+   "size": [
+    64,
+    24,
+    10
+   ],
+   "file": "1x Servo mount (turret servo mount), PETG.stl"
+  },
+  {
+   "name": "Servo pinion (gate pinion)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 80,
+   "grams": 3.7,
+   "size": [
+    24,
+    24,
+    24
+   ],
+   "file": "1x Servo pinion (gate pinion), PETG.stl"
+  },
+  {
+   "name": "Servo pinion (hood pinion)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 80,
+   "grams": 2.2,
+   "size": [
+    27,
+    27,
+    9
+   ],
+   "file": "1x Servo pinion (hood pinion), PETG.stl"
+  },
+  {
+   "name": "Servo pinion (turret pinion)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 80,
+   "grams": 17.9,
+   "size": [
+    52,
+    52,
+    13
+   ],
+   "file": "1x Servo pinion (turret pinion), PETG.stl"
+  },
+  {
+   "name": "Side box (battery box)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 25,
+   "grams": 69.3,
+   "size": [
+    47,
+    141,
+    50
+   ],
+   "file": "1x Side box (battery box), PETG.stl"
+  },
+  {
+   "name": "Side box (hub box)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 25,
+   "grams": 105.7,
+   "size": [
+    35,
+    150,
+    110
+   ],
+   "file": "1x Side box (hub box), PETG.stl"
+  },
+  {
+   "name": "Turret deck",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 276.5,
+   "size": [
+    212,
+    212,
+    13
+   ],
+   "file": "1x Turret deck, PETG.stl"
+  },
+  {
+   "name": "Wheel guard",
+   "count": 4,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 25,
+   "grams": 30.5,
+   "size": [
+    44,
+    95,
+    48
+   ],
+   "file": "4x Wheel guard, PETG.stl"
+  }
+ ],
+ "buy": [
+  {
+   "name": "REV Control Hub",
+   "count": 1,
+   "price": 375,
+   "url": "https://www.revrobotics.com/rev-31-1595/"
+  },
+  {
+   "name": "REV Expansion Hub",
+   "count": 1,
+   "price": 275,
+   "url": "https://www.revrobotics.com/rev-31-1153/"
+  },
+  {
+   "name": "REV Switch Cable and Bracket",
+   "count": 1,
+   "price": 13,
+   "url": "https://www.revrobotics.com/rev-31-1387/",
+   "note": "Main power switch"
+  },
+  {
+   "name": "goBILDA 3100-0012-0020 battery, 12 V",
+   "count": 1,
+   "price": 64.99,
+   "url": "https://www.gobilda.com/search.php?search_query=3100-0012-0020"
+  },
+  {
+   "name": "Wires, connectors and cable ties",
+   "count": 1,
+   "price": 40,
+   "note": "Only types the robot rules allow",
+   "guess": true
+  },
+  {
+   "name": "goBILDA 5203-2402-0019 motor, 312 RPM",
+   "count": 7,
+   "price": 54.99,
+   "url": "https://www.gobilda.com/search.php?search_query=5203-2402-0019",
+   "note": "4 drive, 1 intake, 1 feed, 1 lift"
+  },
+  {
+   "name": "goBILDA 5203-2402-0001 motor, 6000 RPM",
+   "count": 1,
+   "price": 54.99,
+   "url": "https://www.gobilda.com/search.php?search_query=5203-2402-0001",
+   "note": "Flywheel"
+  },
+  {
+   "name": "goBILDA 2000-0025-0002 servo",
+   "count": 5,
+   "price": 36.99,
+   "url": "https://www.gobilda.com/search.php?search_query=2000-0025-0002",
+   "note": "Carousel, gate, turret, hood and cradle. Carousel and turret need continuous mode"
+  },
+  {
+   "name": "goBILDA 3625-0202-0104 mecanum wheel set, 104 mm",
+   "count": 1,
+   "price": 189.99,
+   "url": "https://www.gobilda.com/search.php?search_query=3625-0202-0104",
+   "note": "All 4 wheels"
+  },
+  {
+   "name": "goBILDA 1120-0017-0432 U-channel, 432 mm",
+   "count": 2,
+   "price": 20.99,
+   "url": "https://www.gobilda.com/search.php?search_query=1120-0017-0432",
+   "note": "Side rails"
+  },
+  {
+   "name": "goBILDA 1121-0010-0264 low-side U-channel, 264 mm",
+   "count": 3,
+   "price": 12.99,
+   "url": "https://www.gobilda.com/search.php?search_query=1121-0010-0264",
+   "note": "Cross channels"
+  },
+  {
+   "name": "goBILDA 2320-4008-0024 miter gear",
+   "count": 8,
+   "price": 15.99,
+   "url": "https://www.gobilda.com/search.php?search_query=2320-4008-0024",
+   "note": "A pair for each wheel"
+  },
+  {
+   "name": "goBILDA 3613-4008-0048 Gecko wheel, 48 mm",
+   "count": 12,
+   "price": 7.99,
+   "url": "https://www.gobilda.com/search.php?search_query=3613-4008-0048",
+   "note": "10 on the intake, 2 on the feed rollers"
+  },
+  {
+   "name": "goBILDA 3614-0014-0096 Rhino wheel, 96 mm",
+   "count": 1,
+   "price": 9.99,
+   "url": "https://www.gobilda.com/search.php?search_query=3614-0014-0096",
+   "note": "Flywheel"
+  },
+  {
+   "name": "goBILDA 1310-0016-4008 Hyper Hub",
+   "count": 6,
+   "price": 7.99,
+   "url": "https://www.gobilda.com/search.php?search_query=1310-0016-4008",
+   "note": "4 for the wheels, 2 for the flywheel"
+  },
+  {
+   "name": "goBILDA 2500-0010-0240 Viper-Slide, 240 mm",
+   "count": 4,
+   "price": 16.99,
+   "url": "https://www.gobilda.com/search.php?search_query=2500-0010-0240",
+   "note": "Lift"
+  },
+  {
+   "name": "goBILDA 1611-0514-4008 flanged bearings, pack of 2",
+   "count": 11,
+   "price": 5.99,
+   "url": "https://www.gobilda.com/search.php?search_query=1611-0514-4008",
+   "note": "22 in all"
+  },
+  {
+   "name": "goBILDA 2910-0920-4008 shaft collar",
+   "count": 17,
+   "price": 4.99,
+   "url": "https://www.gobilda.com/search.php?search_query=2910-0920-4008"
+  },
+  {
+   "name": "goBILDA 2106-4008-0240 8 mm REX shaft, 24 mm",
+   "count": 1,
+   "price": 3.69,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-0240",
+   "note": "Feed link"
+  },
+  {
+   "name": "goBILDA 2106-4008-0400 8 mm REX shaft, 40 mm",
+   "count": 2,
+   "price": 4.09,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-0400",
+   "note": "Intake pivots"
+  },
+  {
+   "name": "goBILDA 2106-4008-0640 8 mm REX shaft, 64 mm",
+   "count": 1,
+   "price": 4.69,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-0640",
+   "note": "Carousel"
+  },
+  {
+   "name": "goBILDA 2106-4008-0720 8 mm REX shaft, 72 mm",
+   "count": 1,
+   "price": 4.89,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-0720",
+   "note": "Front feed roller"
+  },
+  {
+   "name": "goBILDA 2106-4008-0800 8 mm REX shaft, 80 mm",
+   "count": 4,
+   "price": 5.09,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-0800",
+   "note": "Wheel axles"
+  },
+  {
+   "name": "goBILDA 2106-4008-0880 8 mm REX shaft, 88 mm",
+   "count": 1,
+   "price": 5.29,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-0880",
+   "note": "Rear feed roller"
+  },
+  {
+   "name": "goBILDA 2106-4008-1200 8 mm REX shaft, 120 mm",
+   "count": 1,
+   "price": 5.99,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-1200",
+   "note": "Flywheel"
+  },
+  {
+   "name": "goBILDA 2106-4008-2160 8 mm REX shaft, 216 mm",
+   "count": 1,
+   "price": 8.29,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-2160",
+   "note": "Intake tie rod"
+  },
+  {
+   "name": "goBILDA 2106-4008-2400 8 mm REX shaft, 240 mm",
+   "count": 1,
+   "price": 8.89,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-2400",
+   "note": "Lower intake roller"
+  },
+  {
+   "name": "goBILDA 2106-4008-2640 8 mm REX shaft, 264 mm",
+   "count": 1,
+   "price": 9.49,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-2640",
+   "note": "Upper intake roller"
+  },
+  {
+   "name": "goBILDA 3412-0009-0215 belt, 215 mm",
+   "count": 3,
+   "price": 4.79,
+   "url": "https://www.gobilda.com/search.php?search_query=3412-0009-0215",
+   "note": "Both intake belts and the feed motor"
+  },
+  {
+   "name": "goBILDA 3412-0009-0390 belt, 390 mm",
+   "count": 2,
+   "price": 5.99,
+   "url": "https://www.gobilda.com/search.php?search_query=3412-0009-0390",
+   "note": "Carousel and flywheel"
+  },
+  {
+   "name": "goBILDA 3423-0006-0280 GT2 belt, 280 mm",
+   "count": 1,
+   "price": 4.89,
+   "url": "https://www.gobilda.com/search.php?search_query=3423-0006-0280",
+   "note": "Links the two feed rollers"
+  },
+  {
+   "name": "M4 screws, 8 to 30 mm, with locknuts and washers",
+   "count": 1,
+   "price": 45,
+   "note": "At least 200 screws, some countersunk",
+   "guess": true
+  },
+  {
+   "name": "M4 x 80 mm screws",
+   "count": 4,
+   "price": 1,
+   "note": "Through the roof posts",
+   "guess": true
+  },
+  {
+   "name": "M3 screws and locknuts",
+   "count": 1,
+   "price": 10,
+   "note": "10 of 16 mm (2 countersunk), 4 of 14 mm countersunk, 3 of 8 mm",
+   "guess": true
+  },
+  {
+   "name": "Lift cord, 1 mm Dyneema, 3 m",
+   "count": 1,
+   "price": 8,
+   "note": "Four pieces",
+   "guess": true
+  },
+  {
+   "name": "Low-friction tape or dry PTFE lubricant",
+   "count": 1,
+   "price": 10,
+   "note": "Under the turret deck",
+   "guess": true
+  },
+  {
+   "name": "PETG filament, 1 kg",
+   "count": 4,
+   "price": 25,
+   "note": "3599 g if printed solid, without supports",
+   "guess": true
+  }
+ ],
+ "make": []
+}

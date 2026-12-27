@@ -1,47 +1,75 @@
-import type { UpdateStatus } from '@bossingyourbot/protocol';
-import { robots } from './robots';
-import { Update } from './update';
+import type { ReactNode } from 'react';
+import { CadView } from './CadView';
+import type { SampleRobot } from './robots';
+import { ROBOTS_LINK } from './route';
+import { seenRobots, type Graphics } from './settings';
+import type { Theme } from './theme/themes';
 
-/** The start panel. It sits where the controls appear once you drive, with the real field above it. */
+/** The robot that was driven last, slowly turning, beside the three ways in. */
 export function Home(props: {
-  robot: string;
-  onRobot: (id: string) => void;
+  robot: SampleRobot;
+  theme: Theme;
+  graphics: Graphics;
+  version?: string;
   /** A match was left running: it waits, paused. */
   matchRunning: boolean;
   onDrive: () => void;
-  /** Absent until a match can start. */
-  onMatch?: () => void;
-  update?: UpdateStatus;
+  onMatch: () => void;
+  /** The Display button. */
+  children: ReactNode;
 }) {
   return (
-    <footer className="deck home">
-      <section aria-labelledby="home-robot">
-        <h2 id="home-robot">Pick a robot</h2>
-        <div className="home-robots">
-          {robots.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              aria-pressed={r.id === props.robot}
-              onClick={() => r.id !== props.robot && props.onRobot(r.id)}
-            >
-              <b>{r.name}</b>
-              {r.about}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section className="home-go" aria-label="Start">
-        <button type="button" className="home-drive" onClick={props.onDrive}>
-          {props.matchRunning ? 'Back to the match' : 'Drive'}
+    <section
+      className="home"
+      aria-labelledby="home-title"
+      style={{ background: props.theme.scene.background }} // the robot stands on the page, not in a box
+    >
+      <div className="home-robot">
+        <CadView
+          key={props.robot.id}
+          url={`${props.robot.dir}robot.glb`}
+          name={props.robot.name}
+          theme={props.theme}
+          graphics={props.graphics}
+          spin
+          turnable
+        />
+      </div>
+      <div className="home-display">{props.children}</div>
+      <h1 id="home-title" className="name">
+        Bossing
+        <br />
+        YourBot
+      </h1>
+      <p className="home-about">Practise BIOBUZZ without a field.</p>
+      <nav className="home-ways" aria-label="Start">
+        <button type="button" className="main-button" onClick={props.onDrive}>
+          <b>{props.matchRunning ? 'Back to the match' : 'Drive'}</b>
+          {props.matchRunning ? 'It is paused where you left it' : 'Practise with no clock'}
         </button>
+        {/* another match, or the robots page closing the field, would end the one that is waiting */}
         {!props.matchRunning && (
-          <button type="button" className="home-match" disabled={!props.onMatch} onClick={props.onMatch}>
-            Play a match
-          </button>
+          <>
+            <button type="button" onClick={props.onMatch}>
+              <b>Play a match</b>
+              With the clock and the score
+            </button>
+            <a href={ROBOTS_LINK}>
+              <b>Robots to build</b>
+              CAD, print files, parts and cost
+              {!seenRobots() && <span className="new-here">New: bots you can build</span>}
+            </a>
+          </>
         )}
-        {props.update && <Update status={props.update} />}
-      </section>
-    </footer>
+      </nav>
+      <p className="home-team">
+        <img src="bossbotix.png" alt="" />
+        <span>
+          <b>Made by BossBotix</b>
+          <br />
+          FTC 33829.{props.version && ` Version ${props.version}.`}
+        </span>
+      </p>
+    </section>
   );
 }

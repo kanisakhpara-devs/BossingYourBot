@@ -63,51 +63,55 @@ export function Scoreboard({
 }) {
   if (!match)
     return (
-      <section className={placing || problems.length ? 'before-match before-match-open' : 'before-match'}>
-        {placing && <p>Drag the robot to where it should start. Q and E turn it.</p>}
-        {(placing || problems.length > 0) && (
-          <div role="status">
-            {problems.length ? (
-              problems.map((p) => <p key={p}>{p}</p>)
-            ) : (
-              <p className="legal">This is a legal start.</p>
-            )}
-          </div>
-        )}
-        <div className="score-actions">
-          <button
-            type="button"
-            className="quiet"
-            onClick={placing ? onPlaced : onPlace}
-            disabled={placing && stuck}
-          >
+      <section className="score" aria-label="Match">
+        <div className="score-strip">
+          <button type="button" onClick={placing ? onPlaced : onPlace} disabled={placing && stuck}>
             {placing ? 'Done' : 'Move start position'}
           </button>
-          <button type="button" className="start-match" onClick={onStart} disabled={problems.length > 0}>
+          <button type="button" className="main-button" onClick={onStart} disabled={problems.length > 0}>
             Start match <kbd className="key">M</kbd>
           </button>
         </div>
+        {(placing || problems.length > 0) && (
+          <div className="score-more">
+            {placing && <p>Drag the robot to where it should start. Q and E turn it.</p>}
+            <div role="status">
+              {problems.length ? (
+                problems.map((p) => (
+                  <p key={p} className="illegal">
+                    {p}
+                  </p>
+                ))
+              ) : (
+                <p className="legal">This is a legal start.</p>
+              )}
+            </div>
+          </div>
+        )}
       </section>
     );
   const { red, blue } = match.score;
   const next = POLLINATOR.find((n) => red.tips < n);
   return (
-    <section className="scoreboard" aria-label="Match">
-      <div className="score-row">
+    <section className="score" aria-label="Match">
+      <div className="score-strip">
         <Side alliance="red" score={red} />
         <div className="timer">
           <output aria-live="off">{timer(match.clock)}</output>
+          <p role="status">{headline(match)}</p>
         </div>
         <Side alliance="blue" score={blue} />
+        {match.period !== 'final' && (
+          <button type="button" className="stop-match" onClick={onLeave}>
+            Stop match <kbd className="key">M</kbd>
+          </button>
+        )}
       </div>
-      <p className="period" role="status">
-        {headline(match)}
-      </p>
       {match.period === 'auto' && (
-        <p className="hint">Drive it yourself for now. Auto programs come with team code.</p>
+        <p className="score-more score-tip">Drive it yourself for now. Auto programs come with team code.</p>
       )}
-      {match.period === 'final' ? (
-        <>
+      {match.period === 'final' && (
+        <div className="score-more score-final">
           <table>
             <thead>
               <tr>
@@ -133,18 +137,14 @@ export function Scoreboard({
               : 'That earns both POLLINATOR ranking points.'}
           </p>
           <div className="score-actions">
-            <button type="button" className="start-match" onClick={onStart}>
+            <button type="button" className="main-button" onClick={onStart}>
               Play again <kbd className="key">M</kbd>
             </button>
-            <button type="button" className="quiet" onClick={onLeave}>
+            <button type="button" onClick={onLeave}>
               Back to practice
             </button>
           </div>
-        </>
-      ) : (
-        <button type="button" className="quiet" onClick={onLeave}>
-          Stop match <kbd className="key">M</kbd>
-        </button>
+        </div>
       )}
     </section>
   );

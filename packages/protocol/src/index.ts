@@ -1,5 +1,6 @@
 // Messages shared by the UI, the backend and (later) the Java bridge. One definition, used everywhere.
 
+export * from './kit.js';
 export * from './robot.js';
 export * from './units.js';
 
@@ -29,6 +30,8 @@ export interface UpdateStatus {
   state: 'checking' | 'newest' | 'failed' | 'downloading' | 'big' | 'ready';
   /** The newer version, once there is one. */
   next?: string;
+  /** What changed in it: patch-notes.txt without its first line. */
+  notes?: string;
   percent?: number;
   /** Size of the whole app. */
   megabytes?: number;

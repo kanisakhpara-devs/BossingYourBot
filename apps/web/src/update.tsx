@@ -1,5 +1,5 @@
 // The installed app's updates (apps/desktop/src/updater.ts), as the page shows them. A browser has none.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DesktopBridge, UpdateStatus } from '@bossingyourbot/protocol';
 
 const desktop = (globalThis as { desktop?: DesktopBridge }).desktop;
@@ -38,21 +38,52 @@ export function describeUpdate({ version, state, next, percent, megabytes }: Upd
   }
 }
 
-export function Update({ status }: { status: UpdateStatus }) {
+let putOff = false; // until the app opens again
+
+/** The new version and what changed in it, over the home page. */
+export function UpdateDialog({ status }: { status: UpdateStatus }) {
+  const [open, setOpen] = useState(!putOff);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!open || dialog.current?.open) return;
+    dialog.current?.showModal();
+    dialog.current?.querySelector('button')?.focus(); // not the notes, which would get an outline
+  }, [open]);
+  if (!open) return null;
+
   const { text, button } = describeUpdate(status);
-  const wanted = status.state === 'ready' || status.state === 'big';
   return (
-    <div className="update">
-      <p role="status">{text}</p>
-      {button && (
-        <button
-          type="button"
-          className={wanted ? 'update-now' : 'quiet'}
-          onClick={() => void desktop?.update()}
-        >
-          {button}
-        </button>
-      )}
-    </div>
+    <dialog
+      ref={dialog}
+      className="dialog update"
+      aria-labelledby="update-title"
+      onClose={() => {
+        putOff = true;
+        setOpen(false);
+      }}
+    >
+      <form method="dialog">
+        <h2 id="update-title">
+          A new release is out <b>{status.next}</b>
+        </h2>
+        {status.notes && (
+          <div className="update-notes" tabIndex={0} role="region" aria-label="Patch notes">
+            {status.notes}
+          </div>
+        )}
+        <p role="status">{text}</p>
+        <div className="dialog-buttons">
+          {button && (
+            <button type="button" className="main-button" onClick={() => void desktop?.update()}>
+              {button}
+            </button>
+          )}
+          <button>Not now</button>
+        </div>
+        {status.state === 'ready' && (
+          <p className="hint">If you choose Not now, it installs when you close the app.</p>
+        )}
+      </form>
+    </dialog>
   );
 }

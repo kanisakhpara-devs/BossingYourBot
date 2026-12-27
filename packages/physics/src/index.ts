@@ -11,3 +11,4 @@ export * from './match.js';
 export type { CarouselCommand, CarouselState } from './ballPath.js';
 export * from './carousel.js';
 export * from './ramp.js';
+export * from './twinRamp.js';

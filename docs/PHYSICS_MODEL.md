@@ -138,6 +138,26 @@ What it shares with Concept Bot 1 (paths without contacts, launch speed, aiming 
 - In a simple top-view model outside this sim, two POLLEN that arrive side by side can still jam its real intake when
   friction is high. The app never shows that.
 
+## Concept Bot 3's swerve and ball path (`sim.ts`, `twinRamp.ts`)
+
+- **Swerve**: each wheel is a traction wheel that its servo turns, at the servo's own speed. It points along its corner's wanted
+  velocity or the opposite way, whichever is nearer and within the servo's ±180°, and its motor eases off by the cosine of
+  what is left to turn. Drive and side grip share one friction limit.
+- **Path**: an intake and a two-ball ramp at each end, driven by one motor → up between the two ramp belts, over the peak where the
+  ramps meet → round one heavy flywheel on a turret (±170°) with a moving hood (28° to 62° above level). Two gates decide
+  which end feeds. POLLEN is shot first.
+- **Flywheel gearing**: 2:1 down from a 6000 RPM motor, for safety: the fastest ball it can throw is about 7.5 m/s. The robot
+  refuses shots that need more than 7.1.
+- **Shooting while driving**: the ball keeps the robot's velocity, so the turret aims beside the CELL by that velocity times
+  the flight time, 60 times a second, until the ball leaves. The sim knows the robot's exact place and speed; a real robot only
+  estimates them.
+- **FLOWER**: the turret rolls a ball into the lift's tray, and the robot turns its left side to the FLOWER by itself. The tray
+  goes up all the way (its lip ends about 1 cm above the FLOWER's rim) and tips over 2 s.
+- **Not modelled**: the belt that rubs on the balls waiting at the other end while one is fed, and what the lift's weight does up high.
+- Measured 2026-12-26 with `scripts/try-carousel.ts` into the empty CELL: standing, 71 of 72 POLLEN and 72 of 72 NECTAR from 18
+  spots; driving past at 0.7 to 2 m/s, 23 of 26 POLLEN and 22 of 26 NECTAR; 24 of 24 FLOWER drops. Four shots take 2 s.
+  Those are so good because the sim's shots have no scatter of their own.
+
 ## Match and scoring (`match.ts`)
 
 The referee runs in the physics worker on sim time. Rules and points are manual TU12 §9-§11; zone and volume sizes are
@@ -167,7 +187,7 @@ measured from the field CAD. Tests: `match.test.ts`.
 | Products of inertia dropped | Off-axis mass (a heavy arm to one side) is slightly wrong | When mechanisms swing big masses |
 | No wheel inertia | Wheels respond instantly to torque | Only if spin-up feel matters |
 | Battery fixed at 12 V | No voltage sag under load | Battery model in a later milestone |
-| Traction-wheel side grip is a damping guess | Tank drives may slide sideways a bit wrong | When someone imports a tank drive |
+| Traction-wheel side grip is a damping guess | Tank and swerve drives may slide sideways a bit wrong | When someone imports a tank drive |
 | Worker timer is `setInterval(4 ms)` | Uneven timer, but the accumulator keeps sim time exact | Not needed unless frame pacing shows it |
 
 ## Reality check (test)
@@ -191,6 +211,10 @@ we will tune `rollerFriction` to match.
 | Concept Bot 1 mass | 11.7 kg | CAD volumes + listed motor and servo masses + 1 kg guessed for parts without one | Nothing to weigh: it has not been built |
 | Concept Bot 2 mass | 14.0 kg | CAD volumes + SWYFT's, goBILDA's listed masses + 1 kg guessed for parts without one | Nothing to weigh: it has not been built |
 | SWYFT Drive V2 (86 mm) torque and stall current | 18.7 kg·cm at the wheel, 9.2 A | SWYFT's 1.47 kg·cm motor × 12.7 with no gear losses; they list 9.2 A as "max current" | Compare a real module's top speed: they list 6.4 ft/s (1.95 m/s) |
+| Concept Bot 3 mass | 18.6 kg | CAD volumes with printed parts solid + listed motor, servo and battery masses + 1 kg guessed for parts without one | Nothing to weigh: it has not been built |
+| Concept Bot 3 swerve gears | 95% efficient for each of 2 pairs | Guess | Compare a real module's top speed and pushing force |
+| Concept Bot 3 flywheel inertia | 0.0014 kg·m² | Worked out by hand from its CAD, without the motor's rotor | Time its spin-up |
+| Concept Bot 3 lift speed | 0.4 m/s | Planned with its CAD, for a 435 RPM motor | Nothing to time: it has not been built |
 | POLLEN / NECTAR mass | 22 g / 37 g | The maker's 5 in ball (71 g, AndyMark listing) scaled by area; CAD plastic volume gives 20 g / 39 g | Weigh one of each |
 | Rolling resistance and air drag | 3% of weight, Cd 0.5 | Guess; a plain sphere's drag | Roll a ball at a known speed and measure how far it goes |
 | Ball bounce (restitution) and friction | 0.4 / 0.5 | Guess | Drop a ball on a tile from 1 m and measure the bounce height (restitution ≈ √(h/1 m)) |

@@ -71,8 +71,9 @@ function tick() {
     const c =
       (enabled ? sim.carousel?.drive : undefined) ??
       (fieldCentric ? fieldToRobot(wanted, sim.state().heading) : wanted);
+    const turn = (enabled ? sim.carousel?.turn : undefined) ?? c.turn;
     sim.setPowers({
-      ...drivePowers(dt, sim.robot.actuators, c),
+      ...drivePowers(dt, sim.robot.actuators, { ...c, turn }),
       ...mechanismPowers(sim, enabled ? pad : NEUTRAL),
     });
     sim.step();

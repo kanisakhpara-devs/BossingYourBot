@@ -157,6 +157,8 @@ export const DriveWheel = z.object({
   rollerAngle: finite,
   actuatorId: z.string(),
   transmissionId: z.string().optional(),
+  /** Swerve: the joint that turns this wheel to where it points (0 = `forward`), and its servo. */
+  steering: z.object({ jointId: z.string(), actuatorId: z.string() }).optional(),
 });
 export type DriveWheel = z.infer<typeof DriveWheel>;
 
@@ -172,7 +174,7 @@ export const Mechanism = z.discriminatedUnion('type', [
   z.object({
     ...mechanismBase,
     type: z.literal('drivetrain'),
-    kind: z.enum(['mecanum', 'omni', 'traction', 'xdrive']),
+    kind: z.enum(['mecanum', 'omni', 'traction', 'xdrive', 'swerve']),
     wheels: z.array(DriveWheel).min(2),
     /** Tile-to-roller friction coefficient along the wheel's pushing direction. */
     friction: sourced(finite.positive()),

@@ -63,8 +63,10 @@ export function wheelForce(g: WheelGeometry, wheelTorque: number, inp: WheelInpu
   if (slipping) fn = Math.sign(fn) * limit;
 
   const vFree = dot(inp.contactVel, free);
+  // what the drive leaves of the tyre's grip: friction has one limit for both directions together
+  const grip = Math.sqrt(Math.max(limit ** 2 - fn ** 2, 0));
   const fFree = g.traction
-    ? Math.max(-limit, Math.min(limit, -inp.lateralDamping * vFree))
+    ? Math.max(-grip, Math.min(grip, -inp.lateralDamping * vFree))
     : // tanh gives smooth rolling resistance that is ~constant when moving and fades to zero at rest
       -inp.rollerMu * inp.normal * Math.tanh(vFree / 0.02);
 

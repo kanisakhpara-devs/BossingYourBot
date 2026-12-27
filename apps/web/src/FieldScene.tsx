@@ -25,12 +25,15 @@ export function FieldScene({
   theme,
   graphics,
   fieldUrl,
+  hidden,
   children,
 }: {
   theme: Theme;
   graphics: Graphics;
   /** Official field model (build-field.ts). Without it a plain tile field is drawn. */
   fieldUrl?: string;
+  /** Another page covers it, so it need not be drawn. */
+  hidden?: boolean;
   children?: ReactNode;
 }) {
   const s = theme.scene;
@@ -41,7 +44,7 @@ export function FieldScene({
       camera={{ position: [3.2, 3.0, 3.2], fov: 45, near: 0.01, far: 100 }}
       dpr={low ? 0.75 : [1, 2]}
       gl={{ antialias: !low }}
-      frameloop={low ? 'demand' : 'always'}
+      frameloop={hidden ? 'never' : low ? 'demand' : 'always'}
       aria-label="3D view of the FTC field and robot"
     >
       {low && <SlowClock fps={30} />}
@@ -84,7 +87,7 @@ export function FieldScene({
 }
 
 /** Draws at a fixed, low rate instead of on every screen refresh. */
-function SlowClock({ fps }: { fps: number }) {
+export function SlowClock({ fps }: { fps: number }) {
   const invalidate = useThree((t) => t.invalidate);
   useEffect(() => {
     const id = setInterval(() => invalidate(), 1000 / fps);

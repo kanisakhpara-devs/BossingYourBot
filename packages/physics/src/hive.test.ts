@@ -1,4 +1,4 @@
-// Kanishq's HIVE tip calibration (docs/QUESTIONS.md): each row just tips; one POLLEN fewer stays up.
+// HIVE tip calibration: each row just tips; one POLLEN fewer stays up.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';

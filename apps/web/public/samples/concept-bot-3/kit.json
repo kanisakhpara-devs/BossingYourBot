@@ -1,0 +1,938 @@
+{
+ "pricesRead": "2026-12-26",
+ "rupeesPerDollar": 92.9,
+ "problems": [
+  "Its frame and swerve modules are laser-cut and machined aluminium and steel, so printing alone will not build it. Have the cutting files checked by someone qualified before a workshop cuts any metal.",
+  "The swerve modules are its own design and nobody has tested them.",
+  "The CAD has no place for the two Servo Power Modules, and no wires.",
+  "goBILDA has no 862 mm belt for the lift: its nearest are 840 mm and 890 mm.",
+  "The REV hubs in the CAD are only their rough size. Measure yours before you print what holds them."
+ ],
+ "prints": [
+  {
+   "name": "Battery drawer door",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 86.5,
+   "size": [
+    163,
+    60,
+    54
+   ],
+   "file": "1x Battery drawer door, PETG.stl"
+  },
+  {
+   "name": "Battery drawer tray",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 21.7,
+   "size": [
+    151,
+    43,
+    34
+   ],
+   "file": "1x Battery drawer tray, PETG.stl"
+  },
+  {
+   "name": "Battery opening trim",
+   "count": 1,
+   "material": "TPU 95A",
+   "walls": 4,
+   "infill": 35,
+   "grams": 3.6,
+   "size": [
+    6,
+    56,
+    52
+   ],
+   "file": "1x Battery opening trim, TPU 95A.stl"
+  },
+  {
+   "name": "Battery tunnel",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 46.4,
+   "size": [
+    118,
+    74,
+    48
+   ],
+   "file": "1x Battery tunnel, PETG.stl"
+  },
+  {
+   "name": "Belt pulley (intake front pulley)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 60,
+   "grams": 19.1,
+   "size": [
+    48,
+    48,
+    11
+   ],
+   "file": "2x Belt pulley (intake front pulley), PETG.stl"
+  },
+  {
+   "name": "Belt pulley (ramp drum front fast)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 60,
+   "grams": 3.8,
+   "size": [
+    26,
+    26,
+    11
+   ],
+   "file": "2x Belt pulley (ramp drum front fast), PETG.stl"
+  },
+  {
+   "name": "Belt pulley (ramp drum front slow)",
+   "count": 5,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 60,
+   "grams": 5.3,
+   "size": [
+    29,
+    29,
+    11
+   ],
+   "file": "5x Belt pulley (ramp drum front slow), PETG.stl"
+  },
+  {
+   "name": "Belt pulley (ramp pulley front)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 60,
+   "grams": 32.7,
+   "size": [
+    61,
+    61,
+    11
+   ],
+   "file": "2x Belt pulley (ramp pulley front), PETG.stl"
+  },
+  {
+   "name": "Carry handle grip",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 28.4,
+   "size": [
+    20,
+    154,
+    48
+   ],
+   "file": "2x Carry handle grip, PETG.stl"
+  },
+  {
+   "name": "Centering wheel (intake front push left)",
+   "count": 2,
+   "material": "TPU 85A",
+   "walls": 2,
+   "infill": 15,
+   "grams": 41.4,
+   "size": [
+    60,
+    60,
+    26
+   ],
+   "file": "2x Centering wheel (intake front push left), TPU 85A.stl"
+  },
+  {
+   "name": "Centering wheel (intake front push right)",
+   "count": 2,
+   "material": "TPU 85A",
+   "walls": 2,
+   "infill": 15,
+   "grams": 41.4,
+   "size": [
+    60,
+    60,
+    26
+   ],
+   "file": "2x Centering wheel (intake front push right), TPU 85A.stl"
+  },
+  {
+   "name": "Floating back plate",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 56.3,
+   "size": [
+    114,
+    84,
+    160
+   ],
+   "file": "1x Floating back plate, PETG.stl"
+  },
+  {
+   "name": "FLOWER tray",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 103.2,
+   "size": [
+    74,
+    109,
+    103
+   ],
+   "file": "1x FLOWER tray, PETG.stl"
+  },
+  {
+   "name": "Flywheel belt cover",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 54,
+   "size": [
+    25,
+    218,
+    85
+   ],
+   "file": "1x Flywheel belt cover, PETG.stl"
+  },
+  {
+   "name": "Flywheel guard",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 78.2,
+   "size": [
+    104,
+    99,
+    92
+   ],
+   "file": "1x Flywheel guard, PETG.stl"
+  },
+  {
+   "name": "Gate cam",
+   "count": 1,
+   "material": "PA12",
+   "walls": 4,
+   "infill": 35,
+   "grams": 3.4,
+   "size": [
+    4,
+    70,
+    20
+   ],
+   "file": "1x Gate cam, PA12.stl"
+  },
+  {
+   "name": "Gate finger (finger back)",
+   "count": 1,
+   "material": "PA12",
+   "walls": 4,
+   "infill": 35,
+   "grams": 11.1,
+   "size": [
+    126,
+    32,
+    60
+   ],
+   "file": "1x Gate finger (finger back), PA12.stl"
+  },
+  {
+   "name": "Gate finger (finger front)",
+   "count": 1,
+   "material": "PA12",
+   "walls": 4,
+   "infill": 35,
+   "grams": 11.1,
+   "size": [
+    126,
+    32,
+    60
+   ],
+   "file": "1x Gate finger (finger front), PA12.stl"
+  },
+  {
+   "name": "Gate servo mount",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 16.7,
+   "size": [
+    19,
+    56,
+    79
+   ],
+   "file": "1x Gate servo mount, PETG.stl"
+  },
+  {
+   "name": "Hub rack",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 212.5,
+   "size": [
+    109,
+    154,
+    139
+   ],
+   "file": "1x Hub rack, PETG.stl"
+  },
+  {
+   "name": "Intake wheel (intake front mid left)",
+   "count": 4,
+   "material": "TPU 85A",
+   "walls": 2,
+   "infill": 15,
+   "grams": 37.2,
+   "size": [
+    61,
+    60,
+    24
+   ],
+   "file": "4x Intake wheel (intake front mid left), TPU 85A.stl"
+  },
+  {
+   "name": "Intake wheel (intake front mid right)",
+   "count": 2,
+   "material": "TPU 85A",
+   "walls": 2,
+   "infill": 15,
+   "grams": 33.1,
+   "size": [
+    53,
+    53,
+    24
+   ],
+   "file": "2x Intake wheel (intake front mid right), TPU 85A.stl"
+  },
+  {
+   "name": "Moving hood",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 60.1,
+   "size": [
+    98,
+    26,
+    86
+   ],
+   "file": "1x Moving hood, PETG.stl"
+  },
+  {
+   "name": "Ramp floor",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 100.8,
+   "size": [
+    103,
+    143,
+    105
+   ],
+   "file": "2x Ramp floor, PETG.stl"
+  },
+  {
+   "name": "Shaft end cap",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 6.3,
+   "size": [
+    15,
+    52,
+    34
+   ],
+   "file": "1x Shaft end cap, PETG.stl"
+  },
+  {
+   "name": "Steering servo stand (servo stand fl)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 2.3,
+   "size": [
+    17,
+    17,
+    20
+   ],
+   "file": "2x Steering servo stand (servo stand fl), PETG.stl"
+  },
+  {
+   "name": "Steering servo stand (servo stand fr)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 2.3,
+   "size": [
+    17,
+    17,
+    20
+   ],
+   "file": "2x Steering servo stand (servo stand fr), PETG.stl"
+  },
+  {
+   "name": "Swerve gear cover (cover fl)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 33.6,
+   "size": [
+    82,
+    125,
+    23
+   ],
+   "file": "2x Swerve gear cover (cover fl), PETG.stl"
+  },
+  {
+   "name": "Swerve gear cover (cover fr)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 35,
+   "grams": 33.6,
+   "size": [
+    82,
+    125,
+    23
+   ],
+   "file": "2x Swerve gear cover (cover fr), PETG.stl"
+  },
+  {
+   "name": "Swerve wheel",
+   "count": 4,
+   "material": "TPU 95A",
+   "walls": 4,
+   "infill": 35,
+   "grams": 57.3,
+   "size": [
+    72,
+    72,
+    24
+   ],
+   "file": "4x Swerve wheel, TPU 95A.stl"
+  }
+ ],
+ "buy": [
+  {
+   "name": "REV Control Hub",
+   "count": 1,
+   "price": 375,
+   "url": "https://www.revrobotics.com/rev-31-1595/"
+  },
+  {
+   "name": "REV Expansion Hub",
+   "count": 1,
+   "price": 275,
+   "url": "https://www.revrobotics.com/rev-31-1153/"
+  },
+  {
+   "name": "REV Switch Cable and Bracket",
+   "count": 1,
+   "price": 13,
+   "url": "https://www.revrobotics.com/rev-31-1387/",
+   "note": "Main power switch"
+  },
+  {
+   "name": "goBILDA 3100-0012-0020 battery, 12 V",
+   "count": 1,
+   "price": 64.99,
+   "url": "https://www.gobilda.com/search.php?search_query=3100-0012-0020"
+  },
+  {
+   "name": "Wires, connectors and cable ties",
+   "count": 1,
+   "price": 40,
+   "note": "Only types the robot rules allow",
+   "guess": true
+  },
+  {
+   "name": "goBILDA 5203-2402-0005 motor, 1150 RPM",
+   "count": 4,
+   "price": 54.99,
+   "url": "https://www.gobilda.com/search.php?search_query=5203-2402-0005",
+   "note": "Swerve drive"
+  },
+  {
+   "name": "goBILDA 5203-2402-0014 motor, 435 RPM",
+   "count": 3,
+   "price": 54.99,
+   "url": "https://www.gobilda.com/search.php?search_query=5203-2402-0014",
+   "note": "Two ramps and the lift"
+  },
+  {
+   "name": "goBILDA 5203-2402-0001 motor, 6000 RPM",
+   "count": 1,
+   "price": 54.99,
+   "url": "https://www.gobilda.com/search.php?search_query=5203-2402-0001",
+   "note": "Flywheel"
+  },
+  {
+   "name": "Axon MAX MK2 servo",
+   "count": 8,
+   "price": 99.99,
+   "url": "https://www.gobilda.com/axon-max-servo-mk2/",
+   "note": "4 steering, turret, hood, gate and tray"
+  },
+  {
+   "name": "REV Servo Power Module",
+   "count": 2,
+   "price": 48.88,
+   "url": "https://www.revrobotics.com/rev-11-1144/",
+   "note": "REV lists it as discontinued, and the CAD has no place for it yet"
+  },
+  {
+   "name": "REV Color Sensor V3",
+   "count": 2,
+   "price": 20.75,
+   "url": "https://www.revrobotics.com/rev-31-1557/",
+   "note": "One for each ramp"
+  },
+  {
+   "name": "goBILDA 1611-0514-4008 flanged bearings, pack of 2",
+   "count": 9,
+   "price": 5.99,
+   "url": "https://www.gobilda.com/search.php?search_query=1611-0514-4008",
+   "note": "18 in all"
+  },
+  {
+   "name": "6806 bearings, 30 x 42 x 7 mm",
+   "count": 4,
+   "price": 6,
+   "note": "Swerve steering",
+   "guess": true
+  },
+  {
+   "name": "goBILDA 2106-4008-0240 8 mm REX shaft, 24 mm",
+   "count": 1,
+   "price": 3.69,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-0240",
+   "note": "Lift idler, cut to 20 mm"
+  },
+  {
+   "name": "goBILDA 2106-4008-0640 8 mm REX shaft, 64 mm",
+   "count": 4,
+   "price": 4.69,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-0640",
+   "note": "Wheel axles, cut to 50 mm"
+  },
+  {
+   "name": "goBILDA 2106-4008-1440 8 mm REX shaft, 144 mm",
+   "count": 3,
+   "price": 6.59,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-1440",
+   "note": "Flywheel, cut to 139 mm, and two arm ties, cut to 126 mm"
+  },
+  {
+   "name": "5 mm HTD belts, 9 mm wide",
+   "count": 6,
+   "price": 7,
+   "note": "4 for the belt arms, 1 for the flywheel, 1 of 862 mm for the lift",
+   "guess": true
+  },
+  {
+   "name": "Ribbed silicone belt, 30 mm wide",
+   "count": 2,
+   "price": 25,
+   "note": "Ramp belts",
+   "guess": true
+  },
+  {
+   "name": "M4 button screws, 4 to 62 mm, with threadlocker",
+   "count": 1,
+   "price": 45,
+   "note": "224 in all",
+   "guess": true
+  },
+  {
+   "name": "M3 x 12 mm button screws",
+   "count": 1,
+   "price": 5,
+   "note": "16 in all",
+   "guess": true
+  },
+  {
+   "name": "M4 locknuts",
+   "count": 1,
+   "price": 6,
+   "note": "46 in all",
+   "guess": true
+  },
+  {
+   "name": "M4 x 8 mm heat-set inserts",
+   "count": 1,
+   "price": 10,
+   "note": "26 in all",
+   "guess": true
+  },
+  {
+   "name": "M4 shoulder screws",
+   "count": 8,
+   "price": 1,
+   "note": "Pegs for the rubber bands",
+   "guess": true
+  },
+  {
+   "name": "Rubber bands, 4 mm wide",
+   "count": 1,
+   "price": 5,
+   "note": "8 in all, plus spares",
+   "guess": true
+  },
+  {
+   "name": "Warning and power labels",
+   "count": 3,
+   "price": 2,
+   "note": "Printed stickers",
+   "guess": true
+  },
+  {
+   "name": "PETG filament, 1 kg",
+   "count": 2,
+   "price": 25,
+   "note": "1282 g if printed solid, without supports",
+   "guess": true
+  },
+  {
+   "name": "TPU 95A filament, 1 kg",
+   "count": 1,
+   "price": 35,
+   "note": "233 g if printed solid, without supports",
+   "guess": true
+  },
+  {
+   "name": "TPU 85A filament, 1 kg",
+   "count": 1,
+   "price": 45,
+   "note": "381 g if printed solid, without supports",
+   "guess": true
+  },
+  {
+   "name": "Nylon (PA12) filament, 1 kg",
+   "count": 1,
+   "price": 60,
+   "note": "26 g if printed solid, without supports",
+   "guess": true
+  }
+ ],
+ "make": [
+  {
+   "name": "Angle bracket",
+   "count": 34,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 450
+  },
+  {
+   "name": "Bearing cup",
+   "count": 4,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 90
+  },
+  {
+   "name": "Belly pan",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 30
+  },
+  {
+   "name": "Belt arm plate",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 25
+  },
+  {
+   "name": "Belt arm plate, far side",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 25
+  },
+  {
+   "name": "Belt drum",
+   "count": 6,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 120
+  },
+  {
+   "name": "Bevel gear",
+   "count": 8,
+   "material": "1018 steel",
+   "by": "machine",
+   "price": 135
+  },
+  {
+   "name": "Clamping hub",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 50
+  },
+  {
+   "name": "Corner guard",
+   "count": 4,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 50
+  },
+  {
+   "name": "Door latch knob",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 60
+  },
+  {
+   "name": "Door latch tongue",
+   "count": 2,
+   "material": "304 stainless",
+   "by": "laser then grind",
+   "price": 25
+  },
+  {
+   "name": "Drive gear and shaft",
+   "count": 4,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 95
+  },
+  {
+   "name": "Flywheel core",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 55
+  },
+  {
+   "name": "Flywheel pulley, 32 teeth",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 50
+  },
+  {
+   "name": "Flywheel tyre",
+   "count": 1,
+   "material": "Polyurethane",
+   "by": "machine",
+   "price": 55
+  },
+  {
+   "name": "Flywheel weight",
+   "count": 2,
+   "material": "1018 steel",
+   "by": "machine",
+   "price": 85
+  },
+  {
+   "name": "Gear",
+   "count": 10,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 165
+  },
+  {
+   "name": "Intake funnel",
+   "count": 4,
+   "material": "Polycarbonate",
+   "by": "laser then bend",
+   "price": 40
+  },
+  {
+   "name": "Intake lid",
+   "count": 2,
+   "material": "Polycarbonate",
+   "by": "laser then bend",
+   "price": 30
+  },
+  {
+   "name": "Intake shaft",
+   "count": 2,
+   "material": "304 stainless",
+   "by": "machine",
+   "price": 65
+  },
+  {
+   "name": "Lane plate",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 45
+  },
+  {
+   "name": "Launcher plate, belt side",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 20
+  },
+  {
+   "name": "Launcher plate, hood side",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 20
+  },
+  {
+   "name": "Lift arm",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 50
+  },
+  {
+   "name": "Lift guide",
+   "count": 2,
+   "material": "Acetal",
+   "by": "machine",
+   "price": 65
+  },
+  {
+   "name": "Lift mast",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 20
+  },
+  {
+   "name": "Lift motor plate",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 15
+  },
+  {
+   "name": "Lift slide",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 55
+  },
+  {
+   "name": "Outer side plate, battery side",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 30
+  },
+  {
+   "name": "Outer side plate, lift side",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 25
+  },
+  {
+   "name": "Pinion spacer",
+   "count": 4,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 85
+  },
+  {
+   "name": "Pod side shaft",
+   "count": 4,
+   "material": "1018 steel",
+   "by": "machine",
+   "price": 90
+  },
+  {
+   "name": "Servo post",
+   "count": 4,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 85
+  },
+  {
+   "name": "Shaft collar",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 50
+  },
+  {
+   "name": "Shaft spacer",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 50
+  },
+  {
+   "name": "Steering gear",
+   "count": 4,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 90
+  },
+  {
+   "name": "Swerve deck",
+   "count": 4,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 50
+  },
+  {
+   "name": "Swerve fork",
+   "count": 4,
+   "material": "7075-T6",
+   "by": "machine",
+   "price": 100
+  },
+  {
+   "name": "Swerve wheel hub",
+   "count": 4,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 95
+  },
+  {
+   "name": "Top deck",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 35
+  },
+  {
+   "name": "Turntable inner ring",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 55
+  },
+  {
+   "name": "Turret deck",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser then grind",
+   "price": 20
+  },
+  {
+   "name": "Turret ring gear",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 55
+  }
+ ]
+}

@@ -1,0 +1,889 @@
+{
+ "pricesRead": "2026-12-26",
+ "rupeesPerDollar": 92.9,
+ "problems": [
+  "Its frame is laser-cut and machined aluminium, so printing alone will not build it. Have the cutting files checked by someone qualified before a workshop cuts any metal.",
+  "The shape of the SWYFT modules is a guess, because SWYFT publishes no drawing. Measure a real one before you cut any metal.",
+  "goBILDA stocks none of its belt lengths. Find them elsewhere, or move the motors to suit a stock belt.",
+  "Each side cover prints as two halves that you glue together: a thin lip on the rear half slides inside the front half. Nobody has printed that joint, so test the fit before you glue.",
+  "The REV hubs in the CAD are only their rough size. Measure yours before you print what holds them."
+ ],
+ "prints": [
+  {
+   "name": "Battery hatch",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 30,
+   "grams": 31.6,
+   "size": [
+    6,
+    74,
+    74
+   ],
+   "file": "1x Battery hatch, PETG.stl"
+  },
+  {
+   "name": "Battery tray",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 25,
+   "grams": 52.8,
+   "size": [
+    128,
+    61,
+    30
+   ],
+   "file": "1x Battery tray, PETG.stl"
+  },
+  {
+   "name": "Belt pulley (belt pulley)",
+   "count": 8,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 60,
+   "grams": 5.3,
+   "size": [
+    29,
+    29,
+    11
+   ],
+   "file": "8x Belt pulley (belt pulley), PETG.stl"
+  },
+  {
+   "name": "Belt pulley (ramp motor pulley)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 60,
+   "grams": 25.5,
+   "size": [
+    55,
+    55,
+    11
+   ],
+   "file": "2x Belt pulley (ramp motor pulley), PETG.stl"
+  },
+  {
+   "name": "Centering wheel (centering left)",
+   "count": 1,
+   "material": "TPU 85A",
+   "walls": 2,
+   "infill": 15,
+   "grams": 57.3,
+   "size": [
+    60,
+    60,
+    36
+   ],
+   "file": "1x Centering wheel (centering left), TPU 85A.stl"
+  },
+  {
+   "name": "Centering wheel (centering right)",
+   "count": 1,
+   "material": "TPU 85A",
+   "walls": 2,
+   "infill": 15,
+   "grams": 57.3,
+   "size": [
+    60,
+    60,
+    36
+   ],
+   "file": "1x Centering wheel (centering right), TPU 85A.stl"
+  },
+  {
+   "name": "Floating launch plate",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 40,
+   "grams": 57.5,
+   "size": [
+    121,
+    56,
+    73
+   ],
+   "file": "1x Floating launch plate, PETG.stl"
+  },
+  {
+   "name": "Flywheel cover",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 25,
+   "grams": 87.3,
+   "size": [
+    104,
+    107,
+    76
+   ],
+   "file": "1x Flywheel cover, PETG.stl"
+  },
+  {
+   "name": "Gate arm",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 50,
+   "grams": 12.8,
+   "size": [
+    14,
+    69,
+    39
+   ],
+   "file": "1x Gate arm, PETG.stl"
+  },
+  {
+   "name": "Gate servo mount",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 3.1,
+   "size": [
+    6,
+    28,
+    31
+   ],
+   "file": "1x Gate servo mount, PETG.stl"
+  },
+  {
+   "name": "Hub shelf",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 66.6,
+   "size": [
+    174,
+    98,
+    47
+   ],
+   "file": "1x Hub shelf, PETG.stl"
+  },
+  {
+   "name": "Intake keeper (keeper left)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 60,
+   "grams": 3.6,
+   "size": [
+    8,
+    42,
+    16
+   ],
+   "file": "1x Intake keeper (keeper left), PETG.stl"
+  },
+  {
+   "name": "Intake keeper (keeper right)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 60,
+   "grams": 3.6,
+   "size": [
+    8,
+    42,
+    16
+   ],
+   "file": "1x Intake keeper (keeper right), PETG.stl"
+  },
+  {
+   "name": "Intake motor spacer",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 50,
+   "grams": 5.8,
+   "size": [
+    40,
+    40,
+    6
+   ],
+   "file": "1x Intake motor spacer, PETG.stl"
+  },
+  {
+   "name": "Intake wheel (intake wheel weak)",
+   "count": 1,
+   "material": "TPU 85A",
+   "walls": 2,
+   "infill": 15,
+   "grams": 33.1,
+   "size": [
+    53,
+    53,
+    24
+   ],
+   "file": "1x Intake wheel (intake wheel weak), TPU 85A.stl"
+  },
+  {
+   "name": "Intake wheel (intake wheels)",
+   "count": 2,
+   "material": "TPU 85A",
+   "walls": 2,
+   "infill": 15,
+   "grams": 37.2,
+   "size": [
+    61,
+    60,
+    24
+   ],
+   "file": "2x Intake wheel (intake wheels), TPU 85A.stl"
+  },
+  {
+   "name": "Lid catch (catch left)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 15.6,
+   "size": [
+    38,
+    25,
+    27
+   ],
+   "file": "2x Lid catch (catch left), PETG.stl"
+  },
+  {
+   "name": "Lid catch (catch right)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 15.6,
+   "size": [
+    38,
+    25,
+    27
+   ],
+   "file": "2x Lid catch (catch right), PETG.stl"
+  },
+  {
+   "name": "Motor carrier",
+   "count": 2,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 50,
+   "grams": 19,
+   "size": [
+    62,
+    62,
+    20
+   ],
+   "file": "2x Motor carrier, PETG.stl"
+  },
+  {
+   "name": "Pod corner block (block left 1)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 6.6,
+   "size": [
+    12,
+    30,
+    16
+   ],
+   "file": "1x Pod corner block (block left 1), PETG.stl"
+  },
+  {
+   "name": "Pod corner block (block left 2)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 5.2,
+   "size": [
+    12,
+    24,
+    16
+   ],
+   "file": "2x Pod corner block (block left 2), PETG.stl"
+  },
+  {
+   "name": "Pod corner block (block left 4)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 6.6,
+   "size": [
+    12,
+    30,
+    16
+   ],
+   "file": "1x Pod corner block (block left 4), PETG.stl"
+  },
+  {
+   "name": "Pod corner block (block right 1)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 6.6,
+   "size": [
+    12,
+    30,
+    16
+   ],
+   "file": "1x Pod corner block (block right 1), PETG.stl"
+  },
+  {
+   "name": "Pod corner block (block right 2)",
+   "count": 2,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 5.2,
+   "size": [
+    12,
+    24,
+    16
+   ],
+   "file": "2x Pod corner block (block right 2), PETG.stl"
+  },
+  {
+   "name": "Pod corner block (block right 4)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 40,
+   "grams": 6.6,
+   "size": [
+    12,
+    30,
+    16
+   ],
+   "file": "1x Pod corner block (block right 4), PETG.stl"
+  },
+  {
+   "name": "Ramp floor 1",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 30,
+   "grams": 36.8,
+   "size": [
+    126,
+    81,
+    49
+   ],
+   "file": "1x Ramp floor 1, PETG.stl"
+  },
+  {
+   "name": "Ramp floor 2",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 30,
+   "grams": 21.1,
+   "size": [
+    126,
+    52,
+    49
+   ],
+   "file": "1x Ramp floor 2, PETG.stl"
+  },
+  {
+   "name": "Ramp floor 3",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 30,
+   "grams": 21.1,
+   "size": [
+    126,
+    52,
+    49
+   ],
+   "file": "1x Ramp floor 3, PETG.stl"
+  },
+  {
+   "name": "Ramp floor 4",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 30,
+   "grams": 21.1,
+   "size": [
+    126,
+    52,
+    49
+   ],
+   "file": "1x Ramp floor 4, PETG.stl"
+  },
+  {
+   "name": "Ramp floor 5",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 30,
+   "grams": 21.6,
+   "size": [
+    126,
+    56,
+    49
+   ],
+   "file": "1x Ramp floor 5, PETG.stl"
+  },
+  {
+   "name": "Ramp floor 6",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 30,
+   "grams": 31.7,
+   "size": [
+    126,
+    52,
+    50
+   ],
+   "file": "1x Ramp floor 6, PETG.stl"
+  },
+  {
+   "name": "Ramp motor carrier",
+   "count": 1,
+   "material": "PETG",
+   "walls": 5,
+   "infill": 50,
+   "grams": 18.7,
+   "size": [
+    68,
+    62,
+    20
+   ],
+   "file": "1x Ramp motor carrier, PETG.stl"
+  },
+  {
+   "name": "Ramp toe",
+   "count": 1,
+   "material": "PETG",
+   "walls": 4,
+   "infill": 25,
+   "grams": 418.4,
+   "size": [
+    252,
+    56,
+    55
+   ],
+   "file": "1x Ramp toe, PETG.stl"
+  },
+  {
+   "name": "Side cover (wing left front)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 20,
+   "grams": 168.3,
+   "size": [
+    165,
+    147,
+    196
+   ],
+   "file": "1x Side cover (wing left front), PETG.stl"
+  },
+  {
+   "name": "Side cover (wing left rear)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 20,
+   "grams": 209.6,
+   "size": [
+    165,
+    180,
+    205
+   ],
+   "file": "1x Side cover (wing left rear), PETG.stl"
+  },
+  {
+   "name": "Side cover (wing right front)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 20,
+   "grams": 168.3,
+   "size": [
+    165,
+    147,
+    196
+   ],
+   "file": "1x Side cover (wing right front), PETG.stl"
+  },
+  {
+   "name": "Side cover (wing right rear)",
+   "count": 1,
+   "material": "PETG",
+   "walls": 3,
+   "infill": 20,
+   "grams": 209.6,
+   "size": [
+    165,
+    180,
+    205
+   ],
+   "file": "1x Side cover (wing right rear), PETG.stl"
+  },
+  {
+   "name": "Transfer wheel (second wheel weak)",
+   "count": 1,
+   "material": "TPU 85A",
+   "walls": 2,
+   "infill": 15,
+   "grams": 8.3,
+   "size": [
+    22,
+    22,
+    24
+   ],
+   "file": "1x Transfer wheel (second wheel weak), TPU 85A.stl"
+  },
+  {
+   "name": "Transfer wheel (second wheels)",
+   "count": 1,
+   "material": "TPU 85A",
+   "walls": 2,
+   "infill": 15,
+   "grams": 11.7,
+   "size": [
+    28,
+    28,
+    24
+   ],
+   "file": "1x Transfer wheel (second wheels), TPU 85A.stl"
+  }
+ ],
+ "buy": [
+  {
+   "name": "REV Control Hub",
+   "count": 1,
+   "price": 375,
+   "url": "https://www.revrobotics.com/rev-31-1595/"
+  },
+  {
+   "name": "REV Expansion Hub",
+   "count": 1,
+   "price": 275,
+   "url": "https://www.revrobotics.com/rev-31-1153/"
+  },
+  {
+   "name": "REV Switch Cable and Bracket",
+   "count": 1,
+   "price": 13,
+   "url": "https://www.revrobotics.com/rev-31-1387/",
+   "note": "Main power switch"
+  },
+  {
+   "name": "goBILDA 3100-0012-0020 battery, 12 V",
+   "count": 1,
+   "price": 64.99,
+   "url": "https://www.gobilda.com/search.php?search_query=3100-0012-0020"
+  },
+  {
+   "name": "Wires, connectors and cable ties",
+   "count": 1,
+   "price": 40,
+   "note": "Only types the robot rules allow",
+   "guess": true
+  },
+  {
+   "name": "SWYFT Drive V2, 86 mm",
+   "count": 1,
+   "price": 384.99,
+   "url": "https://swyftrobotics.com/kits/swyft-drive-v2",
+   "note": "4 modules with motors and wheels. The CAD guesses their shape, so check the fit first"
+  },
+  {
+   "name": "goBILDA 5203-2402-0019 motor, 312 RPM",
+   "count": 2,
+   "price": 54.99,
+   "url": "https://www.gobilda.com/search.php?search_query=5203-2402-0019",
+   "note": "Ramp and intake"
+  },
+  {
+   "name": "goBILDA 5203-2402-0001 motor, 6000 RPM",
+   "count": 2,
+   "price": 54.99,
+   "url": "https://www.gobilda.com/search.php?search_query=5203-2402-0001",
+   "note": "Flywheels"
+  },
+  {
+   "name": "goBILDA 2000-0025-0002 servo",
+   "count": 1,
+   "price": 36.99,
+   "url": "https://www.gobilda.com/search.php?search_query=2000-0025-0002",
+   "note": "Gate"
+  },
+  {
+   "name": "goBILDA 3614-0014-0096 Rhino wheel, 96 mm",
+   "count": 2,
+   "price": 9.99,
+   "url": "https://www.gobilda.com/search.php?search_query=3614-0014-0096",
+   "note": "Flywheel"
+  },
+  {
+   "name": "goBILDA 1611-0514-4008 flanged bearings, pack of 2",
+   "count": 3,
+   "price": 5.99,
+   "url": "https://www.gobilda.com/search.php?search_query=1611-0514-4008",
+   "note": "6 in all"
+  },
+  {
+   "name": "goBILDA 2106-4008-1200 8 mm REX shaft, 120 mm",
+   "count": 2,
+   "price": 5.99,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-1200",
+   "note": "Belt rods, cut to 113 mm"
+  },
+  {
+   "name": "goBILDA 2106-4008-1440 8 mm REX shaft, 144 mm",
+   "count": 1,
+   "price": 6.59,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-1440",
+   "note": "Flywheels, cut to 142 mm"
+  },
+  {
+   "name": "goBILDA 2106-4008-2160 8 mm REX shaft, 216 mm",
+   "count": 2,
+   "price": 8.29,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-2160",
+   "note": "Tie rods, cut to 212 mm"
+  },
+  {
+   "name": "goBILDA 2106-4008-2400 8 mm REX shaft, 240 mm",
+   "count": 2,
+   "price": 8.89,
+   "url": "https://www.gobilda.com/search.php?search_query=2106-4008-2400",
+   "note": "Intake, cut to 236 mm and 220 mm"
+  },
+  {
+   "name": "5 mm HTD belts, 9 mm wide",
+   "count": 5,
+   "price": 6,
+   "note": "Loops of 175, 226, 249 and two of 308 mm. goBILDA stocks none of these: see the known problems",
+   "guess": true
+  },
+  {
+   "name": "Grip-face flat belt, 16 mm wide, 3 mm thick",
+   "count": 1,
+   "price": 25,
+   "note": "Ramp belt, about 580 mm round",
+   "guess": true
+  },
+  {
+   "name": "Quarter-turn panel fasteners, 6 mm stud",
+   "count": 18,
+   "price": 2,
+   "note": "Hold the covers and hatches",
+   "guess": true
+  },
+  {
+   "name": "M4 button screws, 6 to 20 mm",
+   "count": 1,
+   "price": 20,
+   "note": "101 in all: 60 of 6, 4 of 7, 22 of 8, 4 of 16, 11 of 20 mm",
+   "guess": true
+  },
+  {
+   "name": "M4 shoulder screws",
+   "count": 16,
+   "price": 1,
+   "note": "Pegs for the rubber bands",
+   "guess": true
+  },
+  {
+   "name": "Rubber bands, 4 mm wide",
+   "count": 1,
+   "price": 5,
+   "note": "30 in all, plus spares",
+   "guess": true
+  },
+  {
+   "name": "Hook-and-loop straps, 16 mm wide",
+   "count": 4,
+   "price": 2,
+   "note": "Hold the hubs",
+   "guess": true
+  },
+  {
+   "name": "PETG filament, 1 kg",
+   "count": 2,
+   "price": 25,
+   "note": "1912 g if printed solid, without supports",
+   "guess": true
+  },
+  {
+   "name": "TPU 85A filament, 1 kg",
+   "count": 1,
+   "price": 45,
+   "note": "242 g if printed solid, without supports",
+   "guess": true
+  }
+ ],
+ "make": [
+  {
+   "name": "Beam end block",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 65
+  },
+  {
+   "name": "Belly pan",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 30
+  },
+  {
+   "name": "Belt arm",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 25
+  },
+  {
+   "name": "Belt drive drum",
+   "count": 1,
+   "material": "304 stainless",
+   "by": "turn",
+   "price": 50
+  },
+  {
+   "name": "Belt drum",
+   "count": 1,
+   "material": "304 stainless",
+   "by": "turn",
+   "price": 50
+  },
+  {
+   "name": "Flywheel hub",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 65
+  },
+  {
+   "name": "Front corner plate",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 25
+  },
+  {
+   "name": "Inner side plate",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 25
+  },
+  {
+   "name": "Inner side plate, battery side",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 25
+  },
+  {
+   "name": "Intake carriage plate",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 30
+  },
+  {
+   "name": "Intake stand",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 30
+  },
+  {
+   "name": "Lane bracket",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 65
+  },
+  {
+   "name": "Lane plate, gate side",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 30
+  },
+  {
+   "name": "Lane plate, ramp motor side",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 30
+  },
+  {
+   "name": "Lane post",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 65
+  },
+  {
+   "name": "Outer side plate",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 25
+  },
+  {
+   "name": "Outer side plate, battery side",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 25
+  },
+  {
+   "name": "Pan tab",
+   "count": 4,
+   "material": "6061-T6",
+   "by": "machine",
+   "price": 85
+  },
+  {
+   "name": "Pod deck",
+   "count": 2,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 40
+  },
+  {
+   "name": "Ramp lid",
+   "count": 1,
+   "material": "Polycarbonate",
+   "by": "laser then bend",
+   "price": 15
+  },
+  {
+   "name": "Rear beam",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "saw then drill",
+   "price": 55
+  },
+  {
+   "name": "Rear plate",
+   "count": 1,
+   "material": "6061-T6",
+   "by": "laser",
+   "price": 25
+  },
+  {
+   "name": "Slotted stub shaft",
+   "count": 2,
+   "material": "304 stainless",
+   "by": "turn",
+   "price": 65
+  }
+ ]
+}

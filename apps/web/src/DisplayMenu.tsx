@@ -19,7 +19,7 @@ export function DisplayMenu({
 }) {
   return (
     <>
-      <button type="button" className="quiet display-button" popoverTarget="display">
+      <button type="button" popoverTarget="display">
         Display
       </button>
       <div id="display" popover="auto" className="display" role="dialog" aria-label="Display">

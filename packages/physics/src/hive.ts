@@ -1,7 +1,7 @@
 // The HIVE: a bi-stable see-saw (manual §9.4). Two V-shaped CELLs on a frame that pivots on 8 mm bearings at
 // 43.95 in. It rests on one Blumotion damper with one CELL up; enough game pieces in that CELL tip it onto the other
 // damper. It stays put empty because its centre of mass is above the pivot: tilted, the mass leans toward the low
-// side. See PHYSICS_MODEL.md § HIVE and QUESTIONS.md (Kanishq's tip calibration).
+// side. See PHYSICS_MODEL.md § HIVE; the tip table is in hive.test.ts.
 import type { V3 } from './rollers.js';
 
 export const HIVE = {
@@ -12,7 +12,7 @@ export const HIVE = {
   /** UNVERIFIED: estimated mass of one HIVE (ribs, skins, tubes), kg. Only mass × comHeight sets the tip point. */
   mass: 3,
   /**
-   * Centre of mass above the pivot in the HIVE's own level frame, m. UNVERIFIED: tuned so Kanishq's table holds
+   * Centre of mass above the pivot in the HIVE's own level frame, m. UNVERIFIED: tuned so the tip table holds
    * (8 POLLEN tip, 7 stay; 3 NECTAR + 3 POLLEN tip, 3 + 2 stay). See hive.test.ts.
    */
   comHeight: 0.0238,

@@ -54,30 +54,41 @@ steps 6 and 7.
 
 ## The home page
 
-The app opens here. Pick a robot, then **Drive** to practise or **Play a match**. **Home**, at the top left while driving, brings
-you back; a match waits, paused. The installed app also shows its version here. When an update is ready, press **Restart and
-update**, or just close the app and it installs by itself.
+The app opens here, with the robot you drove last. Drag it to turn it. Press **Drive** to practise or **Play a match**, then pick a robot. **Home**, at the top left while driving, brings
+you back; a match waits, paused. The installed app also shows its version here. When a new version
+is out, the app says so as it opens, with what changed. Press **Restart and update**, or just close the app and it installs by itself.
 
 ## Choosing a robot
 
-Pick one on the home page, or under **Robot** at the top left while driving. Changing it resets the field.
+Pick one after you press **Drive** or **Play a match**, or under **Robot** at the top left while driving. Changing it resets the field.
 
 - **goBILDA Starter Bot**: drives, picks up POLLEN and shoots.
-- **Concept Bot 1**: an example robot designed by an AI, never built or tested. It holds 4 balls.
+- **Concept Bot 1**: an example robot, never built or tested. It holds 4 balls.
   - **J** (right trigger) takes balls in, **K** (left trigger) puts them back out of the front.
   - Hold **Space** (right bumper) to shoot POLLEN. It aims and picks the speed itself; stop on the open side of your
     HIVE, about 1 m back or more. The launcher panel says what to change if it cannot shoot.
   - Hold **L** (left bumper) near a FLOWER to place a ball in it. The robot steers itself into line, and places NECTAR
     first. NECTAR is too big for its launcher.
-- **Concept Bot 2**: a simpler, tougher example robot, also designed by an AI and never built. It holds 4 balls.
+- **Concept Bot 2**: a simpler, tougher example robot, also never built. It holds 4 balls.
   - **J** and **K** work as on Concept Bot 1. Its intake floats, so it takes POLLEN and NECTAR.
   - Hold **Space** (right bumper) to shoot either one. It shoots out of its back, so it turns itself round to aim, and the
     chase camera swings to its front so you can watch. It needs more room than Concept Bot 1: stay near the edge of the field.
   - It cannot place in FLOWERs.
+- **Concept Bot 3**: the most capable of the three, also never built. It holds 4 balls, two at each end.
+  - It drives on swerve modules, as fast sideways as ahead, and starts in field-centric mode. **G** switches.
+  - **J** and **K** work the intakes at its front and its back together.
+  - Hold **Space** (right bumper) to shoot POLLEN or NECTAR. Its turret aims by itself, also while you drive.
+  - Hold **L** (left bumper) near a FLOWER to place a ball in it, NECTAR first.
+
+## Robots to build
+
+**Robots to build** on the home page shows the three concept bots. Each has a page with its CAD, print and cutting files, parts list and
+estimated cost. Nobody has built any of them, so read the known problems on its page first. A `~` marks a guessed price: a real
+workshop quote could be several times more.
 
 ## Themes and slower computers
 
-**Display**, at the top left, has six themes and a low graphics mode. BossingYourBot turns low graphics on by itself when a
+**Display**, at the top right, has seven themes and a low graphics mode. BossingYourBot turns low graphics on by itself when a
 computer cannot keep up.
 
 ## Starting a match
@@ -87,7 +98,7 @@ it 45°). BossingYourBot tells you if the spot breaks rule G304, and a match onl
 
 ## Controls
 
-The panel along the bottom shows these too: keys light up while you hold them, and it switches to sticks when you plug
+The panels over the field show these too: keys light up while you hold them, and they switch to sticks when you plug
 in a gamepad. The camera, driving mode, launcher target and reset can also be clicked.
 
 | Input                | Does                                                                                                              |
@@ -104,7 +115,7 @@ in a gamepad. The camera, driving mode, launcher target and reset can also be cl
 | O                    | Forces view (collider, centre of mass, wheel forces)                                                              |
 | M                    | Start or stop a match                                                                                             |
 | R                    | Reset robot and game pieces (this also stops a match)                                                             |
-| H                    | Show / hide the controls panel                                                                                    |
+| H                    | Show / hide the controls panels                                                                                   |
 
 How the physics works and which numbers are guesses: `docs/PHYSICS_MODEL.md`. How the robot and field models are
 built from CAD: `docs/samples/README.md`.
@@ -126,6 +137,7 @@ npm install
 | Browser (fastest for development) | `npm run dev`                                   | open http://127.0.0.1:5173                                    |
 | Desktop app, live reload          | `npm run dev:desktop`                           | a BossingYourBot window opens                                 |
 | Desktop app, like the real thing  | `npm run start:desktop`                         | builds everything, opens the window                           |
+| Bossing Dev, a separate app       | `npm run dev-app` (close Bossing Dev first)     | run `apps/desktop/build/dev/win-unpacked/Bossing Dev.exe`     |
 | Windows installer                 | `npm run installer`                             | makes `apps/desktop/build/installer/BossingYourBot-Setup.exe` |
 | Checks                            | `npm run typecheck`, `npm run lint`, `npm test` | all must pass                                                 |
 | Desktop smoke test                | `npm run smoke:desktop`                         | saves `apps/desktop/smoke-desktop.png` and quits              |
@@ -135,6 +147,9 @@ Do not run `npm run dev` and `npm run dev:desktop` at the same time: both use ba
 The first desktop start downloads Electron (about 100 MB, once).
 
 ## Releasing a new version
+
+First rewrite `patch-notes.txt`: its first line is `BossingYourBot` and the new number, the rest is what changed. The app shows it
+with the update, and the release stops if the number is not the tag's. Commit it, then:
 
 Push a tag with a higher number, such as `v0.2.0`. GitHub tests the code, builds the installer and publishes it, and
 installed apps pick it up at their next start. The tag sets the version. Every release needs its `.exe`, `.blockmap` and
@@ -147,5 +162,5 @@ apps/web          React + Three.js UI
 apps/desktop      Electron shell: window + starts the backend
 packages/backend  Node server on 127.0.0.1: health, WebSocket; later files, Onshape, Java
 packages/protocol message types shared by everything
-docs/             PLAN, ARCHITECTURE, DECISIONS, QUESTIONS, game manual and CAD
+docs/             how the physics works, wiring for Concept Bot 3, and where the CAD comes from
 ```

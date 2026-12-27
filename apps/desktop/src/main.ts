@@ -10,6 +10,8 @@ import { Updates } from './updater.js';
 const here = dirname(fileURLToPath(import.meta.url));
 // The installed app has everything next to this file (scripts/bundle.mjs); in the repo it is spread over the packages.
 const installed = app.isPackaged;
+/** Built from the source with `npm run dev-app`, next to the released app: it never updates itself. */
+const bossingDev = app.name === 'Bossing Dev';
 const backendEntry = join(here, installed ? 'backend.js' : '../../../packages/backend/dist/index.js');
 const webDist = join(here, installed ? 'web' : '../../web/dist');
 
@@ -17,13 +19,14 @@ const webDist = join(here, installed ? 'web' : '../../web/dist');
 const isProd = installed || process.env.BOSSINGYOURBOT_PROD === '1';
 const DEV_URL = 'http://127.0.0.1:5173';
 /** The browser part keeps the display settings per address, so the port should be the same every time. */
-const APP_PORT = 47821;
+const APP_PORT = bossingDev ? 47822 : 47821;
 
 let backend: UtilityProcess | undefined;
 
-const updates = installed
-  ? new Updates((s) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('update:status', s)))
-  : undefined;
+const updates =
+  installed && !bossingDev
+    ? new Updates((s) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('update:status', s)))
+    : undefined;
 ipcMain.handle('update:status', () => updates?.status);
 ipcMain.handle('update:go', () => updates?.go());
 
@@ -62,7 +65,7 @@ async function createWindow(): Promise<void> {
     height: 860,
     minWidth: 900,
     minHeight: 600,
-    title: 'BossingYourBot',
+    title: bossingDev ? app.name : 'BossingYourBot',
     autoHideMenuBar: true,
     backgroundColor: '#143C2A', // BossBotix bg, avoids a white flash before the UI paints
     webPreferences: {
@@ -72,6 +75,7 @@ async function createWindow(): Promise<void> {
       preload: join(here, 'preload.cjs'),
     },
   });
+  if (bossingDev) win.on('page-title-updated', (e) => e.preventDefault()); // or the page puts BossingYourBot back
   const appUrl = isProd ? `http://127.0.0.1:${port}/` : DEV_URL;
 
   // The window only ever shows BossingYourBot. External links open in the user's normal browser.
@@ -98,7 +102,8 @@ async function createWindow(): Promise<void> {
   }
 }
 
-app.setAppUserModelId('com.bossbotix.bossingyourbot'); // Windows shows no notifications without it; same as appId
+// Windows shows no notifications without it; same as appId
+app.setAppUserModelId(bossingDev ? 'com.bossbotix.bossingdev' : 'com.bossbotix.bossingyourbot');
 
 // a second start brings the open window forward instead
 if (!app.requestSingleInstanceLock()) app.exit(0);
@@ -110,8 +115,11 @@ app.on('second-instance', () => {
 
 app
   .whenReady()
-  .then(createWindow)
-  .then(() => void updates?.check().catch((e: unknown) => console.error('[desktop] update check failed:', e)))
+  .then(() => {
+    // at the same time: the page shows "Loading" until both are done
+    void updates?.check().catch((e: unknown) => console.error('[desktop] update check failed:', e));
+    return createWindow();
+  })
   .catch((err: unknown) => {
     const hint = isProd
       ? ''

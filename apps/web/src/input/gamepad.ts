@@ -102,7 +102,7 @@ export const KEYMAP = {
   outtake: 'KeyK',
   /** right bumper: spin up the launcher, feed when at speed */
   launch: 'Space',
-  /** left bumper: place in the nearest FLOWER (Concept Bot 1) */
+  /** left bumper: place in the nearest FLOWER (Concept Bots 1 and 3) */
   place: 'KeyL',
 } as const;
 

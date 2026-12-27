@@ -1,0 +1,1191 @@
+{
+  "schemaVersion": 1,
+  "id": "concept-bot-3",
+  "name": "Concept Bot 3",
+  "notes": "An example robot designed by an AI, not built or tested. Built by packages/cad-import/scripts/build-concept-bot.ts. Balls inside it follow the ball path in its CAD (packages/physics/src/ballPath.ts).",
+  "source": {
+    "kind": "sample",
+    "ref": "Concept Bot 3 CAD",
+    "importedAt": "2026-12-26"
+  },
+  "parts": [
+    {
+      "id": "robot",
+      "name": "Whole robot",
+      "cadName": "Concept Bot 3",
+      "mass": {
+        "value": 18.5685,
+        "origin": "estimated",
+        "note": "UNVERIFIED: CAD volumes, listed motor and servo masses, and 1 kg for parts without one"
+      },
+      "com": {
+        "value": [
+          0,
+          -0.0025,
+          0.219
+        ],
+        "origin": "estimated",
+        "note": "centre of the bounding box"
+      },
+      "inertia": {
+        "value": [
+          0.6144,
+          0.6019,
+          0.6226,
+          0,
+          0,
+          0
+        ],
+        "origin": "estimated",
+        "note": "solid box the size of the robot"
+      },
+      "material": "aluminium",
+      "groupId": "chassis",
+      "pose": {
+        "p": [
+          0,
+          0,
+          0
+        ],
+        "q": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "chassis",
+      "name": "Chassis",
+      "partIds": [
+        "robot"
+      ]
+    },
+    {
+      "id": "steerFrontRight",
+      "name": "steerFrontRight",
+      "partIds": []
+    },
+    {
+      "id": "steerFrontLeft",
+      "name": "steerFrontLeft",
+      "partIds": []
+    },
+    {
+      "id": "steerBackRight",
+      "name": "steerBackRight",
+      "partIds": []
+    },
+    {
+      "id": "steerBackLeft",
+      "name": "steerBackLeft",
+      "partIds": []
+    },
+    {
+      "id": "armFront",
+      "name": "armFront",
+      "partIds": []
+    },
+    {
+      "id": "armBack",
+      "name": "armBack",
+      "partIds": []
+    },
+    {
+      "id": "gateFront",
+      "name": "gateFront",
+      "partIds": []
+    },
+    {
+      "id": "gateBack",
+      "name": "gateBack",
+      "partIds": []
+    },
+    {
+      "id": "gateCam",
+      "name": "gateCam",
+      "partIds": []
+    },
+    {
+      "id": "turret",
+      "name": "turret",
+      "partIds": []
+    },
+    {
+      "id": "launchPlate",
+      "name": "launchPlate",
+      "partIds": []
+    },
+    {
+      "id": "hood",
+      "name": "hood",
+      "partIds": []
+    },
+    {
+      "id": "lift",
+      "name": "lift",
+      "partIds": []
+    },
+    {
+      "id": "tray",
+      "name": "tray",
+      "partIds": []
+    }
+  ],
+  "joints": [
+    {
+      "id": "steerFrontRight",
+      "kind": "revolute",
+      "parent": "chassis",
+      "child": "steerFrontRight",
+      "origin": [
+        0.178,
+        -0.178,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          -3.1416,
+          3.1416
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "steerFrontLeft",
+      "kind": "revolute",
+      "parent": "chassis",
+      "child": "steerFrontLeft",
+      "origin": [
+        0.178,
+        0.178,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          -3.1416,
+          3.1416
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "steerBackRight",
+      "kind": "revolute",
+      "parent": "chassis",
+      "child": "steerBackRight",
+      "origin": [
+        -0.178,
+        -0.178,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          -3.1416,
+          3.1416
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "steerBackLeft",
+      "kind": "revolute",
+      "parent": "chassis",
+      "child": "steerBackLeft",
+      "origin": [
+        -0.178,
+        0.178,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          -3.1416,
+          3.1416
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "armFront",
+      "kind": "prismatic",
+      "parent": "chassis",
+      "child": "armFront",
+      "origin": [
+        0.0418,
+        0,
+        0.1593
+      ],
+      "axis": [
+        0.5591927716556355,
+        0,
+        0.8290376614654417
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.032
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "armBack",
+      "kind": "prismatic",
+      "parent": "chassis",
+      "child": "armBack",
+      "origin": [
+        -0.0418,
+        0,
+        0.1593
+      ],
+      "axis": [
+        -0.5591927716556355,
+        0,
+        0.8290376614654417
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.032
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "gateFront",
+      "kind": "revolute",
+      "parent": "chassis",
+      "child": "gateFront",
+      "origin": [
+        0.056,
+        0,
+        0.0475
+      ],
+      "axis": [
+        0,
+        -1,
+        0
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.7854
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "gateBack",
+      "kind": "revolute",
+      "parent": "chassis",
+      "child": "gateBack",
+      "origin": [
+        -0.056,
+        0,
+        0.0475
+      ],
+      "axis": [
+        0,
+        -1,
+        0
+      ],
+      "limits": {
+        "value": [
+          -0.7854,
+          0
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "gateCam",
+      "kind": "revolute",
+      "parent": "chassis",
+      "child": "gateCam",
+      "origin": [
+        0,
+        0,
+        0.08
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "limits": {
+        "value": [
+          -0.6981,
+          0.6981
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "turret",
+      "kind": "revolute",
+      "parent": "chassis",
+      "child": "turret",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          -2.9671,
+          2.9671
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "launchPlate",
+      "kind": "prismatic",
+      "parent": "turret",
+      "child": "launchPlate",
+      "origin": [
+        -0.0335,
+        0,
+        0.294
+      ],
+      "axis": [
+        -0.8660253028382762,
+        0,
+        0.5000001748438417
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.024
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "hood",
+      "kind": "revolute",
+      "parent": "launchPlate",
+      "child": "hood",
+      "origin": [
+        0.084,
+        0,
+        0.294
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.5934
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "lift",
+      "kind": "prismatic",
+      "parent": "chassis",
+      "child": "lift",
+      "origin": [
+        -0.076,
+        0.178,
+        0.047
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits": {
+        "value": [
+          0,
+          0.276
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    },
+    {
+      "id": "tray",
+      "kind": "revolute",
+      "parent": "lift",
+      "child": "tray",
+      "origin": [
+        0.011,
+        0.214,
+        0.315
+      ],
+      "axis": [
+        -1,
+        0,
+        0
+      ],
+      "limits": {
+        "value": [
+          0,
+          1.8326
+        ],
+        "origin": "cad"
+      },
+      "source": "manual"
+    }
+  ],
+  "actuators": [
+    {
+      "id": "frontLeft",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0005",
+      "hwName": "left_front_drive",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "frontRight",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0005",
+      "hwName": "right_front_drive",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "backLeft",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0005",
+      "hwName": "left_back_drive",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "backRight",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0005",
+      "hwName": "right_back_drive",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "steerFrontRight",
+      "kind": "servo",
+      "model": "axon-max-mk2",
+      "hwName": "steerFrontRight",
+      "mode": "standard",
+      "rangeRad": 6.283185307179586,
+      "pwm": [
+        500,
+        2500
+      ],
+      "direction": "FORWARD"
+    },
+    {
+      "id": "steerFrontLeft",
+      "kind": "servo",
+      "model": "axon-max-mk2",
+      "hwName": "steerFrontLeft",
+      "mode": "standard",
+      "rangeRad": 6.283185307179586,
+      "pwm": [
+        500,
+        2500
+      ],
+      "direction": "FORWARD"
+    },
+    {
+      "id": "steerBackRight",
+      "kind": "servo",
+      "model": "axon-max-mk2",
+      "hwName": "steerBackRight",
+      "mode": "standard",
+      "rangeRad": 6.283185307179586,
+      "pwm": [
+        500,
+        2500
+      ],
+      "direction": "FORWARD"
+    },
+    {
+      "id": "steerBackLeft",
+      "kind": "servo",
+      "model": "axon-max-mk2",
+      "hwName": "steerBackLeft",
+      "mode": "standard",
+      "rangeRad": 6.283185307179586,
+      "pwm": [
+        500,
+        2500
+      ],
+      "direction": "FORWARD"
+    },
+    {
+      "id": "rampFront",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0014",
+      "hwName": "rampFront",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "rampBack",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0014",
+      "hwName": "rampBack",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    },
+    {
+      "id": "launcher",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0001",
+      "hwName": "launcher",
+      "direction": "FORWARD",
+      "zeroPower": "FLOAT"
+    },
+    {
+      "id": "lift",
+      "kind": "motor",
+      "model": "gobilda-5203-2402-0014",
+      "hwName": "lift",
+      "direction": "FORWARD",
+      "zeroPower": "BRAKE"
+    }
+  ],
+  "transmissions": [
+    {
+      "id": "frontLeftGears",
+      "from": "frontLeft",
+      "stages": [
+        {
+          "kind": "gear",
+          "ratio": 1.6521739130434783,
+          "efficiency": 0.95
+        },
+        {
+          "kind": "gear",
+          "ratio": 1,
+          "efficiency": 0.95
+        }
+      ]
+    },
+    {
+      "id": "frontRightGears",
+      "from": "frontRight",
+      "stages": [
+        {
+          "kind": "gear",
+          "ratio": 1.6521739130434783,
+          "efficiency": 0.95
+        },
+        {
+          "kind": "gear",
+          "ratio": 1,
+          "efficiency": 0.95
+        }
+      ]
+    },
+    {
+      "id": "backLeftGears",
+      "from": "backLeft",
+      "stages": [
+        {
+          "kind": "gear",
+          "ratio": 1.6521739130434783,
+          "efficiency": 0.95
+        },
+        {
+          "kind": "gear",
+          "ratio": 1,
+          "efficiency": 0.95
+        }
+      ]
+    },
+    {
+      "id": "backRightGears",
+      "from": "backRight",
+      "stages": [
+        {
+          "kind": "gear",
+          "ratio": 1.6521739130434783,
+          "efficiency": 0.95
+        },
+        {
+          "kind": "gear",
+          "ratio": 1,
+          "efficiency": 0.95
+        }
+      ]
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "drive",
+      "name": "Drivetrain",
+      "partIds": [],
+      "source": "auto",
+      "type": "drivetrain",
+      "kind": "swerve",
+      "wheels": [
+        {
+          "id": "frontLeft",
+          "partIds": [],
+          "position": [
+            0.178,
+            0.178,
+            0
+          ],
+          "forward": [
+            1,
+            0,
+            0
+          ],
+          "radius": {
+            "value": 0.036,
+            "origin": "cad"
+          },
+          "rollerAngle": 0,
+          "actuatorId": "frontLeft",
+          "transmissionId": "frontLeftGears",
+          "steering": {
+            "jointId": "steerFrontLeft",
+            "actuatorId": "steerFrontLeft"
+          }
+        },
+        {
+          "id": "frontRight",
+          "partIds": [],
+          "position": [
+            0.178,
+            -0.178,
+            0
+          ],
+          "forward": [
+            1,
+            0,
+            0
+          ],
+          "radius": {
+            "value": 0.036,
+            "origin": "cad"
+          },
+          "rollerAngle": 0,
+          "actuatorId": "frontRight",
+          "transmissionId": "frontRightGears",
+          "steering": {
+            "jointId": "steerFrontRight",
+            "actuatorId": "steerFrontRight"
+          }
+        },
+        {
+          "id": "backLeft",
+          "partIds": [],
+          "position": [
+            -0.178,
+            0.178,
+            0
+          ],
+          "forward": [
+            1,
+            0,
+            0
+          ],
+          "radius": {
+            "value": 0.036,
+            "origin": "cad"
+          },
+          "rollerAngle": 0,
+          "actuatorId": "backLeft",
+          "transmissionId": "backLeftGears",
+          "steering": {
+            "jointId": "steerBackLeft",
+            "actuatorId": "steerBackLeft"
+          }
+        },
+        {
+          "id": "backRight",
+          "partIds": [],
+          "position": [
+            -0.178,
+            -0.178,
+            0
+          ],
+          "forward": [
+            1,
+            0,
+            0
+          ],
+          "radius": {
+            "value": 0.036,
+            "origin": "cad"
+          },
+          "rollerAngle": 0,
+          "actuatorId": "backRight",
+          "transmissionId": "backRightGears",
+          "steering": {
+            "jointId": "steerBackRight",
+            "actuatorId": "steerBackRight"
+          }
+        }
+      ],
+      "friction": {
+        "value": 0.9,
+        "origin": "estimated"
+      },
+      "rollerFriction": {
+        "value": 0.02,
+        "origin": "estimated"
+      }
+    }
+  ],
+  "rollers": [
+    {
+      "id": "intakeFront",
+      "name": "Front intake",
+      "actuatorId": "rampFront",
+      "center": [
+        0.18,
+        0,
+        0.097
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.03,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.1,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1.469387755102041,
+        "origin": "cad",
+        "note": "36 to 14, then 16 to 28 tooth belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "rampFront",
+      "name": "Front ramp belt drum",
+      "actuatorId": "rampFront",
+      "center": [
+        0.133,
+        0,
+        0.0978
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.0138,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.01,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 2.5714285714285716,
+        "origin": "cad",
+        "note": "36 to 14 tooth belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "cornerFront",
+      "name": "Front belt corner drum",
+      "actuatorId": "rampFront",
+      "center": [
+        0.0418,
+        0,
+        0.1593
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.0138,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.01,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 2.5714285714285716,
+        "origin": "cad",
+        "note": "36 to 14 tooth belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "topFront",
+      "name": "Front belt top drum",
+      "actuatorId": "rampFront",
+      "center": [
+        0.0418,
+        0,
+        0.192
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.0138,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.01,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 2.5714285714285716,
+        "origin": "cad",
+        "note": "36 to 14 tooth belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "intakeBack",
+      "name": "Back intake",
+      "actuatorId": "rampBack",
+      "center": [
+        -0.18,
+        0,
+        0.097
+      ],
+      "axis": [
+        0,
+        -1,
+        0
+      ],
+      "radius": {
+        "value": 0.03,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.1,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 1.469387755102041,
+        "origin": "cad",
+        "note": "36 to 14, then 16 to 28 tooth belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "rampBack",
+      "name": "Back ramp belt drum",
+      "actuatorId": "rampBack",
+      "center": [
+        -0.133,
+        0,
+        0.0978
+      ],
+      "axis": [
+        0,
+        -1,
+        0
+      ],
+      "radius": {
+        "value": 0.0138,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.01,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 2.5714285714285716,
+        "origin": "cad",
+        "note": "36 to 14 tooth belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "cornerBack",
+      "name": "Back belt corner drum",
+      "actuatorId": "rampBack",
+      "center": [
+        -0.0418,
+        0,
+        0.1593
+      ],
+      "axis": [
+        0,
+        -1,
+        0
+      ],
+      "radius": {
+        "value": 0.0138,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.01,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 2.5714285714285716,
+        "origin": "cad",
+        "note": "36 to 14 tooth belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "topBack",
+      "name": "Back belt top drum",
+      "actuatorId": "rampBack",
+      "center": [
+        -0.0418,
+        0,
+        0.192
+      ],
+      "axis": [
+        0,
+        -1,
+        0
+      ],
+      "radius": {
+        "value": 0.0138,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.01,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 2.5714285714285716,
+        "origin": "cad",
+        "note": "36 to 14 tooth belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0001,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "grip": "surface"
+    },
+    {
+      "id": "flywheel",
+      "name": "Flywheel",
+      "actuatorId": "launcher",
+      "center": [
+        0.084,
+        0,
+        0.294
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": {
+        "value": 0.048,
+        "origin": "cad"
+      },
+      "halfLength": {
+        "value": 0.016,
+        "origin": "cad"
+      },
+      "ratio": {
+        "value": 0.5,
+        "origin": "cad",
+        "note": "16 to 32 tooth belt pulleys"
+      },
+      "inertia": {
+        "value": 0.0014,
+        "origin": "estimated",
+        "note": "UNVERIFIED: wheel and rotor masses guessed"
+      },
+      "stiffness": {
+        "value": 1500,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "friction": {
+        "value": 1,
+        "origin": "estimated",
+        "note": "unused: balls follow the CAD path (ballPath.ts)"
+      },
+      "grip": "surface"
+    }
+  ],
+  "sensors": [],
+  "collider": {
+    "halfExtents": [
+      0.222,
+      0.2265,
+      0.219
+    ],
+    "center": [
+      0,
+      -0.0025,
+      0.219
+    ]
+  }
+}

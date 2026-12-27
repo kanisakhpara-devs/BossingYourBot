@@ -16,6 +16,7 @@
     "build": "npm run build:packages && npm run build -w @bossingyourbot/web && npm run build -w @bossingyourbot/desktop",
     "start:desktop": "npm run build && cross-env BOSSINGYOURBOT_PROD=1 npm run start -w @bossingyourbot/desktop",
     "installer": "npm run build && node apps/desktop/scripts/bundle.mjs && electron-builder --projectDir apps/desktop --config electron-builder.json --win --publish never",
+    "dev-app": "npm run build && node apps/desktop/scripts/bundle.mjs --dev && electron-builder --projectDir apps/desktop --config electron-builder.json --win dir --publish never -c.appId=com.bossbotix.bossingdev \"-c.productName=Bossing Dev\" -c.directories.output=build/dev",
     "smoke:desktop": "npm run build && cross-env BOSSINGYOURBOT_PROD=1 BOSSINGYOURBOT_SMOKE_PNG=smoke-desktop.png npm run start -w @bossingyourbot/desktop",
     "lint": "eslint .",
     "format": "prettier --write .",

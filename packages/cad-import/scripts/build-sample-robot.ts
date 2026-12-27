@@ -423,7 +423,7 @@ const robot: Robot = migrateRobot({
       zeroPower: 'BRAKE',
     },
     // The STEP shows a 19.2:1 motor here, but goBILDA's code expects 28 ticks/rev and 2678 RPM at 1250 ticks/s,
-    // which only the 1:1 (6000 RPM) motor gives. The code wins: see docs/QUESTIONS.md.
+    // which only the 1:1 (6000 RPM) motor gives. The code wins.
     {
       id: 'launcher',
       kind: 'motor',

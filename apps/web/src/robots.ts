@@ -31,7 +31,7 @@ export const robots: [SampleRobot, ...SampleRobot[]] = [
   {
     id: 'concept-bot-1',
     name: 'Concept Bot 1',
-    about: 'Aims by itself and places in FLOWERs. Designed by an AI, never built.',
+    about: 'Aims by itself and places in FLOWERs.',
     dir: 'samples/concept-bot-1/',
     preload: [
       [0.122, 0, 0.081],
@@ -43,13 +43,25 @@ export const robots: [SampleRobot, ...SampleRobot[]] = [
   {
     id: 'concept-bot-2',
     name: 'Concept Bot 2',
-    about: 'Shoots POLLEN and NECTAR, and turns itself to aim. Designed by an AI, never built.',
+    about: 'Shoots POLLEN and NECTAR, and turns itself to aim.',
     dir: 'samples/concept-bot-2/',
     preload: [
       [-0.04, 0, 0.188],
       [0.021, 0, 0.152],
       [0.082, 0, 0.115],
       [0.143, 0, 0.078],
+    ],
+  },
+  {
+    id: 'concept-bot-3',
+    name: 'Concept Bot 3',
+    about: 'Shoots both balls while it drives, and places in FLOWERs.',
+    dir: 'samples/concept-bot-3/',
+    preload: [
+      [0.071, 0, 0.096],
+      [-0.071, 0, 0.096],
+      [0.13, 0, 0.056],
+      [-0.13, 0, 0.056],
     ],
   },
 ];

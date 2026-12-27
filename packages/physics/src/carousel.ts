@@ -3,7 +3,6 @@
 // How balls move along it: ballPath.ts.
 import {
   BallPath,
-  clamp,
   EXIT,
   FLYWHEEL,
   launchTicks,
@@ -17,7 +16,7 @@ import {
   type CarouselState,
 } from './ballPath.js';
 import type { V3 } from './rollers.js';
-import { FLOWERS, PIECE, type DriveSim } from './sim.js';
+import { PIECE, type DriveSim } from './sim.js';
 
 const QUARTER = Math.PI / 2;
 /** Carousel axle and pocket circle, body frame, and the pocket floor, m (CAD). */
@@ -46,8 +45,6 @@ const SPEED: Record<string, number> = {
 };
 /** Robot centre to FLOWER axis when the cradle tips over it, m. Tuned in the sim: carousel.test.ts. */
 const PLACE_AT = 0.328;
-/** A FLOWER with a ball centred above this is full, m. */
-const FULL = 0.46;
 
 interface Aim {
   turret: number;
@@ -252,10 +249,6 @@ export class Carousel extends BallPath {
 
   private place(dt: number) {
     const { sim } = this;
-    const { x, y, heading } = sim.pose();
-    const [fx, fy] = [...FLOWERS].sort(
-      (a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y),
-    )[0]!;
     const down = () => {
       if (this.move('cradle', 0, dt)) this.lift(0, dt);
     };
@@ -263,37 +256,9 @@ export class Carousel extends BallPath {
       this.status = 'Nothing to place';
       return down();
     }
-    if (Math.hypot(fx - x, fy - y) > 0.9) {
-      this.status = 'Drive up to a FLOWER first';
-      return down();
-    }
-    const full = sim.pieces.some((_, i) => {
-      const [px, py, pz] = sim.piecePosition(i);
-      return Math.hypot(px - fx, py - fy) < 0.06 && pz > FULL;
-    });
-    if (full && !this.travel) {
-      this.status = 'This FLOWER is full';
-      return down();
-    }
-
-    // Back the cradle over the FLOWER: square to its wall first, then straight in.
-    // n points out of the wall; the robot's front has to face that way
-    const [nx, ny] = Math.abs(fx) > Math.abs(fy) ? [-Math.sign(fx), 0] : [0, -Math.sign(fy)];
-    const turn = wrap(Math.atan2(ny, nx) - heading);
-    const [ox, oy] = [x - fx, y - fy];
-    const aside = oy * nx - ox * ny + CRADLE.y; // how far left of the FLOWER the cradle is
-    const square = Math.abs(turn) < 0.05 && Math.abs(aside) < 0.02;
-    const far = ox * nx + oy * ny - PLACE_AT - (square ? 0 : 0.14); // room to turn next to the wall
-    const [ahead, left] = [-clamp(4 * far, 0.35), -clamp(4 * aside, 0.4)];
-    // those are along the wall's directions; turn them into the robot's
-    const [c, s] = [Math.cos(turn), Math.sin(turn)];
-    this.drive = {
-      forward: ahead * c - left * s,
-      left: ahead * s + left * c,
-      turn: clamp(2.5 * turn, 0.4),
-    };
-    const lined = square && Math.abs(turn) < 0.02 && Math.abs(aside) < 0.004 && Math.abs(far) < 0.004;
-    this.status = 'Lining up with the FLOWER';
+    // back the cradle over the FLOWER
+    const lined = this.toFlower({ face: 0, aside: CRADLE.y, at: PLACE_AT, room: 0.14 });
+    if (lined === undefined) return down();
 
     if (this.travel) {
       this.status = 'Placing';
