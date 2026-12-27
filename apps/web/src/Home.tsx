@@ -41,11 +41,11 @@ export function Home(props: {
         <br />
         YourBot
       </h1>
-      <p className="home-about">Practise BIOBUZZ without a field.</p>
+      <p className="home-about">Practice BIOBUZZ without a field.</p>
       <nav className="home-ways" aria-label="Start">
         <button type="button" className="main-button" onClick={props.onDrive}>
           <b>{props.matchRunning ? 'Back to the match' : 'Drive'}</b>
-          {props.matchRunning ? 'It is paused where you left it' : 'Practise with no clock'}
+          {props.matchRunning ? 'It is paused where you left it' : 'Practice with no clock'}
         </button>
         {/* another match, or the robots page closing the field, would end the one that is waiting */}
         {!props.matchRunning && (

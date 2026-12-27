@@ -54,7 +54,7 @@ steps 6 and 7.
 
 ## The home page
 
-The app opens here, with the robot you drove last. Drag it to turn it. Press **Drive** to practise or **Play a match**, then pick a robot. **Home**, at the top left while driving, brings
+The app opens here, with the robot you drove last. Drag it to turn it. Press **Drive** to practice or **Play a match**, then pick a robot. **Home**, at the top left while driving, brings
 you back; a match waits, paused. The installed app also shows its version here. When a new version
 is out, the app says so as it opens, with what changed. Press **Restart and update**, or just close the app and it installs by itself.
 
