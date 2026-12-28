@@ -16,6 +16,7 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "fflate": "^0.8.3",
     "ws": "^8.23.1"
   }
 }

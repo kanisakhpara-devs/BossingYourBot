@@ -116,3 +116,15 @@ export function occtToGltf(res: OcctResult): Document {
   scene.addChild(root);
   return doc;
 }
+
+/**
+ * OpenCascade says nothing when it runs out of memory: the shapes it did not get to just come back empty. A few empty ones
+ * are normal (sketches, construction surfaces); more than that means that parts of the robot would be missing.
+ */
+export function checkShapes(res: OcctResult) {
+  const empty = res.meshes.filter((m) => !m.index?.array?.length).length;
+  if (empty * 20 > res.meshes.length)
+    throw new Error(
+      `${empty} of ${res.meshes.length} shapes came out empty, so there was not enough memory for this file. Close other programs and try again, or take detailed parts such as screws out of the CAD.`,
+    );
+}

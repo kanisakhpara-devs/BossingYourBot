@@ -1,0 +1,14 @@
+{
+  "name": "@bossingyourbot/labeller",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx --conditions=source server.ts"
+  },
+  "dependencies": {
+    "@bossingyourbot/cad-import": "*",
+    "@bossingyourbot/parts-library": "*",
+    "@bossingyourbot/protocol": "*"
+  }
+}

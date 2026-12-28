@@ -2,7 +2,10 @@
 
 export * from './kit.js';
 export * from './robot.js';
+export * from './teamCode.js';
 export * from './units.js';
+
+import type { HubSense, TeamCodeMessage, TeamCodeRequest } from './teamCode.js';
 
 export const PROTOCOL_VERSION = 1;
 export const DEFAULT_BACKEND_PORT = 47820;
@@ -17,10 +20,10 @@ export interface HealthResponse {
 
 /** Backend → UI over the /ws WebSocket. */
 export type ServerMessage =
-  { type: 'hello'; protocol: number; version: string } | { type: 'pong'; t: number };
+  { type: 'hello'; protocol: number; version: string } | { type: 'pong'; t: number } | TeamCodeMessage;
 
 /** UI → backend over the /ws WebSocket. */
-export type ClientMessage = { type: 'ping'; t: number };
+export type ClientMessage = { type: 'ping'; t: number } | TeamCodeRequest;
 
 /** Where the installed app is with its updates, Electron main → UI (apps/desktop/src/preload.cts). */
 export interface UpdateStatus {
@@ -42,6 +45,8 @@ export interface DesktopBridge {
   /** Undefined when the app is not installed (npm run start:desktop). */
   updateStatus(): Promise<UpdateStatus | undefined>;
   onUpdateStatus(listener: (s: UpdateStatus) => void): void;
+  /** Asks for a folder. Undefined when the person changes their mind. */
+  pickFolder(): Promise<string | undefined>;
   /** Does what the status calls for: check again, download the whole app, or restart into the new version. */
   update(): Promise<void>;
 }
@@ -49,12 +54,27 @@ export interface DesktopBridge {
 /** Backend → Electron main, over the utilityProcess parent port. */
 export type BackendReadyMessage = { type: 'ready'; port: number };
 
+const text = (v: unknown): v is string => typeof v === 'string' && v.length < 1000;
+
 export function parseClientMessage(raw: string): ClientMessage | null {
   try {
-    const m: unknown = JSON.parse(raw);
-    if (typeof m === 'object' && m !== null && (m as ClientMessage).type === 'ping') {
-      const t = (m as ClientMessage).t;
-      if (typeof t === 'number' && Number.isFinite(t)) return { type: 'ping', t };
+    const m = JSON.parse(raw) as Partial<Record<string, unknown>> | null;
+    switch (m?.type) {
+      case 'ping':
+        return typeof m.t === 'number' && Number.isFinite(m.t) ? { type: 'ping', t: m.t } : null;
+      case 'team.open':
+        return text(m.path) ? { type: 'team.open', path: m.path } : null;
+      case 'team.init':
+        return text(m.opMode) ? { type: 'team.init', opMode: m.opMode } : null;
+      case 'team.close':
+      case 'team.start':
+      case 'team.stop':
+        return { type: m.type };
+      case 'team.sense':
+        // our own worker sends it 60 times a second, and only the team's program reads it
+        return typeof m.sense === 'object' && m.sense
+          ? { type: 'team.sense', sense: m.sense as HubSense }
+          : null;
     }
   } catch {
     // malformed JSON from a client is ignored, never thrown

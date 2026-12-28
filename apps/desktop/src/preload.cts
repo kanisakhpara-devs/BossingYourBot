@@ -10,6 +10,7 @@ const bridge: DesktopBridge = {
   updateStatus: () => ipcRenderer.invoke('update:status') as Promise<UpdateStatus | undefined>,
   onUpdateStatus: (listener) =>
     void ipcRenderer.on('update:status', (_event, s: UpdateStatus) => listener(s)),
+  pickFolder: () => ipcRenderer.invoke('pick-folder') as Promise<string | undefined>,
   update: () => ipcRenderer.invoke('update:go') as Promise<void>,
 };
 contextBridge.exposeInMainWorld('desktop', bridge);

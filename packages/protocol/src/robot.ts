@@ -53,6 +53,16 @@ export const Joint = z.object({
   axis: Vec3,
   limits: sourced(z.tuple([finite, finite])).optional(),
   source: z.enum(['onshape-mate', 'manual', 'detection']),
+  /** What moves it in a robot the team labelled. The concept bots move their joints in code instead. */
+  drive: z
+    .object({
+      actuatorId: z.string(),
+      /** Joint travel (rad or m) for each radian the actuator's output turns. Negative: it goes the other way. */
+      perRad: finite.refine((v) => v !== 0, 'must not be 0'),
+      /** What this actuator holds up against gravity: kg, and the middle of it (body frame, joints at 0). */
+      carries: z.object({ mass: finite.nonnegative(), com: Vec3 }).optional(),
+    })
+    .optional(),
 });
 export type Joint = z.infer<typeof Joint>;
 
@@ -108,6 +118,8 @@ export const Roller = z.object({
   name: z.string(),
   /** Drives the roller; absent for a free-spinning (passive) roller. */
   actuatorId: z.string().optional(),
+  /** The joint it rides on (an intake on an arm); absent on the chassis. Centre and axis are given with joints at 0. */
+  jointId: z.string().optional(),
   /** Axle centre, body frame. */
   center: Vec3,
   /** Unit axle direction, body frame; positive actuator output spins the roller counter-clockwise about it. */
@@ -225,6 +237,62 @@ export const Sensor = z.discriminatedUnion('kind', [
 ]);
 export type Sensor = z.infer<typeof Sensor>;
 
+/** Where a claw or hopper can take hold of a ball: a ball whose centre is inside this sphere can be grabbed. */
+export const Grab = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** Body frame, with every joint at 0. The held ball sits here. */
+  center: Vec3,
+  radius: finite.positive(),
+  jointId: z.string().optional(),
+  takes: z.array(z.enum(['pollen', 'nectar'])).min(1),
+});
+export type Grab = z.infer<typeof Grab>;
+
+/** The gamepad1 buttons a mechanism can be put on (field names of the FTC SDK's Gamepad). */
+export const PAD_BUTTONS = [
+  'a',
+  'b',
+  'x',
+  'y',
+  'left_bumper',
+  'right_bumper',
+  'left_trigger',
+  'right_trigger',
+  'dpad_up',
+  'dpad_down',
+  'dpad_left',
+  'dpad_right',
+  'left_stick_button',
+  'right_stick_button',
+] as const;
+export const PadButton = z.enum(PAD_BUTTONS);
+export type PadButton = z.infer<typeof PadButton>;
+
+/** One button and what it does. The driver can move it to another button. */
+export const Control = z.object({
+  id: z.string(),
+  name: z.string(),
+  button: PadButton,
+  action: z.discriminatedUnion('type', [
+    /** Runs motors or servos while held, or until the next press if `toggle`. */
+    z.object({
+      type: z.literal('power'),
+      powers: z.record(z.string(), finite.min(-1).max(1)),
+      toggle: z.boolean().default(false),
+    }),
+    /** Sends joints to a position. */
+    z.object({ type: z.literal('goto'), joints: z.record(z.string(), finite) }),
+    /** Takes hold of a ball, or lets go of it. A claw's fingers move with it: joint id → [open, closed]. */
+    z.object({
+      type: z.literal('grab'),
+      grabId: z.string(),
+      fingers: z.record(z.string(), z.tuple([finite, finite])).default({}),
+    }),
+  ]),
+});
+export type Control = z.infer<typeof Control>;
+
 export const Robot = z.object({
   schemaVersion: z.literal(ROBOT_SCHEMA_VERSION),
   id: z.string(),
@@ -243,6 +311,11 @@ export const Robot = z.object({
   mechanisms: z.array(Mechanism),
   /** Game-piece rollers (optional so robots saved before Milestone 3 still open). */
   rollers: z.array(Roller).default([]),
+  /** For a robot a team sent in: what its buttons do, and where it holds balls. */
+  controls: z.array(Control).default([]),
+  grabs: z.array(Grab).default([]),
+  /** Where the balls it starts a match with sit, body frame (G304: 4 POLLEN). */
+  preload: z.array(Vec3).max(4).default([]),
   sensors: z.array(Sensor),
   /** Extra mass added by the team (ballast), kg, placed at the chassis centre of mass. */
   ballast: sourced(finite.nonnegative()).optional(),

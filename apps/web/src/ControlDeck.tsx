@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { LabelledControls } from './LabelledControls';
 import { NEUTRAL, type FtcGamepad } from './input/gamepad';
 import { minVelocity } from './sim/gobildaTeleop';
 import type { CarouselState } from '@bossingyourbot/physics';
@@ -50,11 +51,13 @@ function DriverInput({
   padRef,
   gamepad,
   mechanisms,
+  labelled,
   carousel,
 }: {
   padRef: RefObject<FtcGamepad>;
   gamepad: boolean;
   mechanisms: boolean;
+  labelled?: ComponentProps<typeof LabelledControls>;
   carousel?: CarouselState;
 }) {
   const p = useLivePad(padRef);
@@ -85,12 +88,17 @@ function DriverInput({
           </>
         )}
       </section>
-      {!mechanisms && (
+      {labelled && <LabelledControls {...labelled} />}
+      {!labelled && !mechanisms && (
         <p className="hint drive-only">
           You can only drive this robot. Its intake and launcher do not work yet.
         </p>
       )}
-      <section className="actions" aria-label="Mechanism controls" hidden={!mechanisms}>
+      <section
+        className="actions"
+        aria-label="Mechanism controls"
+        hidden={labelled !== undefined || !mechanisms}
+      >
         <div className={p.right_trigger ? 'action live' : 'action'}>
           <Key on={p.right_trigger > 0}>{gamepad ? 'RT' : 'J'}</Key> Intake
         </div>
@@ -190,6 +198,8 @@ export function ControlDeck(props: {
   gamepad: boolean;
   /** False for a robot whose intake and launcher are not simulated. */
   mechanisms: boolean;
+  /** An imported robot brings its own controls. */
+  labelled?: ComponentProps<typeof LabelledControls>;
   launcher?: { velocity: number; target: number; onStep?: (direction: 1 | -1) => void };
   carousel?: CarouselState;
   camera: CameraMode;
@@ -199,17 +209,22 @@ export function ControlDeck(props: {
   overlays: boolean;
   onOverlays: () => void;
   onHide: () => void;
+  /** The team code panel, in the place of the app's own controls. */
+  team?: ReactNode;
 }) {
   return (
     <div className="hud">
-      <div className="panel hud-drive">
-        <DriverInput
-          padRef={props.padRef}
-          gamepad={props.gamepad}
-          mechanisms={props.mechanisms}
-          carousel={props.carousel}
-        />
-      </div>
+      {props.team ?? (
+        <div className="panel hud-drive">
+          <DriverInput
+            padRef={props.padRef}
+            gamepad={props.gamepad}
+            mechanisms={props.mechanisms}
+            labelled={props.labelled}
+            carousel={props.carousel}
+          />
+        </div>
+      )}
       <section className="panel hud-view" aria-label="View and driving mode">
         <h2>Camera</h2>
         <div className="choice cameras" role="group" aria-label="Camera">
@@ -254,7 +269,7 @@ export function ControlDeck(props: {
           </button>
         </div>
       </section>
-      {props.launcher && <Launcher {...props.launcher} carousel={props.carousel} />}
+      {props.launcher && !props.team && <Launcher {...props.launcher} carousel={props.carousel} />}
     </div>
   );
 }

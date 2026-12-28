@@ -4,6 +4,7 @@ import { OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Drivetrain, Robot } from '@bossingyourbot/protocol';
 import type { MassSummary } from '@bossingyourbot/physics';
+import { finish, smooth } from './smooth';
 import { interpolate, type Snaps } from './sim/useSim';
 
 export interface Pose2 {
@@ -14,12 +15,13 @@ export interface Pose2 {
 
 export type CameraMode = 'chase' | 'top' | 'driver' | 'orbit';
 
+const axle = new THREE.Vector3();
 /** Sim (Z-up) to Three (Y-up) — matches <ZUp>. */
 const toThree = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
 
 /**
  * Draws the robot at the interpolated physics pose. The GLB is authored in the robot body frame (Z-up, metres);
- * wheel nodes are named "wheel:<id>" with their origin on the axle, so spinning one is a rotation about body +y.
+ * wheel nodes are named "wheel:<id>" with their origin on the axle.
  * "joint:<id>" nodes sit on the joint's axis, a child joint inside its parent's node.
  */
 export function RobotView({
@@ -33,6 +35,8 @@ export function RobotView({
   snapsRef: MutableRefObject<Snaps>;
   poseRef: MutableRefObject<Pose2>;
   overlays: boolean;
+  /** Low graphics: flat faces and no shadow. */
+  low: boolean;
 }) {
   const group = useRef<THREE.Group>(null);
   const drivetrain = props.robot.mechanisms.find((m): m is Drivetrain => m.type === 'drivetrain');
@@ -71,7 +75,9 @@ export function RobotView({
     for (const w of p.state.wheels) {
       const def = drivetrain?.wheels.find((d) => d.id === w.id);
       const node = wheels.current[w.id];
-      if (node && def) node.rotation.y = w.angle * Math.sign(def.forward[0] || 1);
+      // the axle is a quarter turn left of the way the wheel rolls
+      if (node && def)
+        node.quaternion.setFromAxisAngle(axle.set(-def.forward[1], def.forward[0], 0), w.angle);
       const a = arrows.current[w.id];
       if (a) {
         const len = Math.hypot(w.force[0], w.force[1]);
@@ -89,11 +95,24 @@ export function RobotView({
   return (
     <group ref={group}>
       {props.glbUrl ? (
-        <RobotModel url={props.glbUrl} wheelsRef={wheels} rollersRef={rollers} jointsRef={joints} />
+        <RobotModel
+          low={props.low}
+          url={props.glbUrl}
+          wheelsRef={wheels}
+          rollersRef={rollers}
+          jointsRef={joints}
+        />
       ) : (
         <mesh position={c.center}>
           <boxGeometry args={[c.halfExtents[0] * 2, c.halfExtents[1] * 2, c.halfExtents[2] * 2]} />
           <meshStandardMaterial color="#888" />
+        </mesh>
+      )}
+      {/* The shadow comes from this unseen box: a real robot has too many faces to draw twice. */}
+      {!props.low && (
+        <mesh position={c.center} castShadow>
+          <boxGeometry args={[c.halfExtents[0] * 1.8, c.halfExtents[1] * 1.8, c.halfExtents[2] * 1.8]} />
+          <meshBasicMaterial colorWrite={false} depthWrite={false} />
         </mesh>
       )}
       {props.overlays && (
@@ -126,18 +145,24 @@ export function RobotView({
 }
 
 function RobotModel({
+  low,
   url,
   wheelsRef,
   rollersRef,
   jointsRef,
 }: {
+  low: boolean;
   url: string;
   wheelsRef: MutableRefObject<Record<string, THREE.Object3D | undefined>>;
   rollersRef: MutableRefObject<Record<string, THREE.Object3D | undefined>>;
   jointsRef: MutableRefObject<Record<string, { node: THREE.Object3D; home: THREE.Vector3 } | undefined>>;
 }) {
   const gltf = useGLTF(url);
-  const scene = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
+  const scene = useMemo(() => {
+    if (!low) smooth(gltf.scene);
+    finish(gltf.scene);
+    return gltf.scene.clone(true);
+  }, [gltf.scene, low]);
   useEffect(() => {
     const found: Record<string, THREE.Object3D> = {};
     const spun: Record<string, THREE.Object3D> = {};

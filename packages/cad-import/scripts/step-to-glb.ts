@@ -3,7 +3,7 @@
 // and keep the output in .cache/. build-sample-robot.ts works from that cached GLB.
 import { readFile } from 'node:fs/promises';
 import { NodeIO } from '@gltf-transform/core';
-import { occtToGltf, readStep } from '../src/step.js';
+import { checkShapes, occtToGltf, readStep } from '../src/step.js';
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) {
@@ -34,11 +34,7 @@ for (const m of res.meshes) {
   if (i) withIdx++;
 }
 console.log(`meshes with positions: ${withPos}, with indices: ${withIdx}; floats ${pos}, indices ${idx}`);
-console.log(
-  'first mesh keys:',
-  Object.keys(res.meshes[0] ?? {}),
-  JSON.stringify(res.meshes[0]).slice(0, 300),
-);
+checkShapes(res);
 const doc = occtToGltf(res);
 console.log('glTF meshes:', doc.getRoot().listMeshes().length);
 await new NodeIO().write(output, doc);

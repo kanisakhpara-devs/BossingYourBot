@@ -45,6 +45,7 @@ export function Scoreboard({
   problems,
   placing,
   stuck,
+  code,
   onStart,
   onLeave,
   onPlace,
@@ -56,6 +57,8 @@ export function Scoreboard({
   placing: boolean;
   /** The robot overlaps something there, so not even practice can start. */
   stuck: boolean;
+  /** A team's own auto is picked for the match; arming: it is getting ready, so the match waits. */
+  code?: 'auto' | 'arming';
   onStart: () => void;
   onLeave: () => void;
   onPlace: () => void;
@@ -68,8 +71,13 @@ export function Scoreboard({
           <button type="button" onClick={placing ? onPlaced : onPlace} disabled={placing && stuck}>
             {placing ? 'Done' : 'Move start position'}
           </button>
-          <button type="button" className="main-button" onClick={onStart} disabled={problems.length > 0}>
-            Start match <kbd className="key">M</kbd>
+          <button
+            type="button"
+            className="main-button"
+            onClick={onStart}
+            disabled={problems.length > 0 || code === 'arming'}
+          >
+            {code === 'arming' ? 'Getting your auto ready' : 'Start match'} <kbd className="key">M</kbd>
           </button>
         </div>
         {(placing || problems.length > 0) && (
@@ -107,8 +115,8 @@ export function Scoreboard({
           </button>
         )}
       </div>
-      {match.period === 'auto' && (
-        <p className="score-more score-tip">Drive it yourself for now. Auto programs come with team code.</p>
+      {match.period === 'auto' && !code && (
+        <p className="score-more score-tip">Drive it yourself, or run your own auto with Team code.</p>
       )}
       {match.period === 'final' && (
         <div className="score-more score-final">

@@ -247,7 +247,9 @@ export function pruneStep(e: StepEntities, drop: (productName: string) => boolea
       for (let j = e.refStart[k]!; j < e.refStart[k + 1]!; j++)
         if (own(j) >= 0 && isRepresentation(types[own(j)]!)) doom(own(j));
     } else if (isRepresentation(t)) {
-      for (let j = e.refStart[k]!; j < e.refStart[k + 1]!; j++) if (e.nested[j] && own(j) >= 0) doom(own(j));
+      // Onshape gives many parts the same placement, so dooming one would take the others with it
+      for (let j = e.refStart[k]!; j < e.refStart[k + 1]!; j++)
+        if (e.nested[j] && own(j) >= 0 && types[own(j)] !== 'AXIS2_PLACEMENT_3D') doom(own(j));
     }
   }
 

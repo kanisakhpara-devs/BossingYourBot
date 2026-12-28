@@ -1,0 +1,232 @@
+/* The labelling tool, on top of the app's own styles */
+
+/* Its first page is laid out like the app's: the robots, beside a big plus that adds one */
+.lab-home > .name {
+  grid-column: 1 / -1;
+}
+.lab-home h1 {
+  margin-top: 32px;
+}
+.lab-list {
+  overflow-y: auto;
+  margin: 20px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.lab-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lab-list button {
+  color: var(--sb-text-muted);
+  font-weight: 400;
+}
+.lab-list button:first-child {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 14px 4px;
+  text-align: left;
+  white-space: normal;
+}
+.lab-list button:first-child:hover:not(:disabled) {
+  background: none;
+}
+.lab-list b {
+  color: var(--sb-text);
+  font-size: 27px;
+  font-weight: 330;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+/* being read, which can take minutes: how far it is must stay easy to see */
+.lab-list button:disabled {
+  opacity: 1;
+  color: var(--sb-accent2);
+  cursor: progress;
+}
+.lab-list button:disabled b {
+  color: var(--sb-text-muted);
+}
+.lab-list button:hover:not(:disabled) b {
+  text-decoration: underline;
+  text-decoration-color: var(--sb-accent2);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+/* One robot: it stands in the light, and the steps are down the side */
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  height: 100vh;
+}
+.lab-view {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+.lab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.lab-tools {
+  display: grid;
+  gap: 10px;
+  padding: 16px 24px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--glass);
+}
+.lab-key {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  color: var(--sb-text-muted);
+  font-size: 13px;
+  list-style: none;
+  pointer-events: none;
+}
+.lab-key i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+.lab-panel {
+  overflow-y: auto;
+  padding: 20px 28px 48px;
+  border-left: 1px solid var(--line);
+  background: var(--sb-surface);
+}
+.lab-panel button {
+  white-space: normal;
+  text-align: left;
+}
+/* so many buttons here that each needs a line, to be seen as one */
+.lab-tools button,
+.lab-panel button:not(.main-button, .back) {
+  min-height: 34px;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 var(--sb-border);
+}
+.lab-tools button:hover:not(:disabled),
+.lab-panel button:not(.main-button, .back):hover:not(:disabled) {
+  background: none;
+  box-shadow: inset 0 -1px 0 var(--sb-accent2);
+}
+.lab-section {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding: 32px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lab-section:last-child {
+  border-bottom: 0;
+}
+.lab-section h2 {
+  font-size: 25px;
+}
+.lab-card {
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.lab-card > * + * {
+  margin-top: 14px;
+}
+.lab-card > :last-child:not(summary) {
+  margin-bottom: 18px;
+}
+.lab-card summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+.lab-card summary::marker {
+  color: var(--sb-text-muted);
+}
+.lab-card summary:hover::marker,
+.lab-card[open] > summary::marker {
+  color: var(--sb-accent2);
+}
+.lab-field {
+  display: grid;
+  width: 100%;
+}
+.lab-row .lab-field {
+  width: 88px;
+}
+.lab-field label,
+.lab-try {
+  color: var(--sb-text-muted);
+  font-size: 13px;
+}
+.lab input:not([type]),
+.lab input[type='number'],
+.lab select {
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--sb-border);
+  border-radius: 0;
+  background: var(--sb-surface);
+  color: var(--sb-text);
+  font: inherit;
+  font-size: 16px;
+}
+.lab input:not([type]),
+.lab input[type='number'] {
+  padding: 0 4px; /* in line with the menus */
+}
+.lab input:not([type]):hover,
+.lab input[type='number']:hover,
+.lab select:hover {
+  border-color: var(--sb-text-muted);
+}
+.lab input:not([type]):focus,
+.lab input[type='number']:focus,
+.lab select:focus {
+  outline: none;
+  border-color: var(--sb-accent2);
+  box-shadow: 0 1px 0 var(--sb-accent2);
+}
+.lab-tools input:not([type]) {
+  width: 260px;
+  background: none;
+}
+.lab input[type='range'],
+.lab input[type='checkbox'] {
+  accent-color: var(--sb-accent2);
+}
+.lab-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lab-try,
+.lab-try input {
+  display: block;
+  width: 100%;
+}
+.lab-problems {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}

@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { MatchState } from '@bossingyourbot/physics';
+import type { Sound } from './settings';
+
+const VOLUME: Record<Sound, number> = { off: 0, quiet: 0.3, normal: 1 };
 
 /** One tone: start and length in s, pitch in Hz (sliding to `to`), and its waveform. */
 type Tone = { at: number; len: number; hz: number; to?: number; wave: OscillatorType };
@@ -41,13 +44,13 @@ export function cueBetween(
   return passed(60) ? 'lastMinute' : passed(20) ? 'last20' : undefined;
 }
 
-export function useMatchSounds(match: MatchState | undefined) {
+export function useMatchSounds(match: MatchState | undefined, sound: Sound) {
   const last = useRef<MatchState | undefined>(undefined);
   const audio = useRef<AudioContext | undefined>(undefined);
   useEffect(() => {
     const cue = cueBetween(last.current, match);
     last.current = match;
-    if (!cue) return;
+    if (!cue || sound === 'off') return;
     // created on the first cue, which follows the click or key that started the match, so browsers allow it
     const ctx = (audio.current ??= new AudioContext());
     for (const t of CUES[cue]) {
@@ -56,11 +59,11 @@ export function useMatchSounds(match: MatchState | undefined) {
       if (t.to) osc.frequency.linearRampToValueAtTime(t.to, from + t.len);
       const gain = new GainNode(ctx, { gain: 0 });
       gain.gain.setValueAtTime(0.0001, from);
-      gain.gain.exponentialRampToValueAtTime(t.wave === 'sine' ? 0.2 : 0.07, from + 0.015);
+      gain.gain.exponentialRampToValueAtTime(VOLUME[sound] * (t.wave === 'sine' ? 0.2 : 0.07), from + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, from + t.len);
       osc.connect(gain).connect(ctx.destination);
       osc.start(from);
       osc.stop(from + t.len);
     }
-  }, [match]);
+  }, [match, sound]);
 }

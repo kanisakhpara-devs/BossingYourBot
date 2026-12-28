@@ -1,4 +1,5 @@
 import { Suspense, useMemo, useRef, type MutableRefObject } from 'react';
+import { shade } from './FieldScene';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import type * as THREE from 'three';
@@ -49,6 +50,7 @@ function Hive({
   snapsRef: MutableRefObject<Snaps>;
 }) {
   const gltf = useGLTF(url);
+  useMemo(() => shade(gltf.scene), [gltf.scene]);
   const turn = useRef<THREE.Group>(null);
   useFrame(() => {
     const { prev, last } = snapsRef.current;

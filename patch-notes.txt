@@ -1,13 +1,12 @@
-BossingYourBot 0.2.4
+BossingYourBot 0.3.0
 
 New
-- Concept Bot 3: a swerve robot that shoots both balls while it drives and places in FLOWERs.
-- Robots to build: see the CAD of the three concept bots and download their print files, cutting files and parts lists, with an estimated cost.
-- A new look for the whole app. The field now fills the window, with the score along the top and the controls in the corners.
-- Meadow, a light green theme. Pick it under Display.
-- A new home page with your robot on it, and a page where you pick your robot while all four slowly turn.
-- When a new version is out, the app now tells you as it opens and shows what changed.
-
-Changed
-- Pick your robot after you press Drive or Play a match, not on the home page.
-- Display and Reset are now at the top right.
+- Drive your own robot. BossBotix turns your team's CAD into a zip, and you add it with the big plus where you pick your robot.
+- Run your own robot code. Press Team code, pick your FTC project folder, and your autos and TeleOps drive the robot. In a match your auto runs first and your TeleOp takes over.
+- Save your code in Android Studio and it is ready to run again a few seconds later. Mistakes show the file and line.
+- Pedro Pathing works. You need Android Studio on the same computer, and Java code (not Kotlin or Blocks yet).
+- Imported robots can have lifts, arms, claws, intakes and launchers, and tank, omni, X, mecanum or swerve drives.
+- A new look on every page: robots with real metal and paint under studio lights, their drive, weight and size beside them, and a deeper green.
+- Settings, at the top right: themes, graphics, match sounds and the camera you start with.
+- Real shadows under and inside the robots as they turn, smooth scrolling without scroll bars, and an endless loop of robots to pick from.
+- Change the buttons of an imported robot: click a control, then press the key or gamepad button you want.

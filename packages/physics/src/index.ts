@@ -12,3 +12,7 @@ export type { CarouselCommand, CarouselState } from './ballPath.js';
 export * from './carousel.js';
 export * from './ramp.js';
 export * from './twinRamp.js';
+export * from './labelled.js';
+export * from './robotProblems.js';
+export * from './hardwareNames.js';
+export * from './hub.js';

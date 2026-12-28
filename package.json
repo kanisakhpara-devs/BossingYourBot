@@ -18,9 +18,10 @@
     "installer": "npm run build && node apps/desktop/scripts/bundle.mjs && electron-builder --projectDir apps/desktop --config electron-builder.json --win --publish never",
     "dev-app": "npm run build && node apps/desktop/scripts/bundle.mjs --dev && electron-builder --projectDir apps/desktop --config electron-builder.json --win dir --publish never -c.appId=com.bossbotix.bossingdev \"-c.productName=Bossing Dev\" -c.directories.output=build/dev",
     "smoke:desktop": "npm run build && cross-env BOSSINGYOURBOT_PROD=1 BOSSINGYOURBOT_SMOKE_PNG=smoke-desktop.png npm run start -w @bossingyourbot/desktop",
+    "label": "npm run start -w @bossingyourbot/labeller",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "typecheck": "tsc -b packages/protocol packages/parts-library packages/physics packages/backend apps/desktop && tsc -p packages/cad-import && tsc -p apps/web --noEmit",
+    "typecheck": "tsc -b packages/protocol packages/parts-library packages/physics packages/backend apps/desktop && tsc -p packages/cad-import && tsc -p apps/web --noEmit && tsc -p apps/labeller",
     "test": "vitest run"
   },
   "devDependencies": {

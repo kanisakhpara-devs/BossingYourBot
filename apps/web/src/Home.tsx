@@ -1,47 +1,50 @@
 import type { ReactNode } from 'react';
 import { CadView } from './CadView';
-import type { SampleRobot } from './robots';
+import { glbUrl, type SampleRobot } from './robots';
 import { ROBOTS_LINK } from './route';
 import { seenRobots, type Graphics } from './settings';
-import type { Theme } from './theme/themes';
+import { Specs } from './RobotSpecs';
 
-/** The robot that was driven last, slowly turning, beside the three ways in. */
+/** The robot that was driven last, on the showroom floor, over the three ways in. */
 export function Home(props: {
   robot: SampleRobot;
-  theme: Theme;
   graphics: Graphics;
+  /** A polished floor: for dark themes, as reflected light does not show on a light page. */
+  floor: boolean;
   version?: string;
   /** A match was left running: it waits, paused. */
   matchRunning: boolean;
   onDrive: () => void;
   onMatch: () => void;
-  /** The Display button. */
+  /** The Settings button. */
   children: ReactNode;
 }) {
   return (
-    <section
-      className="home"
-      aria-labelledby="home-title"
-      style={{ background: props.theme.scene.background }} // the robot stands on the page, not in a box
-    >
+    <section className="home stage" aria-labelledby="home-title">
       <div className="home-robot">
         <CadView
           key={props.robot.id}
-          url={`${props.robot.dir}robot.glb`}
+          url={glbUrl(props.robot)}
           name={props.robot.name}
-          theme={props.theme}
           graphics={props.graphics}
+          floor={props.floor}
           spin
           turnable
         />
       </div>
-      <div className="home-display">{props.children}</div>
-      <h1 id="home-title" className="name">
-        Bossing
-        <br />
-        YourBot
-      </h1>
-      <p className="home-about">Practice BIOBUZZ without a field.</p>
+      <header className="home-top">
+        <h1 id="home-title" className="name">
+          <img src="bossbotix.svg" alt="" />
+          BossingYourBot
+        </h1>
+        <p>Practice BIOBUZZ without a field</p>
+        {props.children}
+      </header>
+      <div className="home-bot">
+        <h2>{props.robot.name}</h2>
+        <p>{props.robot.about}</p>
+        <Specs robot={props.robot} />
+      </div>
       <nav className="home-ways" aria-label="Start">
         <button type="button" className="main-button" onClick={props.onDrive}>
           <b>{props.matchRunning ? 'Back to the match' : 'Drive'}</b>
@@ -55,21 +58,20 @@ export function Home(props: {
               With the clock and the score
             </button>
             <a href={ROBOTS_LINK}>
-              <b>Robots to build</b>
+              <b>
+                Robots to build
+                {/* until they have been there */}
+                {!seenRobots() && <span className="new-here">New</span>}
+              </b>
               CAD, print files, parts and cost
-              {!seenRobots() && <span className="new-here">New: bots you can build</span>}
             </a>
           </>
         )}
+        <p className="home-team">
+          Made by BossBotix, FTC 33829
+          {props.version && <span>Version {props.version}</span>}
+        </p>
       </nav>
-      <p className="home-team">
-        <img src="bossbotix.png" alt="" />
-        <span>
-          <b>Made by BossBotix</b>
-          <br />
-          FTC 33829.{props.version && ` Version ${props.version}.`}
-        </span>
-      </p>
     </section>
   );
 }

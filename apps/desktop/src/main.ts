@@ -29,6 +29,14 @@ const updates =
     : undefined;
 ipcMain.handle('update:status', () => updates?.status);
 ipcMain.handle('update:go', () => updates?.go());
+ipcMain.handle('pick-folder', async () => {
+  const [win] = BrowserWindow.getAllWindows();
+  const picked = await dialog.showOpenDialog(win!, {
+    title: 'Your FTC project',
+    properties: ['openDirectory'],
+  });
+  return picked.filePaths[0];
+});
 
 function startBackend(port: number): Promise<number> {
   return new Promise((ok, fail) => {
@@ -39,6 +47,7 @@ function startBackend(port: number): Promise<number> {
         ...process.env,
         BOSSINGYOURBOT_PORT: String(port),
         BOSSINGYOURBOT_STATIC_DIR: isProd ? webDist : '',
+        BOSSINGYOURBOT_DATA: join(app.getPath('userData'), 'team-code'),
       },
     });
     const timer = setTimeout(() => fail(new Error('backend did not start within 10 s')), 10_000);
@@ -67,7 +76,8 @@ async function createWindow(): Promise<void> {
     minHeight: 600,
     title: bossingDev ? app.name : 'BossingYourBot',
     autoHideMenuBar: true,
-    backgroundColor: '#143C2A', // BossBotix bg, avoids a white flash before the UI paints
+    accentColor: '#06140E', // the title bar, which is otherwise whatever colour the computer uses
+    backgroundColor: '#06140E', // BossBotix bg, avoids a white flash before the UI paints
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

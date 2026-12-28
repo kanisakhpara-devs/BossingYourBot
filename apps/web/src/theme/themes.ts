@@ -52,17 +52,17 @@ export const bossbotix: Theme = {
   mode: 'dark',
   ui: {
     ...ALLIANCE,
-    bg: '#143C2A',
-    surface: '#0D2B1E',
-    border: '#2A5A43',
-    text: '#F4F1E3',
-    textMuted: '#A8C4B0',
-    accent: '#4DB872',
-    accent2: '#F5B82E',
+    bg: '#06140E',
+    surface: '#081A12',
+    border: '#1C3B2D',
+    text: '#F2EFE6',
+    textMuted: '#93A99C',
+    accent: '#54BC79',
+    accent2: '#D8B06A',
     onAccent: '#08170F',
     danger: '#FF8A80',
   },
-  scene: { ...FIELD, background: '#1D4634', surround: '#123325' },
+  scene: { ...FIELD, background: '#0E2A1D', surround: '#081C13' },
 };
 
 export const graphite: Theme = {
@@ -187,5 +187,6 @@ export function applyTheme(theme: Theme, root: HTMLElement = document.documentEl
   for (const [key, value] of Object.entries(theme.ui)) {
     root.style.setProperty(`--sb-${key.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}`, value);
   }
+  root.style.setProperty('--sb-stage', theme.scene.background);
   root.style.colorScheme = theme.mode;
 }

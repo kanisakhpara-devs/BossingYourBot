@@ -158,6 +158,18 @@ What it shares with Concept Bot 1 (paths without contacts, launch speed, aiming 
   spots; driving past at 0.7 to 2 m/s, 23 of 26 POLLEN and 22 of 26 NECTAR; 24 of 24 FLOWER drops. Four shots take 2 s.
   Those are so good because the sim's shots have no scatter of their own.
 
+## Imported robots (`labelled.ts`)
+
+A robot from a zip has no code of its own: everything comes from its `robot.json`.
+
+- **Lifts, arms and claw fingers** move at `motor free speed × travel per radian × (power − load ÷ stall force)`. The load is gravity on what it
+  lifts, worked out again each step from how the joint stands, so an arm is slowest when it is level. Without power they hold still.
+- **Going to a set position** runs at full power until it arrives. Limits stop everything.
+- **Balls** meet moving parts through the same soft contacts as the rest of the robot, with the speed of the part at that point.
+- **Grabbing** takes the nearest loose ball whose middle is inside the marked zone. It then moves with the claw and pushes nothing
+  until it is let go, with the speed the claw has at that moment.
+- **Rollers** are the Starter Bot's: same stiffness, friction and inertia, whatever they are made of.
+
 ## Match and scoring (`match.ts`)
 
 The referee runs in the physics worker on sim time. Rules and points are manual TU12 §9-§11; zone and volume sizes are
@@ -186,6 +198,8 @@ measured from the field CAD. Tests: `match.test.ts`.
 | Normal force split equally across wheels | Weight transfer under acceleration is ignored | When acceleration or turning near traction limits matters |
 | Products of inertia dropped | Off-axis mass (a heavy arm to one side) is slightly wrong | When mechanisms swing big masses |
 | No wheel inertia | Wheels respond instantly to torque | Only if spin-up feel matters |
+| Lifts and arms have no inertia and do not push the robot (`labelled.ts`) | They start and stop at once, and a high lift does not make it tip | When tipping or hanging matters |
+| Lifts and arms pass through the field | A raised arm goes through a wall or HIVE | Same |
 | Battery fixed at 12 V | No voltage sag under load | Battery model in a later milestone |
 | Traction-wheel side grip is a damping guess | Tank and swerve drives may slide sideways a bit wrong | When someone imports a tank drive |
 | Worker timer is `setInterval(4 ms)` | Uneven timer, but the accumulator keeps sim time exact | Not needed unless frame pacing shows it |
@@ -215,6 +229,9 @@ we will tune `rollerFriction` to match.
 | Concept Bot 3 swerve gears | 95% efficient for each of 2 pairs | Guess | Compare a real module's top speed and pushing force |
 | Concept Bot 3 flywheel inertia | 0.0014 kg·m² | Worked out by hand from its CAD, without the motor's rotor | Time its spin-up |
 | Concept Bot 3 lift speed | 0.4 m/s | Planned with its CAD, for a 435 RPM motor | Nothing to time: it has not been built |
+| Imported robots' rollers | the Starter Bot's stiffness, friction and inertia | Guess; every team's intake is different | Film the intake and compare |
+| Imported robots' centre of mass | the middle of the chassis's box | Guess | Balance the robot on a bar |
+| AndyMark NeveRest and some servo values | see `unverified` in `packages/parts-library/src/index.ts` | Their pages could not be read, or leave them out | Ask AndyMark, or time one |
 | POLLEN / NECTAR mass | 22 g / 37 g | The maker's 5 in ball (71 g, AndyMark listing) scaled by area; CAD plastic volume gives 20 g / 39 g | Weigh one of each |
 | Rolling resistance and air drag | 3% of weight, Cd 0.5 | Guess; a plain sphere's drag | Roll a ball at a known speed and measure how far it goes |
 | Ball bounce (restitution) and friction | 0.4 / 0.5 | Guess | Drop a ball on a tile from 1 m and measure the bounce height (restitution ≈ √(h/1 m)) |

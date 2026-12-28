@@ -45,6 +45,15 @@ END-ISO-10303-21;
 `;
 
 describe('STEP pruner', () => {
+  it('keeps a part whose placement is shared with a dropped one, as in Onshape files', () => {
+    const shared = STEP.replace(/#309=.*\n/, '').replaceAll('#309', '#209');
+    const { text } = pruneStep(parseStep(shared), (n) => n === 'BOLT');
+    expect(text).toContain("'PLATE solid'");
+    expect(text).toContain('#410=NEXT_ASSEMBLY_USAGE_OCCURRENCE');
+    expect(text).toContain('#209=AXIS2_PLACEMENT_3D');
+    expect(text).not.toContain("'BOLT solid'");
+  });
+
   it('parses entities and references, ignoring "#" inside strings', () => {
     const e = parseStep(STEP.replace("'BOLT solid'", "'BOLT #999 solid'"));
     expect(e.ids.length).toBe(4 + 3 * 12 + 11);

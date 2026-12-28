@@ -3,6 +3,8 @@ import type { Robot } from '@bossingyourbot/protocol';
 import { snapToWall } from '@bossingyourbot/physics';
 import type {
   CarouselState,
+  HardwareUse,
+  LabelledState,
   MassSummary,
   MatchState,
   PieceDef,
@@ -30,6 +32,10 @@ export interface SimStatus {
   motorVelocity: Record<string, number>;
   /** what a concept bot holds and does */
   carousel?: CarouselState;
+  /** what an imported robot holds, and which of its controls are on */
+  labelled?: LabelledState;
+  /** the names in a team's code, and what they move */
+  uses?: HardwareUse[];
   /** the match being played, if any */
   match?: MatchState;
 }
@@ -70,10 +76,12 @@ export function useSim(
             stepsPerSecond: m.stepsPerSecond,
             motorVelocity: m.state.motorVelocity,
             carousel: m.state.carousel,
+            labelled: m.state.labelled,
             match: m.match,
           }));
         }
       } else if (m.type === 'ready') setStatus((s) => ({ ...s, ready: true, error: undefined }));
+      else if (m.type === 'teamUses') setStatus((s) => ({ ...s, uses: m.uses }));
       else setStatus((s) => ({ ...s, error: m.message }));
     };
     w.onerror = (e) => setStatus((s) => ({ ...s, error: e.message || 'Physics worker failed to start' }));

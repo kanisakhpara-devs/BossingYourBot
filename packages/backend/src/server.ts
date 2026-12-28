@@ -8,6 +8,7 @@ import {
   type HealthResponse,
   type ServerMessage,
 } from '@bossingyourbot/protocol';
+import { TeamCode } from './teamCode/index.js';
 
 export const VERSION = '0.1.0';
 
@@ -35,6 +36,7 @@ const MIME: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
+const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
 const HOST = '127.0.0.1'; // never listen on the network: BossingYourBot is local only
 
 export async function startServer(opts: ServerOptions): Promise<RunningServer> {
@@ -84,19 +86,49 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       'content-security-policy':
         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
         "img-src 'self' data: blob:; worker-src 'self' blob:; " +
-        // bossbotix.org: the one-time city question (apps/web/src/city.ts)
-        "connect-src 'self' ws://127.0.0.1:* https://bossbotix.org",
+        // blob: the model of an imported robot (importedRobots.ts). bossbotix.org: the one-time city question (apps/web/src/city.ts)
+        "connect-src 'self' blob: ws://127.0.0.1:* https://bossbotix.org",
     });
     res.end(data);
   }
 
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const wss = new WebSocketServer({
+    server,
+    path: '/ws',
+    // Only our own page may connect: any website can reach 127.0.0.1, and from here programs are started. In dev the page is
+    // Vite's, on another port.
+    verifyClient: ({ origin, req }: { origin?: string; req: IncomingMessage }) =>
+      !origin || (LOCAL.test(origin) && (!staticRoot || origin === `http://${req.headers.host}`)),
+  });
+  const teamCode = new TeamCode((m) => {
+    const text = JSON.stringify(m);
+    for (const c of wss.clients) if (c.readyState === c.OPEN) c.send(text);
+  });
   wss.on('connection', (ws) => {
     const send = (m: ServerMessage) => ws.send(JSON.stringify(m));
     send({ type: 'hello', protocol: PROTOCOL_VERSION, version: VERSION });
+    send({ type: 'team.state', state: teamCode.state });
+    ws.on('close', () => {
+      if (!wss.clients.size) teamCode.stop(); // nobody is watching the robot any more
+    });
     ws.on('message', (data) => {
       const msg = parseClientMessage(String(data));
-      if (msg?.type === 'ping') send({ type: 'pong', t: msg.t });
+      switch (msg?.type) {
+        case 'ping':
+          return send({ type: 'pong', t: msg.t });
+        case 'team.open':
+          return void teamCode.open(msg.path);
+        case 'team.close':
+          return teamCode.close();
+        case 'team.init':
+          return teamCode.init(msg.opMode);
+        case 'team.start':
+          return teamCode.startOpMode();
+        case 'team.stop':
+          return teamCode.stop();
+        case 'team.sense':
+          return teamCode.sense(msg.sense);
+      }
     });
   });
 
@@ -111,6 +143,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     port,
     close: () =>
       new Promise<void>((ok) => {
+        teamCode.close();
         for (const c of wss.clients) c.terminate();
         wss.close();
         server.close(() => ok());

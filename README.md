@@ -80,6 +80,35 @@ Pick one after you press **Drive** or **Play a match**, or under **Robot** at th
   - Hold **Space** (right bumper) to shoot POLLEN or NECTAR. Its turret aims by itself, also while you drive.
   - Hold **L** (left bumper) near a FLOWER to place a ball in it, NECTAR first.
 
+### Your own robot
+
+BossBotix can turn your team's CAD into a robot you can drive here, for free. [Send us a link to it](https://docs.google.com/forms/d/e/1FAIpQLSfWrxjhaDLEODdjJ6Bbrwezm_HoSPl906-cLCGZR7yW_IxtYw/viewform). You get a zip: press **Drive**, then the big plus, and
+pick it without unzipping it. The robot stays on that computer until you press **Remove**. Importing a newer zip of the same
+robot replaces it.
+
+The panel at the bottom left lists what your robot can do. Click a control, then press the key or gamepad button you want
+for it. **Reset controls** brings back the ones it came with.
+
+## Your own code
+
+Press **Team code** while driving and pick your FTC project, the folder you open in Android Studio. Your autos and TeleOps show up
+by the names in your code. Press **Init**, then **Start**, as on the Driver Station. Your telemetry shows in the panel. Save a file
+and the project compiles again by itself; mistakes show the file and line.
+
+In a match, the auto you picked runs for the first 30 seconds, then your TeleOp takes over.
+
+- **You need** Android Studio on the same computer (BossingYourBot uses its Java) and internet the first time you open a project, to
+  get FIRST's SDK and libraries such as Pedro Pathing. Projects on SDK 11 and 12 have been tried.
+- **Names.** Your code asks for motors by name. BossingYourBot matches the names it can; check them under **Motors and servos** and pick the
+  others yourself.
+- **Start where your auto starts.** Use **Move start position** first, or the robot drives the right path from the wrong place.
+- **What answers:** motors with their encoders and run modes, servos, the hub's IMU, the battery and the goBILDA Pinpoint.
+- **Not yet:** Kotlin, Blocks and OnBot Java. A camera does not work, and a Limelight never sees anything.
+- Code for mecanum wheels cannot drive Concept Bot 3, which has swerve.
+- Your code runs with full access to your computer, the same as any program. Only open projects you trust.
+
+A path that works here still needs tuning on the real robot.
+
 ## Robots to build
 
 **Robots to build** on the home page shows the three concept bots. Each has a page with its CAD, print and cutting files, parts list and
@@ -88,7 +117,7 @@ workshop quote could be several times more.
 
 ## Themes and slower computers
 
-**Display**, at the top right, has seven themes and a low graphics mode. BossingYourBot turns low graphics on by itself when a
+**Settings**, at the top right, has seven themes, a low graphics mode, the match sounds and the camera to start with. BossingYourBot turns low graphics on by itself when a
 computer cannot keep up.
 
 ## Starting a match
@@ -139,12 +168,30 @@ npm install
 | Desktop app, like the real thing  | `npm run start:desktop`                         | builds everything, opens the window                           |
 | Bossing Dev, a separate app       | `npm run dev-app` (close Bossing Dev first)     | run `apps/desktop/build/dev/win-unpacked/Bossing Dev.exe`     |
 | Windows installer                 | `npm run installer`                             | makes `apps/desktop/build/installer/BossingYourBot-Setup.exe` |
+| Labelling tool                    | `npm run label`                                 | turns a team's CAD into a robot zip, see below                |
 | Checks                            | `npm run typecheck`, `npm run lint`, `npm test` | all must pass                                                 |
 | Desktop smoke test                | `npm run smoke:desktop`                         | saves `apps/desktop/smoke-desktop.png` and quits              |
 
 Do not run `npm run dev` and `npm run dev:desktop` at the same time: both use backend port 47820.
 
 The first desktop start downloads Electron (about 100 MB, once).
+
+## Turning a team's CAD into a robot zip
+
+`npm run label` opens the labelling tool in your browser. It is for BossBotix only and is not in the app people download. What to
+ask a team for is in `docs/REQUEST_FORM.md`.
+
+1. **Add a STEP file.** From Onshape: right-click the assembly's tab, Export, STEP. A small robot takes under a minute, a very
+   big one can take 10 minutes or more.
+2. **Set the name, the weight, and which way is up and front.** The yellow arrow on the floor points to the front.
+3. **Wheels.** Press **Show** on each suggestion and check it before you press **It's a wheel**. For wheels it does not know, click the
+   parts yourself; **Add everything inside** picks up tyres and hubs.
+4. **Lifts, arms, claws, rollers.** Select the parts, press the button for what they do, then fill in the card. Drag **Try it** to
+   see it move. Motors are guessed from the closest one in the CAD, so check each against the team's answers.
+5. **Controls.** Press **Suggest controls** and check them. Teams can change them in the app.
+6. **Make the zip**, import it in the app and drive it before you send it.
+
+Everything is saved as you go in `.cache/labeller/`, which git ignores. The first page shows when each team's CAD has to be deleted.
 
 ## Releasing a new version
 
@@ -160,7 +207,11 @@ installed apps pick it up at their next start. The tag sets the version. Every r
 ```
 apps/web          React + Three.js UI
 apps/desktop      Electron shell: window + starts the backend
-packages/backend  Node server on 127.0.0.1: health, WebSocket; later files, Onshape, Java
-packages/protocol message types shared by everything
+apps/labeller     the labelling tool (`npm run label`), only for BossBotix
+packages/backend  Node server on 127.0.0.1: health, WebSocket; runs team code (its Java is in `java/`)
+packages/protocol message types and the robot format, shared by everything
+packages/physics  the simulation
+packages/parts-library  motors, servos and wheels with their sources
+packages/cad-import     STEP to 3D models and robot zips
 docs/             how the physics works, wiring for Concept Bot 3, and where the CAD comes from
 ```

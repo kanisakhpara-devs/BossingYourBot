@@ -12,6 +12,13 @@ import type { BallPath, CarouselCommand, CarouselState } from './ballPath.js';
 import { Carousel } from './carousel.js';
 import { Ramp } from './ramp.js';
 import { TwinRamp } from './twinRamp.js';
+import { Labelled, type LabelledState } from './labelled.js';
+
+/** From hub.ts: powers by actuator id, as code sets them, and where servos should take their joints. */
+export interface TeamPowers {
+  powers: Record<string, number>;
+  goals: Record<string, number>;
+}
 
 /**
  * How game pieces squash against the robot's shell. UNVERIFIED: stiffness and friction are guesses, tuned so
@@ -36,6 +43,8 @@ const LEAVING_GROUPS = groups(GROUP.piece, GROUP.field | GROUP.piece);
 export interface RobotShell {
   positions: number[];
   indices: number[];
+  /** The parts that move with a joint, body frame, with every joint at 0. */
+  links?: { joint: string; positions: number[]; indices: number[] }[];
 }
 
 /**
@@ -179,6 +188,8 @@ export interface SimState {
   /** Joint positions by id, rad or m. */
   joints: Record<string, number>;
   carousel?: CarouselState;
+  /** A robot a team sent in (labelled.ts). */
+  labelled?: LabelledState;
 }
 
 interface RollerRt {
@@ -220,6 +231,13 @@ export class DriveSim {
   /** Ball handling of a concept bot: a carousel (Concept Bot 1), a ramp (2) or two ramps (3). */
   readonly carousel?: BallPath;
   private carouselCommand?: CarouselCommand;
+  /** The mechanisms of any robot that did not come with the app. */
+  readonly labelled?: Labelled;
+  private pressed?: ReadonlySet<string>;
+  /** What a team's own code wants (hub.ts), instead of the app's controls. */
+  private team?: TeamPowers;
+  readonly hasShell: boolean;
+  private links: { joint: string; shell: SoftShell }[] = [];
   /** Pieces released inside the robot's box that have not left it yet. */
   private leaving = new Set<number>();
   private velocityTargets: Record<string, { ticks: number; pidf: VelocityPidf }> = {};
@@ -313,7 +331,14 @@ export class DriveSim {
       );
     this.world.createCollider(col, this.body);
     // Game pieces meet the shell through soft-squash contacts (softShell.ts), not a Rapier collider.
-    if (shell?.indices.length) this.shell = new SoftShell(shell.positions, shell.indices);
+    this.hasShell = !!shell?.indices.length;
+    if (shell && this.hasShell) {
+      this.shell = new SoftShell(shell.positions, shell.indices);
+      this.links = (shell.links ?? []).map((l) => ({
+        joint: l.joint,
+        shell: new SoftShell(l.positions, l.indices),
+      }));
+    }
     this.rollers = robot.rollers.map((def) => {
       if (!def.actuatorId)
         return {
@@ -358,7 +383,8 @@ export class DriveSim {
         angle: 0,
       };
     });
-    if (robot.joints.some((j) => j.id === 'carousel')) this.carousel = new Carousel(this);
+    if (robot.source.kind !== 'sample') this.labelled = new Labelled(this, this.dt);
+    else if (robot.joints.some((j) => j.id === 'carousel')) this.carousel = new Carousel(this);
     else if (robot.joints.some((j) => j.id === 'tray')) this.carousel = new TwinRamp(this);
     else if (robot.joints.some((j) => j.id === 'launchPlate')) this.carousel = new Ramp(this);
     this.resetPieces();
@@ -497,6 +523,34 @@ export class DriveSim {
     this.carouselCommand = cmd;
   }
 
+  /** Ids of the controls the driver holds on a labelled robot; undefined while it is disabled. */
+  setPressed(ids: ReadonlySet<string> | undefined) {
+    this.pressed = ids;
+  }
+
+  /** A team's code drives from now on; undefined gives the robot back to the app's controls. */
+  setTeam(team: TeamPowers | undefined) {
+    this.team = team;
+    if (!team) return;
+    this.powers = team.powers;
+    this.velocityTargets = {};
+  }
+
+  setZeroPower(actuatorId: string, mode: 'BRAKE' | 'FLOAT') {
+    for (const r of this.wheels) if (r.w.actuatorId === actuatorId) r.zeroPower = mode;
+  }
+
+  /** How far a motor's shaft has turned, rad; undefined for one that the simulation does not turn. */
+  shaftAngle(actuatorId: string | undefined): number | undefined {
+    if (!actuatorId) return undefined;
+    const w = this.wheels.find((r) => r.w.actuatorId === actuatorId);
+    if (w) return w.angle * w.ratio;
+    const joint = this.labelled && this.robot.joints.find((j) => j.drive?.actuatorId === actuatorId);
+    if (joint) return this.labelled!.joints[joint.id]! / joint.drive!.perRad;
+    const roller = this.rollers.find((r) => r.def.actuatorId === actuatorId);
+    return roller && roller.angle / roller.def.ratio.value;
+  }
+
   /** Roller speed about its own axis, rad/s. */
   rollerSpeed(id: string) {
     return this.rollers.find((r) => r.def.id === id)!.omega;
@@ -528,8 +582,8 @@ export class DriveSim {
 
   /** Game piece ↔ robot shell squash contacts for one step (before the Rapier step). */
   private stepShell() {
-    const shell = this.shell;
-    if (!shell) return;
+    if (!this.shell) return;
+    const surfaces: { shell: SoftShell; joint?: string }[] = [{ shell: this.shell }, ...this.links];
     const b = this.body;
     const q = b.rotation();
     const qi = { x: -q.x, y: -q.y, z: -q.z, w: q.w };
@@ -543,9 +597,23 @@ export class DriveSim {
       a[0] * c[1] - a[1] * c[0],
     ];
     for (const { def, body } of this.pieceBodies) {
+      if (!body.isEnabled()) continue;
       const p = body.translation();
-      const hits = shell.contacts(rotate(qi, [p.x - t.x, p.y - t.y, p.z - t.z]), def.r);
-      if (!hits.length) continue;
+      const inBody = rotate(qi, [p.x - t.x, p.y - t.y, p.z - t.z]);
+      type Hit = ReturnType<SoftShell['contacts']>[number] & { moving?: V3 };
+      const hits = surfaces.flatMap(({ shell, joint }): Hit[] => {
+        const arm = joint ? this.labelled : undefined;
+        if (!arm) return shell.contacts(inBody, def.r);
+        return shell.contacts(arm.home(joint, inBody), def.r).map((h) => {
+          const point = arm.point(joint, h.point);
+          return {
+            depth: h.depth,
+            normal: arm.direction(joint, h.normal),
+            point,
+            moving: rotate(q, arm.velocity(joint, point)),
+          };
+        });
+      });
       const m = PIECE.mass[def.kind];
       for (const h of hits) {
         // fresh velocity per contact (impulses apply at once): with a stale one, every contact cancels the whole
@@ -557,7 +625,12 @@ export class DriveSim {
         const at: V3 = [pc[0] + t.x, pc[1] + t.y, pc[2] + t.z];
         const rv = cross([av.x, av.y, av.z], [at[0] - com.x, at[1] - com.y, at[2] - com.z]);
         const bv = cross([w.x, w.y, w.z], [at[0] - p.x, at[1] - p.y, at[2] - p.z]);
-        const rel: V3 = [v.x + bv[0] - lv.x - rv[0], v.y + bv[1] - lv.y - rv[1], v.z + bv[2] - lv.z - rv[2]];
+        const mv = h.moving ?? [0, 0, 0];
+        const rel: V3 = [
+          v.x + bv[0] - lv.x - rv[0] - mv[0],
+          v.y + bv[1] - lv.y - rv[1] - mv[1],
+          v.z + bv[2] - lv.z - rv[2] - mv[2],
+        ];
         this.stopAgainst(def.r, h.depth, n, at, body);
         const imp = squashImpulse(n, h.depth, rel, m, TANGENT / m, SQUASH, this.dt);
         if (!imp) continue;
@@ -624,11 +697,15 @@ export class DriveSim {
     const com = b.worldCom();
     const rot = (v: Vec3): V3 => rotate(q, v);
     for (const r of this.rollers) {
-      const c = rot(r.def.center);
+      const { jointId } = r.def;
+      const arm = jointId ? this.labelled : undefined;
+      const at = arm ? arm.point(jointId, r.def.center) : r.def.center;
+      const moving = arm ? rot(arm.velocity(jointId, at)) : [0, 0, 0];
+      const c = rot(at);
       const pose = {
         center: [c[0] + t.x, c[1] + t.y, c[2] + t.z] as V3,
-        axis: rot(r.def.axis),
-        mountVel: [lv.x, lv.y, lv.z] as V3,
+        axis: rot(arm ? arm.direction(jointId, r.def.axis) : r.def.axis),
+        mountVel: [lv.x + moving[0]!, lv.y + moving[1]!, lv.z + moving[2]!] as V3,
         mountAngVel: [av.x, av.y, av.z] as V3,
         mountCom: [com.x, com.y, com.z] as V3,
       };
@@ -652,7 +729,15 @@ export class DriveSim {
         };
         const blades = r.def.blades;
         const hits = blades
-          ? bladeContacts({ ...r.def, blades }, pose, rot([1, 0, 0]), r.angle, r.omega, ball, this.dt)
+          ? bladeContacts(
+              { ...r.def, blades },
+              pose,
+              rot(arm ? arm.direction(jointId, [1, 0, 0]) : [1, 0, 0]),
+              r.angle,
+              r.omega,
+              ball,
+              this.dt,
+            )
           : [rollerContact(r.def, pose, r.omega, ball, this.dt)];
         for (const hit of hits) {
           if (!hit) continue;
@@ -687,6 +772,8 @@ export class DriveSim {
 
   step() {
     if (this.carousel) this.powers = { ...this.powers, ...this.carousel.step(this.carouselCommand, this.dt) };
+    if (this.labelled && this.team) this.labelled.stepTeam(this.team);
+    else if (this.labelled) this.powers = { ...this.powers, ...this.labelled.step(this.pressed) };
     const b = this.body;
     const rot = b.rotation();
     const heading = quatYaw(rot);
@@ -784,11 +871,13 @@ export class DriveSim {
       ),
       joints: {
         ...this.carousel?.joints,
+        ...this.labelled?.joints,
         ...Object.fromEntries(
           this.wheels.flatMap(({ steer }) => (steer ? [[steer.jointId, steer.angle]] : [])),
         ),
       },
       carousel: this.carousel?.state(),
+      labelled: this.labelled?.state(),
     };
   }
 
@@ -937,6 +1026,7 @@ export class DriveSim {
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     }
     this.carousel?.reset();
+    this.labelled?.reset();
   }
 
   free() {

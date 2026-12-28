@@ -1,0 +1,2 @@
+package android.os;
+public class Build { public static String MANUFACTURER="REV Robotics",MODEL="Control Hub v1.0",SERIAL="simulator",DEVICE="sim",BRAND="sim",PRODUCT="sim",ID="sim",HARDWARE="sim"; public static String getSerial(){return SERIAL;} public static class VERSION { public static int SDK_INT=25; public static String RELEASE="7.1"; } public static class VERSION_CODES { public static final int M=23,N=24,O=26; } }

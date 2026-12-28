@@ -20,6 +20,19 @@ describe('backend server', () => {
     expect(await res.json()).toMatchObject({ ok: true, app: 'bossingyourbot', protocol: 1 });
   });
 
+  it('lets nobody else connect: a website could start programs', async () => {
+    running = await startServer({ port: 0 });
+    const from = (origin: string) =>
+      new Promise((done) => {
+        const ws = new WebSocket(`ws://127.0.0.1:${running!.port}/ws`, { origin });
+        ws.on('open', () => (ws.close(), done('open')));
+        ws.on('error', () => done('refused'));
+      });
+    expect(await from('https://example.com')).toBe('refused');
+    expect(await from('http://127.0.0.1.example.com')).toBe('refused');
+    expect(await from('http://127.0.0.1:5173')).toBe('open');
+  });
+
   it('says hello and answers ping over /ws', async () => {
     running = await startServer({ port: 0 });
     const ws = new WebSocket(`ws://127.0.0.1:${running.port}/ws`);
@@ -33,8 +46,16 @@ describe('backend server', () => {
       });
     });
     ws.close();
-    expect(msgs.map((m) => m.type)).toEqual(['hello', 'pong']);
-    expect(msgs[1]).toEqual({ type: 'pong', t: 42 });
+    expect(msgs.map((m) => m.type)).toEqual(['hello', 'team.state', 'pong']);
+    expect(msgs[2]).toEqual({ type: 'pong', t: 42 });
+  });
+
+  it('lets the page load an imported robot, which is a blob', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'bossingyourbot-static-'));
+    await writeFile(join(dir, 'index.html'), '');
+    running = await startServer({ port: 0, staticDir: dir });
+    const { headers } = await fetch(`http://127.0.0.1:${running.port}/`);
+    expect(headers.get('content-security-policy')).toMatch(/connect-src [^;]*blob:/);
   });
 
   it('serves the built web app and blocks path traversal', async () => {

@@ -1,6 +1,7 @@
 // The robots that come with BossingYourBot. Each folder holds robot.json, robot.glb and, if the robot can handle game
 // pieces, shell.json.
-import type { PieceDef } from '@bossingyourbot/physics';
+import type { Robot } from '@bossingyourbot/protocol';
+import type { PieceDef, RobotShell } from '@bossingyourbot/physics';
 
 export interface SampleRobot {
   id: string;
@@ -13,7 +14,11 @@ export interface SampleRobot {
    * balls settle in the sim; R puts them back. The concept bots hold them where their CAD does.
    */
   preload: PieceDef['p'][];
+  /** Its files, for a robot from a zip (importedRobots.ts) instead of a folder; glb is a URL. */
+  imported?: { robot: Robot; shell?: RobotShell; glb: string };
 }
+
+export const glbUrl = (r: SampleRobot) => r.imported?.glb ?? `${r.dir}robot.glb`;
 
 export const robots: [SampleRobot, ...SampleRobot[]] = [
   {

@@ -34,6 +34,9 @@ export function testMecanum(): Robot {
     groups: [{ id: 'chassis', name: 'Chassis', partIds: [] }],
     joints: [],
     rollers: [],
+    controls: [],
+    grabs: [],
+    preload: [],
     actuators: [
       motor('frontLeft', true),
       motor('frontRight', false),

@@ -1,6 +1,9 @@
-import { Suspense, useEffect, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, type ReactNode } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { Grid, useGLTF } from '@react-three/drei';
+import * as THREE from 'three';
+import { smooth } from './smooth';
+import { StudioLight } from './Studio';
 import type { Theme } from './theme/themes';
 import type { Graphics } from './settings';
 
@@ -44,14 +47,26 @@ export function FieldScene({
       camera={{ position: [3.2, 3.0, 3.2], fov: 45, near: 0.01, far: 100 }}
       dpr={low ? 0.75 : [1, 2]}
       gl={{ antialias: !low }}
+      shadows={low ? false : 'percentage'}
       frameloop={hidden ? 'never' : low ? 'demand' : 'always'}
       aria-label="3D view of the FTC field and robot"
     >
       {low && <SlowClock fps={30} />}
       <color attach="background" args={[s.background]} />
       <fog attach="fog" args={[s.background, 7, 16]} />
-      <hemisphereLight args={['#ffffff', s.background, 0.9]} />
-      <directionalLight position={[3, 6, 2]} intensity={1.2} />
+      <hemisphereLight args={['#ffffff', s.background, 0.35]} />
+      <StudioLight intensity={0.55} />
+      <directionalLight
+        position={[2.5, 6, 2]}
+        intensity={1.5}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-normalBias={0.01}
+        shadow-radius={5}
+      >
+        {/* just the field */}
+        <orthographicCamera attach="shadow-camera" args={[-2.8, 2.8, 2.8, -2.8, 2, 11]} />
+      </directionalLight>
 
       <ZUp>
         <mesh position={[0, 0, -TILE_THICK - 0.005]}>
@@ -99,14 +114,25 @@ export function SlowClock({ fps }: { fps: number }) {
 /** The BIOBUZZ field from its official CAD: already Z-up, metres, centred, red alliance at −x. */
 function FieldModel({ url }: { url: string }) {
   const gltf = useGLTF(url);
+  useMemo(() => shade(gltf.scene), [gltf.scene]);
   return <primitive object={gltf.scene} />;
+}
+
+/** Round parts look round, and solid ones throw a shadow; see-through walls do not. */
+export function shade(scene: THREE.Object3D) {
+  smooth(scene);
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.receiveShadow = true;
+    o.castShadow = ![o.material].flat().some((m: THREE.Material) => m.transparent);
+  });
 }
 
 function PlainField({ theme }: { theme: Theme }) {
   const s = theme.scene;
   return (
     <>
-      <mesh position={[0, 0, -TILE_THICK / 2]}>
+      <mesh position={[0, 0, -TILE_THICK / 2]} receiveShadow>
         <boxGeometry args={[FIELD, FIELD, TILE_THICK]} />
         <meshStandardMaterial color={s.floor} roughness={0.95} />
       </mesh>

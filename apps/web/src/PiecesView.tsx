@@ -92,7 +92,7 @@ function Balls({
     im.instanceMatrix.needsUpdate = true;
   });
   return (
-    <instancedMesh ref={mesh} args={[geometry, undefined, index.length]} frustumCulled={false}>
+    <instancedMesh ref={mesh} args={[geometry, undefined, index.length]} frustumCulled={false} castShadow>
       {!geometry && <sphereGeometry args={[r, 24, 16]} />}
       <meshStandardMaterial color={COLOURS[color]} roughness={0.6} />
     </instancedMesh>
