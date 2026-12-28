@@ -6,21 +6,21 @@
     <title>BossingYourBot, the BIOBUZZ driving simulator by BossBotix</title>
     <meta
       name="description"
-      content="Drive the goBILDA Starter Bot around the FTC BIOBUZZ field on your own laptop. Free for Windows, by FTC team 33829."
+      content="Drive the FTC BIOBUZZ field on your own laptop, by hand or with your team's own code. Free for Windows, by FTC team 33829."
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="BossingYourBot, the BIOBUZZ driving simulator" />
     <meta
       property="og:description"
-      content="Drive the goBILDA Starter Bot around the FTC BIOBUZZ field on your own laptop. Free for Windows."
+      content="Drive the FTC BIOBUZZ field on your own laptop, by hand or with your team's own code. Free for Windows."
     />
     <meta property="og:url" content="https://bossingyourbot.bossbotix.org/" />
     <meta property="og:image" content="https://bossingyourbot.bossbotix.org/img/film-end.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#d6d8db" />
+    <meta name="theme-color" content="#06140e" />
     <link rel="canonical" href="https://bossingyourbot.bossbotix.org/" />
     <link rel="icon" href="img/icon.svg" type="image/svg+xml" />
-    <link rel="preload" href="fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
     <script>
       // The film needs a mouse and some room. It opens the page unless you came here with the back button.
@@ -32,15 +32,10 @@
     </script>
   </head>
   <body>
-    <!-- The film covers the page, plays, then shrinks into the picture below and is the page. Phones get its last
-         frame as a banner; without JavaScript that is all there is. -->
+    <!-- The film covers the page, plays, then fades into the robot behind it. Phones and pages without JavaScript start at
+         the robot. -->
     <div class="film">
-      <img
-        src="img/film-end.jpg"
-        alt="Metal letters on a glowing green grid: Build team still building? Start driving. BossingYourBot."
-        width="1920"
-        height="1080"
-      />
+      <img src="img/film-start.jpg" alt="" width="1920" height="1080" loading="lazy" />
       <button class="film-start" type="button">
         <span class="film-play">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z" /></svg>
@@ -49,11 +44,11 @@
       </button>
       <button class="film-skip" type="button">Skip</button>
     </div>
-    <!-- the same menu bar as bossbotix.org: change both together -->
+    <!-- the same links as bossbotix.org: change both together -->
     <header class="site-header">
       <div class="wrap">
         <a class="brand" href="https://bossbotix.org/" aria-label="BossBotix home"
-          ><img src="img/lockup-header.svg" alt="BossBotix" width="128" height="48"
+          ><img src="img/lockup-light.svg" alt="BossBotix" width="128" height="48"
         /></a>
         <nav class="nav" id="nav" aria-label="Main">
           <a href="https://bossbotix.org/robot">Robot</a>
@@ -69,35 +64,36 @@
     </header>
     <main>
       <div class="hero">
-        <div class="wrap">
-          <div class="hero-top">
-            <h1>BossingYourBot</h1>
-            <div>
-              <p class="lede">
-                Practice BIOBUZZ without a field. Drive the goBILDA Starter Bot, pick up POLLEN, shoot at the
-                HIVE and play full matches with a timer and live score.
-              </p>
-              <div class="get">
-                <a
-                  class="btn"
-                  id="download"
-                  href="https://github.com/kanisakhpara-devs/BossingYourBot/releases/latest/download/BossingYourBot-Setup.exe"
-                  >Download for Windows</a
-                >
-                <span class="small">Free, about 117 MB</span>
-              </div>
-            </div>
-          </div>
-          <div class="shot">
-            <img
-              src="img/match.jpg"
-              alt="A match in BossingYourBot: the robot in front of the HIVE, with the launcher speed, the match timer and both scores on screen"
-              width="1536"
-              height="776"
-            />
-            <span class="tape">Built by team 33829</span>
-            <button class="replay" type="button" hidden>Replay the film</button>
-          </div>
+        <!-- half a turn of each concept bot in the app's own studio, filmed from the app -->
+        <video
+          class="turn"
+          poster="img/robot.jpg"
+          muted
+          loop
+          playsinline
+          preload="none"
+          aria-hidden="true"
+          tabindex="-1"
+        >
+          <source src="robot.mp4" type="video/mp4" />
+        </video>
+        <p class="bot-name">Concept Bot 3</p>
+        <div class="hero-words">
+          <h1>BossingYourBot</h1>
+          <p class="lede">
+            Practice BIOBUZZ without a field. Drive a robot, play full matches, and run your team's own code.
+          </p>
+        </div>
+        <div class="ways">
+          <a
+            class="btn"
+            id="download"
+            href="https://github.com/kanisakhpara-devs/BossingYourBot/releases/latest/download/BossingYourBot-Setup.exe"
+            ><b>Download for Windows</b>Free, about 117 MB</a
+          >
+          <a href="#code"><b>Run your own code</b>Your autos and TeleOps, in Java</a>
+          <a href="#your-robot"><b>Drive your own robot</b>We make it from your CAD</a>
+          <button class="replay" type="button" hidden>Replay the film</button>
         </div>
       </div>
 
@@ -131,9 +127,9 @@
             <article>
               <img
                 src="img/forces.jpg"
-                alt="The robot on the field with its outline box and centre of mass drawn over it"
-                width="880"
-                height="550"
+                alt="The robot on the field with its outline box, centre of mass and wheel forces drawn over it"
+                width="1600"
+                height="1000"
                 loading="lazy"
               />
               <div>
@@ -153,10 +149,10 @@
             </article>
             <article>
               <img
-                src="img/score.jpg"
-                alt="The HIVE during a match, with the timer at 2:26 and the red and blue scores beside it"
-                width="960"
-                height="600"
+                src="img/match.jpg"
+                alt="A match: the robot in front of the HIVE, with the timer and the red and blue scores above it"
+                width="1600"
+                height="1000"
                 loading="lazy"
               />
               <div>
@@ -166,17 +162,60 @@
                   in the HIVE and it tips over, like the real one.
                 </p>
                 <p>
-                  The robot is goBILDA's Starter Bot and the field is BIOBUZZ, both built from the official 3D
-                  models.
+                  The Starter Bot and the field are built from the official 3D models. There are three concept
+                  robots of ours to try too.
+                </p>
+              </div>
+            </article>
+            <article id="code">
+              <img
+                src="img/code.jpg"
+                alt="A team's Pedro Pathing auto driving the robot, with its telemetry in a panel beside the field"
+                width="1600"
+                height="1000"
+                loading="lazy"
+              />
+              <div>
+                <h3>Run your own code</h3>
+                <p>
+                  Pick your FTC project folder, and your autos and TeleOps drive the robot. In a match your
+                  auto goes first and your TeleOp takes over. Crash a bad autonomous on a laptop instead of
+                  into a wall.
+                </p>
+                <p>
+                  It runs FIRST's real SDK, and Pedro Pathing works. You need Android Studio on the same
+                  computer and code in Java. Kotlin, Blocks and cameras do not work yet.
+                </p>
+              </div>
+            </article>
+            <article id="your-robot">
+              <img
+                src="img/picker.jpg"
+                alt="Picking a robot: the Starter Bot in a spotlight, beside a big plus that adds your own"
+                width="1600"
+                height="1000"
+                loading="lazy"
+              />
+              <div>
+                <h3>Drive your own robot</h3>
+                <p>
+                  Send us your robot's CAD and we turn it into a robot you can drive, with its lifts, arms,
+                  claws, intakes and launchers. It is free.
+                </p>
+                <p>
+                  <a
+                    href="https://docs.google.com/forms/d/e/1FAIpQLSfWrxjhaDLEODdjJ6Bbrwezm_HoSPl906-cLCGZR7yW_IxtYw/viewform"
+                    >Send us your robot's CAD</a
+                  >
                 </p>
               </div>
             </article>
             <article>
               <img
-                src="img/themes.jpg"
-                alt="The simulator in its light Classroom theme, with the theme and graphics menu open"
-                width="960"
-                height="600"
+                src="img/settings.jpg"
+                alt="The simulator in its light Classroom theme, with the settings open"
+                width="1600"
+                height="1000"
                 loading="lazy"
               />
               <div>
@@ -185,7 +224,7 @@
                   If your computer struggles, it switches to simpler graphics by itself. The physics stays the
                   same, so you can't blame the laptop for that last shot.
                 </p>
-                <p>There are four cameras and six themes, including two light ones for projectors.</p>
+                <p>There are four cameras and seven themes, including three light ones for projectors.</p>
               </div>
             </article>
           </div>
@@ -232,22 +271,22 @@
             <svg viewBox="-700 16 1400 640" aria-hidden="true">
               <defs>
                 <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#fbfbfc" />
-                  <stop offset="1" stop-color="#d9dde1" />
+                  <stop offset="0" stop-color="#1d4031" />
+                  <stop offset="1" stop-color="#0f2a1e" />
                 </linearGradient>
                 <linearGradient id="tape" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#ffe678" />
-                  <stop offset="1" stop-color="#f6c516" />
+                  <stop offset="0" stop-color="#ecca8b" />
+                  <stop offset="1" stop-color="#d8b06a" />
                 </linearGradient>
                 <radialGradient id="dish">
-                  <stop offset="0.3" stop-color="#ffe678" />
-                  <stop offset="1" stop-color="#f3bf0c" />
+                  <stop offset="0.3" stop-color="#ecca8b" />
+                  <stop offset="1" stop-color="#c49a52" />
                 </radialGradient>
                 <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse">
-                  <circle cx="4.5" cy="4.5" r="1.3" fill="#9aa1a9" />
+                  <circle cx="4.5" cy="4.5" r="1.3" fill="#3d5f4f" />
                 </pattern>
                 <pattern id="grip" width="8" height="8" patternUnits="userSpaceOnUse">
-                  <path d="M2 2h.01M6 6h.01" stroke="#aab0b7" stroke-width="1.8" stroke-linecap="round" />
+                  <path d="M2 2h.01M6 6h.01" stroke="#35584a" stroke-width="1.8" stroke-linecap="round" />
                 </pattern>
                 <g id="trigger">
                   <path
@@ -454,10 +493,10 @@
         <div class="wrap next">
           <h2>What's next</h2>
           <div>
-            <h3>Your own code, coming soon</h3>
+            <h3>See where your auto really went</h3>
             <p>
-              Right now you do all the driving, even in AUTO. We're working on letting your team's own robot
-              code drive in here, so you can crash a bad autonomous on a laptop instead of into a wall.
+              We want to draw the robot's path on the field while your code drives, so you can see the exact
+              spot where an auto goes wrong.
             </p>
           </div>
         </div>
@@ -507,6 +546,26 @@
     </dialog>
     <script>
       const root = document.documentElement;
+      // the robot turns, unless this computer asks for less motion, saves data, or the film is over it
+      const turn = document.querySelector('.turn');
+      const spin = () => {
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData)
+          turn.play().catch(() => {}); // the still picture stays
+      };
+      if (!root.classList.contains('film-on')) spin();
+      // each bot has 12 s, and the light is off when they swap; the video starts 0.8 s in, with the light on
+      const bot = document.querySelector('.bot-name');
+      const BOTS = ['Concept Bot 3', 'Concept Bot 1', 'Concept Bot 2'];
+      turn.addEventListener('timeupdate', () => {
+        const t = turn.currentTime + 0.8;
+        bot.classList.toggle('dark', t % 12 > 11.1);
+        if (t % 12 <= 11.1) bot.textContent = BOTS[Math.floor(t / 12) % 3];
+      });
+      new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) turn.pause();
+        else if (!root.classList.contains('film-on')) spin();
+      }).observe(turn);
+
       if (root.classList.contains('film-ok')) {
         const $ = (s) => document.querySelector(s);
         const film = $('.film');
@@ -514,35 +573,19 @@
         const word = $('.film-word');
         const page = [$('.site-header'), $('main'), $('footer')];
         const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const ease = 'cubic-bezier(0.7, 0, 0.2, 1)';
         const still = film.querySelector('img');
-        still.src = 'img/film-start.jpg';
-        still.alt = '';
         const video = document.createElement('video');
         video.playsInline = true;
         video.preload = 'auto';
         video.src = 'film.mp4';
         still.after(video);
 
-        const box = (r) => ({
-          left: r.left + 'px',
-          top: r.top + 'px',
-          width: r.width + 'px',
-          height: r.height + 'px',
-          borderRadius: r.round + 'px',
-        });
-        const full = () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight, round: 0 });
-        const picture = () => {
-          const { left, top, width, height } = $('.shot img').getBoundingClientRect();
-          return { left, top, width, height, round: 6 };
-        };
         const cover = (on) => {
           root.classList.toggle('film-on', on);
           for (const el of page) el.inert = on;
         };
 
-        // the film becomes the page: it shrinks into the picture while the page appears round it,
-        // then the picture fades from the film to the simulator
+        // the studio lights come up on the robot behind the film
         let landing = false;
         const land = async (ms) => {
           if (landing) return;
@@ -550,13 +593,8 @@
           scrollTo(0, 0);
           cover(false);
           root.classList.add('film-landing');
-          if (!calm) {
-            const from = full();
-            from.width = root.clientWidth; // the scroll bar is back
-            await film.animate([box(from), box(picture())], { duration: ms, easing: ease, fill: 'forwards' })
-              .finished;
-            await film.animate({ opacity: [1, 0] }, { duration: 900, delay: 250, fill: 'forwards' }).finished;
-          }
+          spin();
+          if (!calm) await film.animate({ opacity: [1, 0] }, { duration: ms, fill: 'forwards' }).finished;
           video.pause();
           root.classList.remove('film-landing', 'film-rolling');
           for (const a of film.getAnimations()) a.cancel();
@@ -611,7 +649,7 @@
           if (e.key === 'Escape' && root.classList.contains('film-on')) skip();
         });
         video.addEventListener('timeupdate', () => {
-          if (video.currentTime > 18.1) land(1200); // the letters have settled; the last chord rings on over the page
+          if (video.currentTime > 18.1) land(1800); // the letters have settled; the last chord rings on over the page
         });
         video.addEventListener('error', () => {
           if (!whole) return getWhole();
@@ -621,10 +659,9 @@
         $('.replay').hidden = false;
         $('.replay').addEventListener('click', async () => {
           if (landing) return;
-          const from = picture();
           video.load(); // from the top, even where the server cannot seek
           cover(true);
-          if (!calm) await film.animate([box(from), box(full())], { duration: 700, easing: ease }).finished;
+          if (!calm) await film.animate({ opacity: [0, 1] }, 500).finished;
           play();
         });
       }
