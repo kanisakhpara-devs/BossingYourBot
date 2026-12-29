@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { cityAnswered, sendCity, shouldAskCity } from './city';
 
-/** Runs before App first saves its settings, which is what tells an old install from a new one. */
 function ask() {
   try {
     return shouldAskCity(localStorage);
@@ -10,7 +9,7 @@ function ask() {
   }
 }
 
-/** "Which city do you live in?", once, for people who had the app before the download page asked. */
+/** "Which city do you live in?", once, the first time the app opens. */
 export function CityDialog() {
   const [open, setOpen] = useState(ask);
   const [state, setState] = useState<'idle' | 'sending' | 'failed'>('idle');

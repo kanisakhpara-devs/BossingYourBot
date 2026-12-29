@@ -16,7 +16,7 @@ export interface Settings {
   camera: CameraMode;
 }
 
-export const SETTINGS_KEY = 'bossingyourbot.display';
+const SETTINGS_KEY = 'bossingyourbot.display';
 
 export function parseSettings(text: string | null): Settings {
   let saved: Partial<Record<keyof Settings, unknown>> | null | undefined;

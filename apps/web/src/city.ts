@@ -1,19 +1,9 @@
-// Asks people who installed BossingYourBot before the download page did which city they live in, once, for the pins on
-// BossBotix's outreach map (bossbotix.org/outreach).
-import { SETTINGS_KEY } from './settings';
-
+// Asks everyone who uses BossingYourBot which city they live in, once, for the pins on BossBotix's outreach map
+// (bossbotix.org/outreach).
 const KEY = 'bossingyourbot.city';
 
-/**
- * Only an older install has display settings but no answer. A new install has neither: that person was already asked on the
- * download page. Call it before the settings are first saved.
- */
-export function shouldAskCity(store: Pick<Storage, 'getItem' | 'setItem'>): boolean {
-  if (store.getItem(KEY)) return false;
-  if (store.getItem(SETTINGS_KEY)) return true;
-  store.setItem(KEY, 'download page');
-  return false;
-}
+/** 0.3.0 and older stored 'download page' here without asking, so only 'sent' counts as an answer. */
+export const shouldAskCity = (store: Pick<Storage, 'getItem'>) => store.getItem(KEY) !== 'sent';
 
 export const cityAnswered = (store: Pick<Storage, 'setItem'>) => store.setItem(KEY, 'sent');
 

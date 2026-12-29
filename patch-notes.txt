@@ -1,12 +1,4 @@
-BossingYourBot 0.3.0
+BossingYourBot 0.3.1
 
-New
-- Drive your own robot. BossBotix turns your team's CAD into a zip, and you add it with the big plus where you pick your robot.
-- Run your own robot code. Press Team code, pick your FTC project folder, and your autos and TeleOps drive the robot. In a match your auto runs first and your TeleOp takes over.
-- Save your code in Android Studio and it is ready to run again a few seconds later. Mistakes show the file and line.
-- Pedro Pathing works. You need Android Studio on the same computer, and Java code (not Kotlin or Blocks yet).
-- Imported robots can have lifts, arms, claws, intakes and launchers, and tank, omni, X, mecanum or swerve drives.
-- A new look on every page: robots with real metal and paint under studio lights, their drive, weight and size beside them, and a deeper green.
-- Settings, at the top right: themes, graphics, match sounds and the camera you start with.
-- Real shadows under and inside the robots as they turn, smooth scrolling without scroll bars, and an endless loop of robots to pick from.
-- Change the buttons of an imported robot: click a control, then press the key or gamepad button you want.
+Changed
+- The app now asks once which city you live in, for the map at bossbotix.org/outreach. The download page no longer asks. Your answer is anonymous.

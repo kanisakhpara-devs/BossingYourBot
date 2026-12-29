@@ -515,48 +515,6 @@ footer .credits {
   overflow-wrap: anywhere;
 }
 
-/* The city question */
-.ask {
-  width: min(480px, calc(100% - 32px));
-  padding: 32px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  color: var(--text);
-}
-.ask::backdrop {
-  background: rgb(0 0 0 / 0.6);
-}
-.ask form {
-  display: grid;
-  gap: 14px;
-}
-.ask h2 {
-  margin: 0;
-  font-size: 32px;
-}
-.ask label {
-  margin-bottom: -8px;
-  font-weight: 440;
-}
-.ask input {
-  height: 48px;
-  padding: 0 12px;
-  border: 1px solid var(--muted);
-  border-radius: 6px;
-  background: var(--bg);
-  color: inherit;
-  font: inherit;
-}
-.ask .btn {
-  min-height: 52px;
-  color: var(--bg);
-  font-weight: 500;
-}
-.ask .btn:disabled {
-  opacity: 0.5;
-}
-
 /* The film covers the page, plays, then fades (see the script in index.html) */
 .film {
   position: fixed;
